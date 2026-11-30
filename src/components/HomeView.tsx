@@ -853,6 +853,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <span className="font-bold underline cursor-pointer hover:text-white" onClick={() => setIsChangeUserOpen(true)}>
                   Ubah ID Login
                 </span>
+                <span>•</span>
+                <button
+                  type="button"
+                  onClick={() => onNavigateView('portalPimpinan')}
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/20 hover:bg-white/30 text-white font-semibold text-xs border border-white/25 transition-colors cursor-pointer"
+                >
+                  <BarChart3 className="w-3 h-3" />
+                  <span>Portal Pimpinan</span>
+                </button>
                 {onLogout && (
                   <>
                     <span>•</span>
@@ -991,6 +1000,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         projects={projects}
         todoTasks={todoTasks}
         dharmaPatronList={dharmaPatronList}
+        donasiOrders={donasiOrders}
+        mutasiItems={mutasiItems}
         salurItems={salurItems}
         complaints={complaints}
         listPMItems={listPMItems}

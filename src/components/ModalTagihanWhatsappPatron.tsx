@@ -45,6 +45,8 @@ interface ModalTagihanWhatsappPatronProps {
   organisasiList?: OrganisasiItem[];
   rekeningList?: RekeningItem[];
   currentAdminName?: string;
+  initialToneByPatronId?: Record<string, WhatsappBillingTone>;
+  blacklistByPatronId?: Record<string, boolean>;
   onRecordBilling?: (patron: DharmaPatronRutinItem, entry: PatronWhatsappBillingLog) => void;
   onShowToast?: (msg: string) => void;
 }
@@ -57,6 +59,8 @@ export const ModalTagihanWhatsappPatron: React.FC<ModalTagihanWhatsappPatronProp
   organisasiList = [],
   rekeningList = [],
   currentAdminName = 'Admin Keuangan',
+  initialToneByPatronId,
+  blacklistByPatronId,
   onRecordBilling,
   onShowToast,
 }) => {
@@ -91,7 +95,12 @@ export const ModalTagihanWhatsappPatron: React.FC<ModalTagihanWhatsappPatronProp
   useEffect(() => {
     if (isOpen) {
       setCurrentIdx(0);
-      setTone('ramah');
+      const firstPatron = patrons[0];
+      const recommended =
+        firstPatron && initialToneByPatronId?.[firstPatron.id]
+          ? initialToneByPatronId[firstPatron.id]
+          : 'ramah';
+      setTone(recommended);
       setCustomNote('');
       setIsMessageEdited(false);
       setCopiedJustNow(false);
@@ -101,15 +110,18 @@ export const ModalTagihanWhatsappPatron: React.FC<ModalTagihanWhatsappPatronProp
       const def = getDefaultPatronBankAccount(availableAccounts);
       if (def) setSelectedRekeningId(def.id);
     }
-  }, [isOpen, patrons, availableAccounts]);
+  }, [isOpen, patrons, availableAccounts, initialToneByPatronId]);
 
   useEffect(() => {
     if (!isOpen || !activePatron) return;
     const resolved = resolvePatronContactPhone(activePatron, identitasList, organisasiList);
     setPhoneInput(resolved);
+    if (initialToneByPatronId?.[activePatron.id]) {
+      setTone(initialToneByPatronId[activePatron.id]);
+    }
     setIsMessageEdited(false);
     setCopiedJustNow(false);
-  }, [isOpen, activePatron, identitasList, organisasiList]);
+  }, [isOpen, activePatron, identitasList, organisasiList, initialToneByPatronId]);
 
   useEffect(() => {
     if (!isOpen || !activePatron || isMessageEdited) return;
@@ -331,6 +343,12 @@ export const ModalTagihanWhatsappPatron: React.FC<ModalTagihanWhatsappPatronProp
                   {activePatron.panggilan && activePatron.panggilan !== '-' && (
                     <span className="text-xs text-slate-500 dark:text-slate-400">
                       ({activePatron.panggilan})
+                    </span>
+                  )}
+                  {blacklistByPatronId?.[activePatron.id] && (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 dark:text-rose-400">
+                      <AlertCircle className="w-3.5 h-3.5" />
+                      <span>Blacklist</span>
                     </span>
                   )}
                 </div>

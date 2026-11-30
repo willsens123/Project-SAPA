@@ -178,6 +178,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         icon: Home,
       },
       {
+        id: 'nav-portal-pimpinan',
+        title: 'Portal Pimpinan',
+        subtitle: 'Analitik Lintas Divisi & KPI',
+        view: 'portalPimpinan',
+        icon: BarChart3,
+      },
+      {
         id: 'nav-identitas',
         title: 'Identitas',
         subtitle: 'Data Relawan & Donatur',
@@ -756,6 +763,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         icon: Receipt,
       },
       {
+        id: 'nav-rekonsiliasi-mutasi',
+        title: 'Rekonsiliasi Mutasi',
+        subtitle: 'Saran 1-Klik, Ringkasan & Ekspor',
+        view: 'rekonsiliasiMutasi',
+        icon: CheckCircle2,
+      },
+      {
         id: 'nav-laporan-keuangan',
         title: 'Laporan Keuangan',
         subtitle: 'Rincian Mutasi Harian & Arus Kas',
@@ -950,6 +964,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         badgeText: 'text-[#05828e]',
         itemIds: [
           'nav-home',
+          'nav-portal-pimpinan',
           'nav-identitas',
           'nav-organisasi',
           'nav-list-blacklist',
@@ -1072,6 +1087,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           'nav-jurnal-umum',
           'nav-mutasi',
           'nav-rincian-mutasi',
+          'nav-rekonsiliasi-mutasi',
           'nav-pengeluaran',
           'nav-coa',
           'nav-pos-keuangan',

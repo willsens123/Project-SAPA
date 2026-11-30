@@ -7,6 +7,7 @@ export const STORAGE_KEY_MENU_CONFIG = 'proyek_sapa_menu_config_v1';
 
 export const ALL_MENU_IDS = [
   'nav-home',
+  'nav-portal-pimpinan',
   'nav-identitas',
   'nav-organisasi',
   'nav-list-blacklist',
@@ -78,6 +79,7 @@ export const ALL_MENU_IDS = [
   'nav-rekening',
   'nav-mutasi',
   'nav-rincian-mutasi',
+  'nav-rekonsiliasi-mutasi',
   'nav-laporan-keuangan',
   'nav-laporan-proyek-keuangan',
   'nav-jurnal-umum',
@@ -101,6 +103,7 @@ export const ALL_MENU_IDS = [
 
 export const DEFAULT_MAIN_MENU_IDS: string[] = [
   'nav-home',
+  'nav-portal-pimpinan',
   'nav-identitas',
   'nav-organisasi',
   'nav-list-blacklist',
@@ -128,6 +131,7 @@ export const DEFAULT_MAIN_MENU_IDS: string[] = [
   'nav-rekening',
   'nav-mutasi',
   'nav-rincian-mutasi',
+  'nav-rekonsiliasi-mutasi',
   'nav-laporan-keuangan',
   'nav-laporan-proyek-keuangan',
   'nav-pos-keuangan',
@@ -178,6 +182,16 @@ export function loadMenuArrangementConfig(): MenuArrangementConfig {
         mainMenuFiltered.unshift('nav-home');
       }
 
+      // If nav-portal-pimpinan is newly introduced, put it directly in main menu right after nav-home
+      if (!currentConfigIds.has('nav-portal-pimpinan') && !mainMenuFiltered.includes('nav-portal-pimpinan')) {
+        const homeIdx = mainMenuFiltered.indexOf('nav-home');
+        if (homeIdx !== -1) {
+          mainMenuFiltered.splice(homeIdx + 1, 0, 'nav-portal-pimpinan');
+        } else {
+          mainMenuFiltered.unshift('nav-portal-pimpinan');
+        }
+      }
+
       // If nav-rincian-mutasi is newly introduced, put it directly in main menu right after nav-mutasi
       if (!currentConfigIds.has('nav-rincian-mutasi') && !mainMenuFiltered.includes('nav-rincian-mutasi')) {
         const mutasiIdx = mainMenuFiltered.indexOf('nav-mutasi');
@@ -185,6 +199,16 @@ export function loadMenuArrangementConfig(): MenuArrangementConfig {
           mainMenuFiltered.splice(mutasiIdx + 1, 0, 'nav-rincian-mutasi');
         } else {
           mainMenuFiltered.push('nav-rincian-mutasi');
+        }
+      }
+
+      // If nav-rekonsiliasi-mutasi is newly introduced, put it directly in main menu right after nav-rincian-mutasi
+      if (!currentConfigIds.has('nav-rekonsiliasi-mutasi') && !mainMenuFiltered.includes('nav-rekonsiliasi-mutasi')) {
+        const rincianIdx = mainMenuFiltered.indexOf('nav-rincian-mutasi');
+        if (rincianIdx !== -1) {
+          mainMenuFiltered.splice(rincianIdx + 1, 0, 'nav-rekonsiliasi-mutasi');
+        } else {
+          mainMenuFiltered.push('nav-rekonsiliasi-mutasi');
         }
       }
 
@@ -300,8 +324,8 @@ export function loadMenuArrangementConfig(): MenuArrangementConfig {
       }
 
       const moreMenuFiltered = [
-        ...parsed.moreMenuIds.filter((id: string) => ALL_MENU_IDS.includes(id) && id !== 'nav-ongoing-create-item-salur' && id !== 'nav-rincian-list-pm' && id !== 'nav-jenis-non-proyek-todo-list' && id !== 'nav-complaint' && id !== 'nav-pos-pengeluaran' && id !== 'nav-kelompok-biaya-coa' && id !== 'nav-kebutuhan-pengeluaran' && id !== 'nav-kumpulan-rekening' && id !== 'nav-laporan-proyek-keuangan' && id !== 'nav-report-penjualan-valuasi-salur' && id !== 'nav-list-blacklist'),
-        ...missingIds.filter((id) => id !== 'nav-home' && id !== 'nav-laporan-keuangan' && id !== 'nav-laporan-proyek-keuangan' && id !== 'nav-agen-resi' && id !== 'nav-ongoing-create-item-salur' && id !== 'nav-rincian-list-pm' && id !== 'nav-jenis-non-proyek-todo-list' && id !== 'nav-complaint' && id !== 'nav-pos-pengeluaran' && id !== 'nav-kelompok-biaya-coa' && id !== 'nav-kebutuhan-pengeluaran' && id !== 'nav-kumpulan-rekening' && id !== 'nav-report-penjualan-valuasi-salur' && id !== 'nav-list-blacklist'),
+        ...parsed.moreMenuIds.filter((id: string) => ALL_MENU_IDS.includes(id) && id !== 'nav-ongoing-create-item-salur' && id !== 'nav-rincian-list-pm' && id !== 'nav-jenis-non-proyek-todo-list' && id !== 'nav-complaint' && id !== 'nav-pos-pengeluaran' && id !== 'nav-kelompok-biaya-coa' && id !== 'nav-kebutuhan-pengeluaran' && id !== 'nav-kumpulan-rekening' && id !== 'nav-laporan-proyek-keuangan' && id !== 'nav-report-penjualan-valuasi-salur' && id !== 'nav-list-blacklist' && id !== 'nav-rekonsiliasi-mutasi' && id !== 'nav-portal-pimpinan'),
+        ...missingIds.filter((id) => id !== 'nav-home' && id !== 'nav-portal-pimpinan' && id !== 'nav-laporan-keuangan' && id !== 'nav-laporan-proyek-keuangan' && id !== 'nav-agen-resi' && id !== 'nav-ongoing-create-item-salur' && id !== 'nav-rincian-list-pm' && id !== 'nav-jenis-non-proyek-todo-list' && id !== 'nav-complaint' && id !== 'nav-pos-pengeluaran' && id !== 'nav-kelompok-biaya-coa' && id !== 'nav-kebutuhan-pengeluaran' && id !== 'nav-kumpulan-rekening' && id !== 'nav-report-penjualan-valuasi-salur' && id !== 'nav-list-blacklist' && id !== 'nav-rekonsiliasi-mutasi'),
       ];
 
       return {

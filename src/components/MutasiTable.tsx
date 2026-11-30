@@ -49,6 +49,7 @@ interface MutasiTableProps {
   pengeluaranList?: PengeluaranItem[];
   onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
   onNavigateToRincianMutasi?: (bank?: string) => void;
+  onNavigateToRekonsiliasi?: () => void;
   onAddClick: (selectedBank: string) => void;
   onEditItem: (item: MutasiItem) => void;
   onDeleteItem: (id: string) => void;
@@ -66,6 +67,7 @@ export const MutasiTable: React.FC<MutasiTableProps> = ({
   pengeluaranList = [],
   onUpdateMutasiItems,
   onNavigateToRincianMutasi,
+  onNavigateToRekonsiliasi,
   onAddClick,
   onEditItem,
   onDeleteItem,
@@ -1131,6 +1133,18 @@ export const MutasiTable: React.FC<MutasiTableProps> = ({
             >
               <span>Workspace</span>
               <ExternalLink className="w-3.5 h-3.5" />
+            </button>
+          )}
+
+          {onNavigateToRekonsiliasi && (
+            <button
+              type="button"
+              onClick={onNavigateToRekonsiliasi}
+              title="Buka Pusat Rekonsiliasi Otomatis & Ekspor CSV/PDF"
+              className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-[#00899B] dark:hover:bg-[#007685] text-white font-semibold text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Pusat Rekonsiliasi</span>
             </button>
           )}
         </div>

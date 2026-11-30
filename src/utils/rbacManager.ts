@@ -414,6 +414,7 @@ export function hasPermission(
 
 const VIEW_PERMISSION_MAP: Partial<Record<AppView, PermissionKey>> = {
   home: 'viewHome',
+  portalPimpinan: 'viewHome',
   identitas: 'viewIdentitas',
   formIdentitas: 'editIdentitas',
   editIdentitas: 'viewIdentitas',
@@ -508,6 +509,7 @@ const VIEW_PERMISSION_MAP: Partial<Record<AppView, PermissionKey>> = {
   rekening: 'viewFinance',
   mutasi: 'viewFinance',
   rincianMutasi: 'viewFinance',
+  rekonsiliasiMutasi: 'viewFinance',
   posKeuangan: 'viewFinance',
   posPemasukan: 'viewFinance',
   posPemasukanSubJenis: 'viewFinance',

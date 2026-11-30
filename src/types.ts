@@ -41,6 +41,7 @@ export type StatusType = 'Done' | 'Completed' | 'Waiting Acc' | 'Ongoing';
 
 export type AppView =
   | 'home'
+  | 'portalPimpinan'
   | 'identitas'
   | 'formIdentitas'
   | 'editIdentitas'
@@ -106,6 +107,7 @@ export type AppView =
   | 'rekening'
   | 'mutasi'
   | 'rincianMutasi'
+  | 'rekonsiliasiMutasi'
   | 'posKeuangan'
   | 'posPemasukan'
   | 'posPemasukanSubJenis'
@@ -556,6 +558,14 @@ export interface WhatsappDispatchLog {
   listPMProyekSapa?: string;
 }
 
+export interface PatronCommitmentFollowUp {
+  status?: 'dijadwalkan' | 'menunggu_transfer' | 'berisiko_putus' | 'stabil';
+  promisedPayDate?: string;
+  note?: string;
+  updatedAt: string;
+  updatedBy?: string;
+}
+
 export interface DharmaPatronRutinItem {
   id: string;
   noDonatur: string; // e.g. "00031"
@@ -594,6 +604,8 @@ export interface DharmaPatronRutinItem {
   lastWhatsappBilledAmount?: number;
   lastWhatsappBilledBulan?: string;
   whatsappBillingHistory?: PatronWhatsappBillingLog[];
+  commitmentFollowUp?: PatronCommitmentFollowUp;
+  lastAutoReconciledAt?: string;
   createdAt?: string;
 }
 

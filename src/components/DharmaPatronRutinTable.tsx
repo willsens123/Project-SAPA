@@ -29,6 +29,7 @@ import {
   MutasiItem,
   RekeningItem,
   PatronWhatsappBillingLog,
+  PatronCommitmentFollowUp,
 } from '../types';
 import { IdentitasItem } from '../identitasData';
 import { DHARMA_PATRON_YEAR_STATS, YearPatronStat } from '../dharmaPatronRutinData';
@@ -40,7 +41,18 @@ import {
   getDharmaPatronWithRealtimePiutang,
   getPatronProportionsMap,
 } from '../utils/dharmaPatronPiutangHelper';
-import { getPatronBillingStatus } from '../utils/patronWhatsappHelper';
+import {
+  WhatsappBillingTone,
+  getPatronBillingStatus,
+} from '../utils/patronWhatsappHelper';
+import {
+  PatronMutasiMatchItem,
+  buildPatronAutomationDigest,
+} from '../utils/patronAutomationHelper';
+import {
+  DharmaPatronAutomationPanel,
+  PatronAutomationTableScope,
+} from './DharmaPatronAutomationPanel';
 import { ModalSummaryPembayaranPatron } from './ModalSummaryPembayaranPatron';
 import { ModalTagihanWhatsappPatron } from './ModalTagihanWhatsappPatron';
 import {
@@ -65,6 +77,8 @@ interface DharmaPatronRutinTableProps {
     patron: DharmaPatronRutinItem,
     entry: PatronWhatsappBillingLog
   ) => void;
+  onConfirmMutasiPatronMatch?: (match: PatronMutasiMatchItem) => void;
+  onConfirmAllMutasiPatronMatches?: (matches: PatronMutasiMatchItem[]) => void;
   jenisOptions?: string[];
   onNavigateToJenisTable?: () => void;
   onShowToast?: (message: string) => void;
@@ -89,6 +103,8 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
   onDuplicateItem,
   onSaveDonasi,
   onRecordWhatsappBilling,
+  onConfirmMutasiPatronMatch,
+  onConfirmAllMutasiPatronMatches,
   jenisOptions,
   onNavigateToJenisTable,
   onShowToast,
@@ -105,6 +121,7 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
   const [selectedYear, setSelectedYear] = useState<string | null>(null);
   const [proportionFilter, setProportionFilter] = useState<'ALL' | 'LUNAS' | 'PIUTANG' | 'DIPUTIHKAN'>('ALL');
   const [billingStatusFilter, setBillingStatusFilter] = useState<'ALL' | 'BELUM_DITAGIH' | 'SUDAH_DITAGIH'>('ALL');
+  const [automationTableScope, setAutomationTableScope] = useState<PatronAutomationTableScope>('ALL');
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [selectedPatronIds, setSelectedPatronIds] = useState<string[]>([]);
 
@@ -122,6 +139,7 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
 
   // WhatsApp Billing Modal state
   const [whatsappBillingPatrons, setWhatsappBillingPatrons] = useState<DharmaPatronRutinItem[]>([]);
+  const [whatsappToneOverrides, setWhatsappToneOverrides] = useState<Record<string, WhatsappBillingTone> | undefined>(undefined);
   const [isWhatsappModalOpen, setIsWhatsappModalOpen] = useState(false);
 
   const carouselRef = useRef<HTMLDivElement>(null);
@@ -176,6 +194,30 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
     return getPatronProportionsMap(realtimeItems, effectiveDonasiOrders, mutasiItems);
   }, [realtimeItems, effectiveDonasiOrders, mutasiItems]);
 
+  // Automation & Retention Digest (billing queue, CR mutasi auto-match, retention risks)
+  const automationDigest = useMemo(() => {
+    return buildPatronAutomationDigest({
+      patrons: realtimeItems,
+      donasiOrders: effectiveDonasiOrders,
+      mutasiItems,
+      identitasList,
+      organisasiList,
+    });
+  }, [realtimeItems, effectiveDonasiOrders, mutasiItems, identitasList, organisasiList]);
+
+  const readyBatchIdSet = useMemo(
+    () => new Set(automationDigest.batchEligiblePatrons.map((p) => p.id)),
+    [automationDigest.batchEligiblePatrons]
+  );
+  const retentionRiskIdSet = useMemo(
+    () => new Set(automationDigest.retentionRisks.map((r) => r.patron.id)),
+    [automationDigest.retentionRisks]
+  );
+  const mutasiMatchIdSet = useMemo(
+    () => new Set(automationDigest.mutasiMatches.map((m) => m.patron.id)),
+    [automationDigest.mutasiMatches]
+  );
+
   const uniqueJarkom = ['ALL', ...Array.from(new Set(realtimeItems.map((it) => it.groupJarkom).filter(Boolean)))];
   const uniqueAfiliasi = ['ALL', ...Array.from(new Set(realtimeItems.map((it) => it.afiliasiKci).filter(Boolean)))];
 
@@ -184,7 +226,8 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
     selectedAfiliasi !== 'ALL' ||
     selectedYear !== null ||
     proportionFilter !== 'ALL' ||
-    billingStatusFilter !== 'ALL';
+    billingStatusFilter !== 'ALL' ||
+    automationTableScope !== 'ALL';
 
   // Helper to get connected Identitas or Organisasi live in real time
   const getConnectedEntity = (item: DharmaPatronRutinItem) => {
@@ -255,6 +298,14 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
       if (!getPatronBillingStatus(item).isBilledThisMonth) return false;
     } else if (billingStatusFilter === 'BELUM_DITAGIH') {
       if (item.piutang >= 0 || getPatronBillingStatus(item).isBilledThisMonth) return false;
+    }
+
+    if (automationTableScope === 'READY_BATCH') {
+      if (!readyBatchIdSet.has(item.id)) return false;
+    } else if (automationTableScope === 'RETENTION_RISK') {
+      if (!retentionRiskIdSet.has(item.id)) return false;
+    } else if (automationTableScope === 'MUTASI_CANDIDATE') {
+      if (!mutasiMatchIdSet.has(item.id)) return false;
     }
 
     if (!searchQuery.trim()) return true;
@@ -340,13 +391,30 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
     [realtimeItems]
   );
 
-  const handleOpenWhatsappBilling = (targets: DharmaPatronRutinItem[]) => {
+  const handleOpenWhatsappBilling = (
+    targets: DharmaPatronRutinItem[],
+    toneOverride?: Record<string, WhatsappBillingTone>
+  ) => {
     if (targets.length === 0) {
       onShowToast?.('Tidak ada data donatur piutang yang dipilih untuk ditagih.');
       return;
     }
     setWhatsappBillingPatrons(targets);
+    setWhatsappToneOverrides(
+      toneOverride || automationDigest.recommendedToneByPatronId
+    );
     setIsWhatsappModalOpen(true);
+  };
+
+  const handleSavePatronCommitmentFollowUp = (
+    patron: DharmaPatronRutinItem,
+    followUp: PatronCommitmentFollowUp
+  ) => {
+    if (!onSaveDonasi) return;
+    onSaveDonasi({
+      ...patron,
+      commitmentFollowUp: followUp,
+    });
   };
 
   return (
@@ -459,6 +527,7 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
                       setSelectedYear(null);
                       setProportionFilter('ALL');
                       setBillingStatusFilter('ALL');
+                      setAutomationTableScope('ALL');
                     }}
                     className="text-xs text-[#008d91] hover:underline"
                   >
@@ -646,6 +715,29 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
           <ChevronRight className="w-4 h-4 stroke-[2.5]" />
         </button>
       </div>
+
+      {/* Integrated Automation & Retention Command Panel */}
+      <DharmaPatronAutomationPanel
+        digest={automationDigest}
+        isPrivacyMasked={isPrivacyMasked}
+        currentAdminName={currentAdminName}
+        activeTableScope={automationTableScope}
+        onChangeTableScope={setAutomationTableScope}
+        onLaunchWhatsappBilling={(patrons, toneOverride) =>
+          handleOpenWhatsappBilling(patrons, toneOverride)
+        }
+        onConfirmMutasiMatch={onConfirmMutasiPatronMatch}
+        onConfirmAllMutasiMatches={onConfirmAllMutasiPatronMatches}
+        onKirimPM={onKirimPM ? (ids) => handleKirimPM(ids) : undefined}
+        onOpenEditDonasi={(patron) => {
+          setEditDonasiItem(patron);
+          setIsEditDonasiOpen(true);
+        }}
+        onSaveCommitmentFollowUp={
+          onSaveDonasi ? handleSavePatronCommitmentFollowUp : undefined
+        }
+        onShowToast={onShowToast}
+      />
 
       {/* Dashboard Proporsi Piutang vs Total Donasi Lunas (Chart & Visual Progress Bar) */}
       <DharmaPatronProportionChart
@@ -1181,12 +1273,15 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
         onClose={() => {
           setIsWhatsappModalOpen(false);
           setWhatsappBillingPatrons([]);
+          setWhatsappToneOverrides(undefined);
         }}
         patrons={whatsappBillingPatrons}
         identitasList={identitasList}
         organisasiList={organisasiList}
         rekeningList={rekeningList}
         currentAdminName={currentAdminName}
+        initialToneByPatronId={whatsappToneOverrides}
+        blacklistByPatronId={automationDigest.blacklistByPatronId}
         onRecordBilling={onRecordWhatsappBilling}
         onShowToast={onShowToast}
       />

@@ -29,6 +29,7 @@ import { JenisProyekTable } from './components/JenisProyekTable';
 import { AddJenisProyekModal } from './components/AddJenisProyekModal';
 import { ReportProyek } from './components/ReportProyek';
 import { HomeView } from './components/HomeView';
+import { PortalAnalitikPimpinanView } from './components/PortalAnalitikPimpinanView';
 import { Sidebar } from './components/Sidebar';
 import { TransaksiSalurDashboard } from './components/TransaksiSalurDashboard';
 import { PosKasirTransaksiSalur } from './components/PosKasirTransaksiSalur';
@@ -218,6 +219,7 @@ import {
   autoDeleteCoaForJenisProyek,
 } from './jenisProyekCoaHelper';
 import { RincianMutasiView } from './components/RincianMutasiView';
+import { RekonsiliasiMutasiView } from './components/RekonsiliasiMutasiView';
 import {
   getPengeluaranFromStorage,
   savePengeluaranToStorage,
@@ -230,6 +232,10 @@ import {
   getDharmaPatronFromStorage,
   saveDharmaPatronToStorage,
 } from './dharmaPatronRutinData';
+import {
+  PatronMutasiMatchItem,
+  buildAutoPatronDonasiAndMutasiLink,
+} from './utils/patronAutomationHelper';
 import {
   DharmaPatronRutinItem,
   PatronWhatsappBillingLog,
@@ -2094,6 +2100,71 @@ export default function App() {
       actorName,
       note: `Tagihan ${enrichedEntry.bulanPiutang}`,
     });
+  };
+
+  const handleConfirmMutasiPatronMatchesBatch = (matches: PatronMutasiMatchItem[]) => {
+    if (!matches || matches.length === 0) return;
+    const actorName = formatAuditActorName(authenticatedUser, 'Admin Keuangan');
+    const nowIso = new Date().toISOString();
+
+    const newOrdersToAdd: DonasiOrder[] = [];
+    const updatedMutasiMap = new Map<string, MutasiItem>();
+    const reconciledPatronIds = new Set<string>();
+
+    matches.forEach((match) => {
+      const { newOrder, updatedMutasi } = buildAutoPatronDonasiAndMutasiLink({
+        match,
+        actorName,
+      });
+      newOrdersToAdd.push(newOrder);
+      updatedMutasiMap.set(updatedMutasi.id, updatedMutasi);
+      reconciledPatronIds.add(match.patron.id);
+
+      dispatchAuditEvent({
+        module: 'DONASI',
+        recordId: newOrder.orderNumber,
+        recordTitle: `${match.patron.namaDonatur} (${match.monthsLabel})`,
+        actionType: 'Status Bayar',
+        field: 'Auto Rekonsiliasi Patron & D-DONASI',
+        oldValue: 'Mutasi CR Belum Terhubung',
+        newValue: `${newOrder.orderNumber} · ${newOrder.totalDana} (Lunas & Terhubung ${match.mutasi.bankAccount})`,
+        alasan: `Konfirmasi otomatis mutasi ${match.mutasi.bankAccount} (${match.mutasi.date}) untuk Dharma Patron ${match.patron.noDonatur}`,
+        author: actorName,
+      });
+    });
+
+    setDonasiOrders((prev) => [...newOrdersToAdd, ...prev]);
+
+    setMutasiItems((prev) => {
+      const updated = prev.map((m) => updatedMutasiMap.get(m.id) || m);
+      try {
+        localStorage.setItem(MUTASI_STORAGE_KEY, JSON.stringify(updated));
+      } catch (e) {
+        console.error('Failed to persist auto-matched patron mutasi', e);
+      }
+      return updated;
+    });
+
+    setDharmaPatronList((prev) => {
+      const updated = prev.map((p) =>
+        reconciledPatronIds.has(p.id)
+          ? { ...p, lastAutoReconciledAt: nowIso }
+          : p
+      );
+      saveDharmaPatronToStorage(updated);
+      return updated;
+    });
+
+    if (matches.length === 1) {
+      const m = matches[0];
+      showToast(
+        `D-DONASI ${newOrdersToAdd[0].orderNumber} dibuat & mutasi ${m.mutasi.bankAccount} untuk ${m.patron.namaDonatur} (${m.monthsLabel}) dilunaskan.`
+      );
+    } else {
+      showToast(
+        `${matches.length} mutasi patron berhasil dicatat ke D-DONASI & ditautkan otomatis.`
+      );
+    }
   };
 
   const handleDeleteDharmaPatron = (id: string) => {
@@ -6357,6 +6428,7 @@ export default function App() {
   // Header Title mapping
   const getHeaderTitle = () => {
     if (currentView === 'home') return 'Home';
+    if (currentView === 'portalPimpinan') return 'Portal Pimpinan & Kinerja Divisi';
     if (currentView === 'organisasi' || currentView === 'formOrganisasi' || currentView === 'editOrganisasi') return 'Organisasi';
     if (currentView === 'listBlacklist') return 'List Blacklist';
     if (currentView === 'identitas') return 'Identitas';
@@ -6418,6 +6490,7 @@ export default function App() {
     if (currentView === 'rekening') return 'Rekening';
     if (currentView === 'mutasi') return 'Mutasi';
     if (currentView === 'rincianMutasi') return 'Rincian Mutasi';
+    if (currentView === 'rekonsiliasiMutasi') return 'Rekonsiliasi Mutasi';
     if (currentView === 'laporanKeuangan') return 'Laporan Keuangan';
     if (currentView === 'laporanProyekKeuangan') return 'Laporan Arus Kas & Laba Rugi Proyek SAPA';
     if (currentView === 'jurnalUmum') return 'Jurnal Umum & Buku Besar (General Ledger)';
@@ -6691,6 +6764,8 @@ export default function App() {
                   currentView === 'pekerjaan' ||
                   currentView === 'mengenalYppln'
                 ? () => setCurrentView('identitas')
+                : currentView === 'rekonsiliasiMutasi'
+                ? () => setCurrentView('mutasi')
                 : currentView === 'posPemasukanSubJenis'
                 ? () => setCurrentView('posPemasukan')
                 : currentView === 'posPengeluaran' ||
@@ -6778,6 +6853,8 @@ export default function App() {
                 ? () => setCurrentView('todoList')
                 : currentView === 'home'
                 ? undefined
+                : currentView === 'portalPimpinan'
+                ? () => setCurrentView('home')
                 : currentView === 'calendarTodoList'
                 ? undefined
                 : currentView === 'todoList'
@@ -6862,6 +6939,37 @@ export default function App() {
               onSaveListPMItem={handleSaveListPMItem}
               onOpenOperationalNotifications={handleOpenOperationalNotifications}
             />
+          )}
+
+          {/* View: Portal Analitik Pimpinan & Kinerja Divisi */}
+          {currentView === 'portalPimpinan' && (
+            <div className="mt-2 sm:mt-4">
+              <PortalAnalitikPimpinanView
+                projects={scopedProjects}
+                todoTasks={projectTodos}
+                divisiList={divisiList}
+                karyawanList={karyawanList}
+                cutiKaryawanList={cutiKaryawanList}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                pengeluaranList={pengeluaranList}
+                mutasiItems={mutasiItems}
+                listPMList={listPMList}
+                complaints={complaints}
+                salurItems={salurItems}
+                isDark={theme === 'dark'}
+                onNavigateView={handleNavigateView}
+                onOpenProjectTodos={(proj) => {
+                  setTodoProject(proj);
+                  setCurrentView('todoList');
+                }}
+                onOpenProjectDetail={(proj) => {
+                  setViewingProject(proj);
+                }}
+                onShowToast={(msg) => showToast(msg)}
+              />
+            </div>
           )}
 
           {/* View 1: Main Proyek SAPA Table */}
@@ -7229,6 +7337,7 @@ export default function App() {
                   }
                   setCurrentView('rincianMutasi');
                 }}
+                onNavigateToRekonsiliasi={() => setCurrentView('rekonsiliasiMutasi')}
                 onAddClick={(bank) => {
                   setActiveMutasiBank(bank);
                   setEditingMutasi(null);
@@ -7265,6 +7374,31 @@ export default function App() {
                 }}
                 onShowToast={(msg) => showToast(msg)}
                 onNavigateToView={(view) => setCurrentView(view as any)}
+              />
+            </div>
+          )}
+
+          {/* View: Pusat Rekonsiliasi Otomatis Mutasi Bank & Transaksi */}
+          {currentView === 'rekonsiliasiMutasi' && (
+            <div className="mt-2 sm:mt-4">
+              <RekonsiliasiMutasiView
+                mutasiItems={mutasiItems}
+                rekeningList={rekeningList}
+                salurOrders={salurOrders}
+                transaksiAjarList={transaksiAjarList}
+                donasiOrders={donasiOrders}
+                pengeluaranList={pengeluaranList}
+                onUpdateMutasiItems={(updated) => {
+                  setMutasiItems(updated);
+                  try {
+                    localStorage.setItem(MUTASI_STORAGE_KEY, JSON.stringify(updated));
+                  } catch (e) {
+                    console.error('Failed to save mutasi items', e);
+                  }
+                }}
+                onNavigateView={(view) => handleNavigateView(view)}
+                onShowToast={(msg) => showToast(msg)}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Keuangan')}
               />
             </div>
           )}
@@ -7795,6 +7929,12 @@ export default function App() {
                 onDuplicateItem={handleDuplicateDharmaPatron}
                 onSaveDonasi={handleSaveDharmaPatron}
                 onRecordWhatsappBilling={handleRecordPatronWhatsappBilling}
+                onConfirmMutasiPatronMatch={(match) =>
+                  handleConfirmMutasiPatronMatchesBatch([match])
+                }
+                onConfirmAllMutasiPatronMatches={(matches) =>
+                  handleConfirmMutasiPatronMatchesBatch(matches)
+                }
                 jenisOptions={jenisPerubahanList.map((j) => j.nama)}
                 onNavigateToJenisTable={() => setCurrentView('jenisPerubahanDharmaPatron')}
                 onShowToast={(msg) => showToast(msg)}

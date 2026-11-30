@@ -402,6 +402,18 @@ export const RincianMutasiView: React.FC<RincianMutasiViewProps> = ({
             <Sparkles className="w-3.5 h-3.5" />
             <span>Saran Otomatis ({autoMatchSuggestions.length})</span>
           </button>
+
+          {onNavigateToView && (
+            <button
+              type="button"
+              onClick={() => onNavigateToView('rekonsiliasiMutasi')}
+              title="Buka Pusat Rekonsiliasi Otomatis & Ekspor Laporan"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white transition-all cursor-pointer shadow-2xs shrink-0"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Pusat Rekonsiliasi</span>
+            </button>
+          )}
         </div>
       </div>
 

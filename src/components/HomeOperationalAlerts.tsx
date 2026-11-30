@@ -18,6 +18,7 @@ import {
   ComplaintItem,
   DharmaPatronRutinItem,
   ListPMItem,
+  MutasiItem,
   OrganisasiItem,
   PatronWhatsappBillingLog,
   ProjectItem,
@@ -25,6 +26,7 @@ import {
   TodoTaskItem,
 } from '../types';
 import { IdentitasItem } from '../identitasData';
+import { DonasiOrder } from '../donasiData';
 import { SalurProduct } from '../salurData';
 import { getStoredStokSalurItems } from '../stokSalurData';
 import { formatIsoDateIndo, parseFinancialDateToIso } from '../utils/financialDateFilter';
@@ -34,6 +36,7 @@ import {
   toLocalIsoDate,
 } from '../utils/projectDeadlineUtils';
 import { getPatronBillingStatus } from '../utils/patronWhatsappHelper';
+import { buildPatronAutomationDigest } from '../utils/patronAutomationHelper';
 import { ModalTagihanWhatsappPatron } from './ModalTagihanWhatsappPatron';
 import {
   buildOperationalReminderDigest,
@@ -45,6 +48,8 @@ interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
   todoTasks: Record<string, TodoTaskItem[]>;
   dharmaPatronList: DharmaPatronRutinItem[];
+  donasiOrders?: DonasiOrder[];
+  mutasiItems?: MutasiItem[];
   salurItems: SalurProduct[];
   complaints?: ComplaintItem[];
   listPMItems?: ListPMItem[];
@@ -92,6 +97,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   projects,
   todoTasks,
   dharmaPatronList,
+  donasiOrders = [],
+  mutasiItems = [],
   salurItems,
   complaints = [],
   listPMItems = [],
@@ -198,6 +205,18 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       return sum + (val < 0 ? Math.abs(val) : Number(item.donasiPerbulan || 0));
     }, 0);
   }, [patronPiutangItems]);
+
+  const patronAutomationDigest = useMemo(
+    () =>
+      buildPatronAutomationDigest({
+        patrons: dharmaPatronList,
+        donasiOrders,
+        mutasiItems,
+        identitasList,
+        organisasiList,
+      }),
+    [dharmaPatronList, donasiOrders, mutasiItems, identitasList, organisasiList]
+  );
 
   // 3. Low Stock S-SALUR Items (Product total stock + Warehouse container stock)
   const lowStockItems = useMemo<LowStockAlertItem[]>(() => {
@@ -625,7 +644,49 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
               </p>
             </div>
           ) : (
-            patronPiutangItems.slice(0, 8).map((patron) => {
+            <>
+              <div className="px-5 py-2.5 bg-teal-50/50 dark:bg-teal-950/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="text-slate-700 dark:text-slate-300 font-mono tabular-nums">
+                  <strong className="text-[#05828e] dark:text-teal-400">
+                    {patronAutomationDigest.batchEligiblePatrons.length} siap tagih
+                  </strong>
+                  {' · '}
+                  <strong className="text-emerald-700 dark:text-emerald-400">
+                    {patronAutomationDigest.mutasiMatches.length} mutasi cocok
+                  </strong>
+                  {' · '}
+                  <strong className="text-amber-700 dark:text-amber-400">
+                    {patronAutomationDigest.retentionRisks.length} risiko retensi
+                  </strong>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {patronAutomationDigest.batchEligiblePatrons.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWhatsappTargetPatrons(
+                          patronAutomationDigest.batchEligiblePatrons
+                        );
+                        setIsWhatsappModalOpen(true);
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-[11px] font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      <Send className="w-3 h-3" />
+                      <span className="font-mono tabular-nums">
+                        Tagih Batch ({patronAutomationDigest.batchEligiblePatrons.length})
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onNavigateView('listDharmaPatronRutin')}
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-[11px] font-semibold text-[#05828e] dark:text-teal-400 cursor-pointer"
+                  >
+                    Buka Automasi
+                  </button>
+                </div>
+              </div>
+              {patronPiutangItems.slice(0, 8).map((patron) => {
               const amount = Math.abs(Number(patron.piutang || patron.donasiPerbulan || 0));
               const billingStatus = getPatronBillingStatus(patron);
               return (
@@ -693,7 +754,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
                   </div>
                 </div>
               );
-            })
+            })}
+            </>
           )}
         </div>
 
@@ -883,6 +945,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
         organisasiList={organisasiList}
         rekeningList={rekeningList}
         currentAdminName={currentAdminName}
+        initialToneByPatronId={patronAutomationDigest.recommendedToneByPatronId}
+        blacklistByPatronId={patronAutomationDigest.blacklistByPatronId}
         onRecordBilling={onRecordWhatsappBilling}
         onShowToast={onShowToast}
       />
