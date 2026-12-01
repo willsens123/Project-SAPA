@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   EyeOff,
   Search,
@@ -21,9 +21,11 @@ import {
   Truck,
   Trash2,
   MessageCircle,
+  ArrowUpRight,
 } from 'lucide-react';
 import { SalurOrder, SalurOrderItem } from '../salurData';
 import {
+  ComplaintItem,
   MutasiItem,
   RekeningItem,
   SayPaidRecord,
@@ -31,6 +33,8 @@ import {
   ListPMItem,
   WhatsappDispatchLog,
 } from '../types';
+import { loadResiItems } from '../resiData';
+import { buildResiLogisticsDigest } from '../utils/resiLogisticsSlaHelper';
 import { IdentitasItem } from '../identitasData';
 import { BookCover } from './BookCover';
 import { ModalPrintAlamat } from './ModalPrintAlamat';
@@ -53,12 +57,14 @@ interface TransaksiSalurDashboardProps {
   orders: SalurOrder[];
   mutasiItems?: MutasiItem[];
   rekeningList?: RekeningItem[];
+  complaints?: ComplaintItem[];
   onUpdateOrders?: (updatedOrders: SalurOrder[]) => void;
   onUpdateMutasiItems?: (updatedItems: MutasiItem[]) => void;
   onAddNew: () => void;
   onEditOrder?: (order: SalurOrder) => void;
   onShowToast?: (msg: string) => void;
   onResiSaved?: (order: SalurOrder, resi: string) => void;
+  onNavigateToResi?: () => void;
   identitasList?: IdentitasItem[];
   organisasiList?: OrganisasiItem[];
   currentActorName?: string;
@@ -69,12 +75,14 @@ export const TransaksiSalurDashboard: React.FC<TransaksiSalurDashboardProps> = (
   orders,
   mutasiItems = [],
   rekeningList = [],
+  complaints = [],
   onUpdateOrders = (_updated: SalurOrder[]) => {},
   onUpdateMutasiItems = () => {},
   onAddNew,
   onEditOrder,
   onShowToast = (_msg: string) => {},
   onResiSaved,
+  onNavigateToResi,
   identitasList = [],
   organisasiList = [],
   currentActorName,
@@ -82,6 +90,24 @@ export const TransaksiSalurDashboard: React.FC<TransaksiSalurDashboardProps> = (
 }) => {
   const [activeTab, setActiveTab] = useState<'Semua' | 'Belum Bayar' | 'Belum Konek Mutasi' | 'Belum Dikirim'>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
+  const [resiSyncTick, setResiSyncTick] = useState(0);
+
+  useEffect(() => {
+    const handleResiUpdated = () => setResiSyncTick((prev) => prev + 1);
+    window.addEventListener('sapa_resi_updated', handleResiUpdated);
+    return () => window.removeEventListener('sapa_resi_updated', handleResiUpdated);
+  }, []);
+
+  const logisticsDigest = useMemo(
+    () =>
+      buildResiLogisticsDigest({
+        resiList: loadResiItems(),
+        salurOrders: orders,
+        mutasiItems,
+        complaints,
+      }),
+    [orders, mutasiItems, complaints, resiSyncTick]
+  );
   const [selectedOrders, setSelectedOrders] = useState<string[]>([]);
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   const [orderNotes, setOrderNotes] = useState<Record<string, string>>({});
@@ -483,6 +509,64 @@ export const TransaksiSalurDashboard: React.FC<TransaksiSalurDashboardProps> = (
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>Add</span>
           </button>
+        </div>
+      </div>
+
+      {/* Quick Logistics SLA & Resi Status Bar */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <Truck className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+              Kendali SLA Pengiriman &amp; Manifest Resi
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong className="text-[#05828e] dark:text-teal-400">
+                {logisticsDigest.pendingResiCount} lunas menunggu resi
+              </strong>
+              {logisticsDigest.slaBreachCount > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <strong className="text-rose-600 dark:text-rose-400">
+                    {logisticsDigest.slaBreachCount} terlambat SLA
+                  </strong>
+                </>
+              )}
+              <span aria-hidden="true">·</span>
+              <span>{logisticsDigest.unlinkedResiCount} resi mengambang</span>
+              <span aria-hidden="true">·</span>
+              <span>{logisticsDigest.pendingWaCount} belum kirim WA</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab(activeTab === 'Belum Dikirim' ? 'Semua' : 'Belum Dikirim')}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+              activeTab === 'Belum Dikirim'
+                ? 'border-[#05828e] bg-teal-50 dark:bg-teal-950/50 text-[#05828e] dark:text-teal-300'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-slate-700 dark:text-slate-200'
+            }`}
+          >
+            {activeTab === 'Belum Dikirim'
+              ? 'Tampilkan Semua Order'
+              : `Saring Belum Dikirim (${logisticsDigest.pendingResiCount})`}
+          </button>
+
+          {onNavigateToResi && (
+            <button
+              type="button"
+              onClick={onNavigateToResi}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Buka Kendali Resi</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       </div>
 

@@ -66,6 +66,11 @@ import {
   parseFinancialDateToIso,
   formatIsoDateIndo,
 } from '../utils/financialDateFilter';
+import { ReconciliationJournalAuditPanel } from './ReconciliationJournalAuditPanel';
+import {
+  JOURNAL_AUDIT_UPDATED_EVENT,
+  buildCrossLayerAuditDigest,
+} from '../utils/reconciliationJournalAuditHelper';
 
 interface LaporanKeuanganViewProps {
   mutasiItems: MutasiItem[];
@@ -84,6 +89,7 @@ interface LaporanKeuanganViewProps {
   onUpdateCoaList?: (items: CoaAccount[]) => void;
   onNavigateToCoa?: () => void;
   onNavigateToMutasi?: (bankAccount: string) => void;
+  onNavigateToRekonsiliasi?: () => void;
   onNavigateToPengeluaran?: () => void;
   onNavigateToLaporanProyekKeuangan?: () => void;
 }
@@ -105,6 +111,7 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
   onUpdateCoaList,
   onNavigateToCoa,
   onNavigateToMutasi,
+  onNavigateToRekonsiliasi,
   onNavigateToPengeluaran,
   onNavigateToLaporanProyekKeuangan,
 }) => {
@@ -162,6 +169,13 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
   };
 
   const [reversals, setReversals] = useState<JournalEntry[]>(() => loadReversalJournals());
+  const [journalAuditTick, setJournalAuditTick] = useState<number>(0);
+
+  React.useEffect(() => {
+    const handleAuditUpdate = () => setJournalAuditTick((prev) => prev + 1);
+    window.addEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleAuditUpdate);
+    return () => window.removeEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleAuditUpdate);
+  }, []);
 
   // Filter seluruh sumber transaksi berdasarkan rentang tanggal kustom [startDate, endDate]
   const dateFilteredMutasiItems = useMemo(() => {
@@ -280,7 +294,32 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
     projects,
     jenisProyekList,
     dateFilteredTransaksiAjarList,
+    journalAuditTick,
   ]);
+
+  const crossLayerAuditDigest = useMemo(
+    () =>
+      buildCrossLayerAuditDigest({
+        mutasiItems: dateFilteredMutasiItems,
+        salurOrders: dateFilteredSalurOrders,
+        transaksiAjarList: dateFilteredTransaksiAjarList,
+        donasiOrders: dateFilteredDonasiOrders,
+        pengeluaranList: dateFilteredPengeluaranList,
+        posKeuanganList,
+        coaList,
+        journalEntries,
+      }),
+    [
+      dateFilteredMutasiItems,
+      dateFilteredSalurOrders,
+      dateFilteredTransaksiAjarList,
+      dateFilteredDonasiOrders,
+      dateFilteredPengeluaranList,
+      posKeuanganList,
+      coaList,
+      journalEntries,
+    ]
+  );
 
   // Modal states
   const [isAddCoaModalOpen, setIsAddCoaModalOpen] = useState(false);
@@ -1231,6 +1270,28 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Panel Audit Integritas Jurnal, Pemetaan COA & Pos Keuangan */}
+      <ReconciliationJournalAuditPanel
+        mode="keuangan"
+        digest={crossLayerAuditDigest}
+        mutasiItems={dateFilteredMutasiItems}
+        coaList={coaList}
+        onRequestReversalJournal={(entry) => {
+          setSelectedJournalForReversal(entry);
+          setReversalReasonInput('');
+        }}
+        onSelectJournalDetail={(entry) => setSelectedJournalForDetail(entry)}
+        onNavigateView={(view) => {
+          if (view === 'rekonsiliasiMutasi' && onNavigateToRekonsiliasi) {
+            onNavigateToRekonsiliasi();
+          } else if (view === 'mutasi' && onNavigateToMutasi) {
+            onNavigateToMutasi('BCA 888');
+          }
+        }}
+        onAuditMutated={() => setJournalAuditTick((prev) => prev + 1)}
+        onShowToast={(msg) => showToast(msg)}
+      />
 
       {/* Tabs Navigation matching Identitas UI */}
       <div className="flex items-center gap-1 overflow-x-auto pb-1 mb-4 border-b border-slate-200 dark:border-slate-800 scrollbar-none">

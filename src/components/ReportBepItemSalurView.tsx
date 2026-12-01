@@ -51,6 +51,11 @@ import {
 } from '../reportBepSalurData';
 import { SalurOrder } from '../salurData';
 import { ModalSalurItem } from '../modalSalurData';
+import {
+  buildPrintProcurementDigest,
+  createOneClickReprintCard,
+  ONGOING_SALUR_UPDATED_EVENT,
+} from '../utils/printProcurementProjectionHelper';
 
 interface ReportBepItemSalurViewProps {
   salurOrders?: SalurOrder[];
@@ -58,6 +63,7 @@ interface ReportBepItemSalurViewProps {
   onNavigateToTransaksiSalur?: () => void;
   onNavigateToModalItemSalur?: () => void;
   onNavigateToStokItemSalur?: () => void;
+  onNavigateToOngoingCreateItem?: () => void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -67,6 +73,7 @@ export const ReportBepItemSalurView: React.FC<ReportBepItemSalurViewProps> = ({
   onNavigateToTransaksiSalur,
   onNavigateToModalItemSalur,
   onNavigateToStokItemSalur,
+  onNavigateToOngoingCreateItem,
   onShowToast = (_msg?: string) => {},
 }) => {
   // Main Tab: 'table' or 'diagram'
@@ -125,6 +132,30 @@ export const ReportBepItemSalurView: React.FC<ReportBepItemSalurViewProps> = ({
   const belumBepCount = useMemo(
     () => syncedRecords.filter((it) => !it.isBep).length,
     [syncedRecords]
+  );
+
+  const [bepProcurementTick, setBepProcurementTick] = useState(0);
+
+  React.useEffect(() => {
+    const bump = () => setBepProcurementTick((p) => p + 1);
+    window.addEventListener('stok_salur_updated', bump);
+    window.addEventListener('stock_in_out_updated', bump);
+    window.addEventListener(ONGOING_SALUR_UPDATED_EVENT, bump);
+    return () => {
+      window.removeEventListener('stok_salur_updated', bump);
+      window.removeEventListener('stock_in_out_updated', bump);
+      window.removeEventListener(ONGOING_SALUR_UPDATED_EVENT, bump);
+    };
+  }, []);
+
+  const procurementDigest = useMemo(
+    () =>
+      buildPrintProcurementDigest({
+        salurOrders,
+        modalItems,
+        bepRecords: records,
+      }),
+    [salurOrders, modalItems, records, bepProcurementTick]
   );
 
   // Table displayed records filtered by status if selected
@@ -482,6 +513,77 @@ export const ReportBepItemSalurView: React.FC<ReportBepItemSalurViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Sinyal Cetak Ulang & Stok Berbasis BEP */}
+      {(procurementDigest.bepReadyToReprint.length > 0 ||
+        procurementDigest.bepHoldSlowMoving.length > 0) && (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Sinyal Cetak Ulang &amp; Distribusi Berbasis BEP
+            </div>
+            <div className="mt-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <strong className="text-emerald-600 dark:text-emerald-400">
+                {procurementDigest.bepReadyToReprint.length} item Sudah BEP &amp; stok menipis
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong className="text-amber-600 dark:text-amber-400">
+                {procurementDigest.bepHoldSlowMoving.length} item Belum BEP &amp; stok mengendap (prioritas promosi)
+              </strong>
+              {procurementDigest.bepReadyToReprint[0] && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-sans text-slate-600 dark:text-slate-300">
+                    Prioritas cetak: <strong>{procurementDigest.bepReadyToReprint[0].title}</strong> ({procurementDigest.bepReadyToReprint[0].currentStock} pcs)
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {procurementDigest.bepReadyToReprint[0] &&
+              !procurementDigest.bepReadyToReprint[0].activeOngoingCard && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const top = procurementDigest.bepReadyToReprint[0];
+                    const res = createOneClickReprintCard(top);
+                    setBepProcurementTick((p) => p + 1);
+                    onShowToast(
+                      res.alreadyExisted
+                        ? `Usulan cetak "${top.title}" sudah aktif di papan Ongoing`
+                        : `Usulan cetak ulang "${top.title}" (${res.card.targetEksemplar?.toLocaleString('id-ID')} eks) berhasil dibuat`
+                    );
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span className="font-mono tabular-nums">
+                    Ajukan Cetak {procurementDigest.bepReadyToReprint[0].recommendedPrintQty.toLocaleString('id-ID')} Eks
+                  </span>
+                </button>
+              )}
+            {onNavigateToStokItemSalur && (
+              <button
+                type="button"
+                onClick={onNavigateToStokItemSalur}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Cek Proyeksi Stok
+              </button>
+            )}
+            {onNavigateToOngoingCreateItem && (
+              <button
+                type="button"
+                onClick={onNavigateToOngoingCreateItem}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-[#05828e] dark:text-teal-400 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Buka Ongoing Cetak
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: TABLE VIEW (Strict 1:1 match to user screenshot with Date Filter on top right) */}
       {activeTab === 'table' && (

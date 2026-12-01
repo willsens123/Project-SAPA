@@ -38,6 +38,7 @@ import {
   buildLinkedTransactionFromSuggestion,
   findBatchMutasiSuggestions,
 } from '../utils/mutasiAutoMatcher';
+import { buildCrossLayerAuditDigest } from '../utils/reconciliationJournalAuditHelper';
 
 interface MutasiTableProps {
   items: MutasiItem[];
@@ -512,6 +513,66 @@ export const MutasiTable: React.FC<MutasiTableProps> = ({
     const link = buildLinkedTransactionFromSuggestion(suggestion);
     handleSaveLink(mutasiId, link);
   };
+
+  const highScoreSuggestions = useMemo(
+    () => autoMatchSuggestions.filter((e) => e.topSuggestion.score >= 80),
+    [autoMatchSuggestions]
+  );
+
+  const handleBatchAutoMatchHighScore = () => {
+    if (!onUpdateMutasiItems || highScoreSuggestions.length === 0) return;
+    const linkMap = new Map<string, MutasiLinkedTransaction>();
+    const usedKeys = new Set<string>();
+
+    items.forEach((m) => {
+      (m.linkedTransactions || []).forEach((l) => {
+        if (l.sourceType && l.sourceId) usedKeys.add(`${l.sourceType}:${l.sourceId}`);
+        if (l.kode) usedKeys.add(l.kode.toLowerCase().trim());
+      });
+    });
+
+    for (const entry of highScoreSuggestions) {
+      const sug = entry.topSuggestion;
+      const key = `${sug.sourceType}:${sug.sourceId}`;
+      const codeKey = sug.kode.toLowerCase().trim();
+      if (usedKeys.has(key) || usedKeys.has(codeKey)) continue;
+      usedKeys.add(key);
+      usedKeys.add(codeKey);
+      linkMap.set(entry.mutasi.id, buildLinkedTransactionFromSuggestion(sug));
+    }
+
+    if (linkMap.size === 0) {
+      onShowToast?.('Tidak ada kandidat skor ≥80% baru yang bebas duplikasi.');
+      return;
+    }
+
+    const updated = items.map((m) => {
+      const toAdd = linkMap.get(m.id);
+      if (!toAdd) return m;
+      return {
+        ...m,
+        linkedTransactions: [...(m.linkedTransactions || []), toAdd],
+      };
+    });
+    onUpdateMutasiItems(updated);
+    onShowToast?.(`${linkMap.size} mutasi berhasil dihubungkan otomatis (≥80%).`);
+  };
+
+  const earlyDiscrepancySummary = useMemo(() => {
+    const audit = buildCrossLayerAuditDigest({
+      mutasiItems: items,
+      rekeningList,
+      salurOrders,
+      transaksiAjarList,
+      donasiOrders,
+      pengeluaranList,
+    });
+    return {
+      partialCount: audit.partialDiscrepancyItems.length,
+      duplicateCount: audit.duplicateLinkItems.length,
+      unlinkedTxnCount: audit.unlinkedOperationalTxns.length,
+    };
+  }, [items, rekeningList, salurOrders, transaksiAjarList, donasiOrders, pengeluaranList]);
 
   // Safe Add button handler
   const handleAddMutasi = () => {
@@ -1110,6 +1171,18 @@ export const MutasiTable: React.FC<MutasiTableProps> = ({
             </span>
           </button>
 
+          {highScoreSuggestions.length > 0 && onUpdateMutasiItems && (
+            <button
+              type="button"
+              onClick={handleBatchAutoMatchHighScore}
+              title="Hubungkan langsung seluruh kandidat mutasi dengan skor kecocokan ≥ 80%"
+              className="px-3.5 py-1.5 bg-[#05828e] hover:bg-[#046c76] text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer shrink-0"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>1-Klik Auto-Match ({highScoreSuggestions.length})</span>
+            </button>
+          )}
+
           {/* Dedicated 'Export to CSV' button specifically for reconciled transactions of the current bank account view */}
           <button
             type="button"
@@ -1144,11 +1217,51 @@ export const MutasiTable: React.FC<MutasiTableProps> = ({
               className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 dark:bg-[#00899B] dark:hover:bg-[#007685] text-white font-semibold text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Pusat Rekonsiliasi</span>
+              <span>
+                Pusat Rekonsiliasi
+                {earlyDiscrepancySummary.partialCount +
+                  earlyDiscrepancySummary.duplicateCount >
+                0
+                  ? ` (${
+                      earlyDiscrepancySummary.partialCount +
+                      earlyDiscrepancySummary.duplicateCount
+                    } selisih)`
+                  : ''}
+              </span>
             </button>
           )}
         </div>
       </div>
+
+      {/* ================= EARLY AUDIT INDICATOR STRIP ================= */}
+      {(earlyDiscrepancySummary.partialCount > 0 ||
+        earlyDiscrepancySummary.duplicateCount > 0 ||
+        earlyDiscrepancySummary.unlinkedTxnCount > 0) && (
+        <div className="mb-3 px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/60 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono tabular-nums">
+            <span className="font-sans font-bold text-amber-800">
+              Deteksi Dini Audit Lintas Modul:
+            </span>
+            <span>{earlyDiscrepancySummary.partialCount} selisih nominal</span>
+            <span>·</span>
+            <span>{earlyDiscrepancySummary.duplicateCount} tautan ganda</span>
+            <span>·</span>
+            <span>
+              {earlyDiscrepancySummary.unlinkedTxnCount} transaksi lunas belum bertaut ke bank
+            </span>
+          </div>
+          {onNavigateToRekonsiliasi && (
+            <button
+              type="button"
+              onClick={onNavigateToRekonsiliasi}
+              className="font-bold text-[#05828e] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              <span>Selesaikan di Pusat Rekonsiliasi</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* ================= COLLAPSIBLE AUTO-MATCH REVIEW PANEL ================= */}
       {showAutoMatchPanel && (

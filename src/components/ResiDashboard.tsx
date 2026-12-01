@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Search,
   SlidersHorizontal,
@@ -25,9 +25,32 @@ import {
 import { AgenResiItem, loadAgenResiItems } from '../agenResiData';
 import { SalurOrder } from '../salurData';
 import { IdentitasItem } from '../identitasData';
-import { ListPMItem, OrganisasiItem, WhatsappDispatchLog } from '../types';
+import {
+  ComplaintItem,
+  ListPMItem,
+  MutasiItem,
+  OrganisasiItem,
+  WhatsappDispatchLog,
+} from '../types';
 import { ModalKirimWhatsappOtomatis } from './ModalKirimWhatsappOtomatis';
+import { ModalInputNoResi } from './ModalInputNoResi';
 import { formatBillingTimestamp } from '../utils/whatsappReceiptResiHelper';
+import {
+  syncStockInOutFromSalurOrder,
+  clearResiOnStockInOutForOrder,
+} from '../stokSalurData';
+import { dispatchAuditEvent } from '../utils/auditEventBus';
+import {
+  ResiLogisticsControlPanel,
+  ResiTableIssueFilter,
+} from './ResiLogisticsControlPanel';
+import {
+  PendingWaResiItem,
+  UnlinkedResiCandidateMatch,
+  buildLinkedResiAndOrderSync,
+  buildResiLogisticsDigest,
+  parseRupiahFromText,
+} from '../utils/resiLogisticsSlaHelper';
 import {
   detectViaFromKode,
   isViaAllowedByRule,
@@ -42,45 +65,81 @@ import { loadTemplatePM } from '../templatePMData';
 
 interface ResiDashboardProps {
   salurOrders?: SalurOrder[];
+  mutasiItems?: MutasiItem[];
+  complaints?: ComplaintItem[];
   agenResiList?: AgenResiItem[];
   onShowToast: (msg: string) => void;
   onNavigateToTransaksiSalur?: () => void;
   onNavigateToChatAutoSalur?: () => void;
+  onNavigateToComplaint?: () => void;
   identitasList?: IdentitasItem[];
   organisasiList?: OrganisasiItem[];
   currentActorName?: string;
   onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onResiSaved?: (order: SalurOrder, resi: string) => void;
   onLogWhatsappToListPM?: (item: ListPMItem) => void;
 }
 
 export const ResiDashboard: React.FC<ResiDashboardProps> = ({
   salurOrders = [],
+  mutasiItems = [],
+  complaints = [],
   agenResiList,
   onShowToast,
   onNavigateToTransaksiSalur,
   onNavigateToChatAutoSalur,
+  onNavigateToComplaint,
   identitasList = [],
   organisasiList = [],
   currentActorName,
   onUpdateSalurOrders,
+  onResiSaved,
   onLogWhatsappToListPM,
 }) => {
   const agens = agenResiList && agenResiList.length > 0 ? agenResiList : loadAgenResiItems();
   const [resiList, setResiList] = useState<ResiItem[]>(() => loadResiItems());
-  const [activePill, setActivePill] = useState<string>(() => {
-    const initialAgens = loadAgenResiItems();
-    return initialAgens[0]?.id || 'all';
-  });
+  const [activePill, setActivePill] = useState<string>('all');
+  const [tableIssueFilter, setTableIssueFilter] = useState<ResiTableIssueFilter>('ALL');
   const [isMasked, setIsMasked] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [isWaModalOpen, setIsWaModalOpen] = useState(false);
   const [selectedResiForWa, setSelectedResiForWa] = useState<ResiItem | null>(null);
+  const [selectedOrderForWa, setSelectedOrderForWa] = useState<SalurOrder | null>(null);
+
+  // Modal Input No Resi from SLA Queue
+  const [isInputResiModalOpen, setIsInputResiModalOpen] = useState(false);
+  const [selectedOrderForResiInput, setSelectedOrderForResiInput] = useState<SalurOrder | null>(null);
+
+  const logisticsDigest = useMemo(
+    () =>
+      buildResiLogisticsDigest({
+        resiList,
+        salurOrders,
+        mutasiItems,
+        agenResiList: agens,
+        complaints,
+      }),
+    [resiList, salurOrders, mutasiItems, agens, complaints]
+  );
 
   const handleOpenWaResiModal = (item: ResiItem) => {
+    setSelectedOrderForWa(null);
     setSelectedResiForWa(item);
     setIsWaModalOpen(true);
+  };
+
+  const handleOpenWaFromQueue = (waItem: PendingWaResiItem) => {
+    if (waItem.resiItem) {
+      setSelectedOrderForWa(null);
+      setSelectedResiForWa(waItem.resiItem);
+      setIsWaModalOpen(true);
+    } else if (waItem.salurOrder) {
+      setSelectedResiForWa(null);
+      setSelectedOrderForWa(waItem.salurOrder);
+      setIsWaModalOpen(true);
+    }
   };
 
   const handleWhatsappDispatchCompleted = ({
@@ -170,6 +229,16 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
         return false;
       }
     }
+    if (tableIssueFilter === 'UNLINKED') {
+      if (item.kode && item.kode.trim()) return false;
+    } else if (tableIssueFilter === 'PENDING_WA') {
+      const linkedOrder = item.kode
+        ? salurOrders.find((o) => o.orderNumber === item.kode)
+        : undefined;
+      if (item.lastWhatsappSentAt || linkedOrder?.lastWhatsappResiSentAt) {
+        return false;
+      }
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchNama = item.nama.toLowerCase().includes(q);
@@ -181,6 +250,190 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
     }
     return true;
   });
+
+  // 1-Click Link Resi -> Order S-SALUR + Sync Shipping Status & Stock Out
+  const handleLinkResiToOrderSync = (resi: ResiItem, targetOrder: SalurOrder) => {
+    const { updatedResi, updatedOrder } = buildLinkedResiAndOrderSync(resi, targetOrder);
+
+    const updatedResiList = resiList.map((r) => (r.id === resi.id ? updatedResi : r));
+    setResiList(updatedResiList);
+    saveResiItems(updatedResiList);
+
+    if (onUpdateSalurOrders && salurOrders.length > 0) {
+      const updatedOrders = salurOrders.map((o) =>
+        o.id === targetOrder.id ? updatedOrder : o
+      );
+      onUpdateSalurOrders(updatedOrders);
+    }
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const now = new Date();
+    const todayFormatted = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    const effPrintDate =
+      updatedOrder.printDate || updatedOrder.printStatusBadge?.text || todayFormatted;
+    syncStockInOutFromSalurOrder(updatedOrder, resi.resi, effPrintDate);
+    onResiSaved?.(updatedOrder, resi.resi);
+
+    dispatchAuditEvent({
+      module: 'S-SALUR',
+      recordId: updatedOrder.orderNumber,
+      recordTitle: `${updatedOrder.alamat?.recipientName || resi.nama}`,
+      actionType: 'Pengiriman',
+      field: 'Sinkronisasi Resi Mengambang 1-Klik',
+      oldValue: resi.kode ? `Kode ${resi.kode}` : 'Resi Mengambang (Tanpa Kode)',
+      newValue: `${resi.resi} -> ${updatedOrder.orderNumber} (Sudah Dikirim)`,
+      alasan: `Penautan resi ${resi.ekspedisi} langsung dari Kendali Logistik Resi`,
+      author: currentActorName || 'Admin Logistik',
+    });
+
+    onShowToast(
+      `Resi ${resi.resi} berhasil ditautkan ke ${targetOrder.orderNumber} (Status order: Sudah Dikirim)`
+    );
+  };
+
+  const handleBatchLinkHighConfidence = (matches: UnlinkedResiCandidateMatch[]) => {
+    const validMatches = matches.filter((m) => m.candidateOrder && m.isHighConfidence);
+    if (validMatches.length === 0) return;
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const now = new Date();
+    const todayFormatted = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+    const resiUpdateMap = new Map<string, ResiItem>();
+    const orderUpdateMap = new Map<string, SalurOrder>();
+
+    validMatches.forEach((m) => {
+      if (!m.candidateOrder) return;
+      const { updatedResi, updatedOrder } = buildLinkedResiAndOrderSync(
+        m.resi,
+        m.candidateOrder
+      );
+      resiUpdateMap.set(m.resi.id, updatedResi);
+      orderUpdateMap.set(m.candidateOrder.id, updatedOrder);
+
+      const effPrintDate =
+        updatedOrder.printDate || updatedOrder.printStatusBadge?.text || todayFormatted;
+      syncStockInOutFromSalurOrder(updatedOrder, m.resi.resi, effPrintDate);
+      onResiSaved?.(updatedOrder, m.resi.resi);
+    });
+
+    const updatedResiList = resiList.map((r) => resiUpdateMap.get(r.id) || r);
+    setResiList(updatedResiList);
+    saveResiItems(updatedResiList);
+
+    if (onUpdateSalurOrders && salurOrders.length > 0) {
+      const updatedOrders = salurOrders.map((o) => orderUpdateMap.get(o.id) || o);
+      onUpdateSalurOrders(updatedOrders);
+    }
+
+    dispatchAuditEvent({
+      module: 'S-SALUR',
+      recordId: `${validMatches.length} RESI`,
+      recordTitle: 'Sinkronisasi Batch Resi Mengambang',
+      actionType: 'Pengiriman',
+      field: 'Tautan Otomatis Resi ↔ Transaksi',
+      oldValue: `${validMatches.length} resi tanpa kode order`,
+      newValue: `${validMatches.length} resi terhubung & status Sudah Dikirim`,
+      alasan: 'Eksekusi batch kandidat keyakinan tinggi dari Kendali SLA Logistik',
+      author: currentActorName || 'Admin Logistik',
+    });
+
+    onShowToast(
+      `${validMatches.length} resi mengambang berhasil ditautkan & disinkronkan ke Transaksi S-SALUR`
+    );
+  };
+
+  // Save Resi from ModalInputNoResi triggered via SLA Queue
+  const handleSaveNoResiFromSla = (
+    orderId: string,
+    resiNumber: string,
+    openWhatsappAfterSave: boolean = false
+  ) => {
+    const trimmed = resiNumber.trim();
+    const hasResi = trimmed !== '' && trimmed !== '-';
+    let targetOrderToSync: SalurOrder | undefined;
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const now = new Date();
+    const todayFormatted = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+    if (onUpdateSalurOrders && salurOrders.length > 0) {
+      const updatedOrders = salurOrders.map((o) => {
+        if (o.id !== orderId) return o;
+        const updatedOrder: SalurOrder = {
+          ...o,
+          stockOutContainer: o.stockOutContainer || 'AUTO',
+          stockOutLokasi: o.stockOutLokasi,
+          ekspedisi: {
+            ...o.ekspedisi,
+            name: hasResi ? (o.ekspedisi?.name || 'TIKI ONS') : '',
+            noResi: hasResi ? trimmed : '',
+            isShipped: hasResi,
+          },
+          shippingStatus: hasResi ? 'Sudah Dikirim' : 'Belum dikirim',
+        };
+        targetOrderToSync = updatedOrder;
+        return updatedOrder;
+      });
+      onUpdateSalurOrders(updatedOrders);
+    } else {
+      targetOrderToSync = salurOrders.find((o) => o.id === orderId);
+    }
+
+    if (hasResi && targetOrderToSync) {
+      const effPrintDate =
+        targetOrderToSync.printDate || targetOrderToSync.printStatusBadge?.text || todayFormatted;
+      syncStockInOutFromSalurOrder(targetOrderToSync, trimmed, effPrintDate);
+      onResiSaved?.(targetOrderToSync, trimmed);
+
+      // Sync or insert into Resi manifest table if not yet present
+      const existingManifest = resiList.find(
+        (r) =>
+          r.kode?.trim().toLowerCase() === targetOrderToSync!.orderNumber.trim().toLowerCase() ||
+          r.resi.trim().toLowerCase() === trimmed.toLowerCase()
+      );
+      if (existingManifest) {
+        const updatedResiList = resiList.map((r) =>
+          r.id === existingManifest.id
+            ? { ...r, resi: trimmed, kode: targetOrderToSync!.orderNumber }
+            : r
+        );
+        setResiList(updatedResiList);
+        saveResiItems(updatedResiList);
+      } else {
+        const defaultDrop = agens[0]?.namaAgen || 'LION Jurang';
+        const ongkirRp = parseRupiahFromText(targetOrderToSync.costBreakdown?.ongkir);
+        const createdManifest: ResiItem = {
+          id: `resi-${Date.now()}`,
+          tanggal: todayFormatted,
+          nama: targetOrderToSync.alamat?.recipientName || targetOrderToSync.customerCode,
+          ekspedisi: (targetOrderToSync.ekspedisi?.name || 'LION').split(' ')[0].toUpperCase(),
+          resi: trimmed,
+          tujuan: `${targetOrderToSync.alamat?.street || ''} ${targetOrderToSync.alamat?.cityProvince || ''} ${targetOrderToSync.alamat?.postalCode || ''}`.trim().toUpperCase(),
+          berat: 1,
+          tarif: ongkirRp || 10000,
+          kode: targetOrderToSync.orderNumber,
+          dropPoint: defaultDrop,
+        };
+        const updatedResiList = [createdManifest, ...resiList];
+        setResiList(updatedResiList);
+        saveResiItems(updatedResiList);
+      }
+
+      if (openWhatsappAfterSave) {
+        setSelectedResiForWa(null);
+        setSelectedOrderForWa(targetOrderToSync);
+        setIsWaModalOpen(true);
+      }
+
+      onShowToast(
+        `No Resi ${trimmed} tersimpan untuk ${targetOrderToSync.orderNumber} (Manifest Resi & Stock Out ikut tersinkron)`
+      );
+    } else if (!hasResi) {
+      clearResiOnStockInOutForOrder(orderId);
+      onShowToast('No Resi dikosongkan (Status: Belum dikirim)');
+    }
+  };
 
   // Open Link Transaksi modal
   const handleOpenLinkModal = (item: ResiItem) => {
@@ -195,18 +448,28 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
     if (!selectedResiForLink) return;
     const kodeToSave = inputKodeTransaksi.trim();
 
-    const updated = resiList.map((r) =>
-      r.id === selectedResiForLink.id ? { ...r, kode: kodeToSave } : r
-    );
-    setResiList(updated);
-    saveResiItems(updated);
+    const matchedOrder = kodeToSave
+      ? salurOrders.find(
+          (o) => o.orderNumber.trim().toLowerCase() === kodeToSave.toLowerCase()
+        )
+      : undefined;
+
+    if (matchedOrder && !matchedOrder.ekspedisi?.noResi?.trim().replace('-', '')) {
+      handleLinkResiToOrderSync(selectedResiForLink, matchedOrder);
+    } else {
+      const updated = resiList.map((r) =>
+        r.id === selectedResiForLink.id ? { ...r, kode: kodeToSave } : r
+      );
+      setResiList(updated);
+      saveResiItems(updated);
+      onShowToast(
+        kodeToSave
+          ? `Kode Transaksi S-SALUR "${kodeToSave}" berhasil dihubungkan`
+          : 'Kode Transaksi S-SALUR dihapus'
+      );
+    }
     setIsLinkModalOpen(false);
     setSelectedResiForLink(null);
-    onShowToast(
-      kodeToSave
-        ? `Kode Transaksi S-SALUR "${kodeToSave}" berhasil dihubungkan`
-        : 'Kode Transaksi S-SALUR dihapus'
-    );
   };
 
   // Open Add modal
@@ -422,7 +685,34 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
 
   return (
     <div id="resi-dashboard" className="w-full flex flex-col space-y-6">
-      {/* Top Filter and Actions Bar matching screenshot exactly */}
+      {/* Kendali Pengiriman Resi & SLA Logistik S-SALUR */}
+      <ResiLogisticsControlPanel
+        digest={logisticsDigest}
+        isMasked={isMasked}
+        activeTableFilter={tableIssueFilter}
+        onChangeTableFilter={setTableIssueFilter}
+        onInputResiForOrder={(order) => {
+          setSelectedOrderForResiInput(order);
+          setIsInputResiModalOpen(true);
+        }}
+        onNavigateToTransaksiSalur={onNavigateToTransaksiSalur}
+        onLinkResiToOrder={handleLinkResiToOrderSync}
+        onBatchLinkHighConfidence={handleBatchLinkHighConfidence}
+        onOpenManualLinkModal={handleOpenLinkModal}
+        onSendWaResi={handleOpenWaFromQueue}
+        onNavigateToComplaint={onNavigateToComplaint}
+        onSelectCourierDropPoint={(dropLabel) => {
+          const found = agens.find(
+            (a) => a.namaAgen.trim().toLowerCase() === dropLabel.trim().toLowerCase()
+          );
+          if (found) {
+            setActivePill(found.id);
+            onShowToast(`Menampilkan manifest drop point ${found.namaAgen}`);
+          }
+        }}
+      />
+
+      {/* Top Filter and Actions Bar matching screenshot */}
       <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
         {/* Left Pills: All & Agen Resi */}
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -968,15 +1258,28 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
         </div>
       )}
 
+      {/* Modal Input No Resi langsung dari Antrean SLA */}
+      <ModalInputNoResi
+        isOpen={isInputResiModalOpen}
+        order={selectedOrderForResiInput}
+        onClose={() => {
+          setIsInputResiModalOpen(false);
+          setSelectedOrderForResiInput(null);
+        }}
+        onSave={handleSaveNoResiFromSla}
+      />
+
       {/* Modal Otomatis Kirim Resi via WhatsApp + Catat List PM */}
       <ModalKirimWhatsappOtomatis
         isOpen={isWaModalOpen}
         onClose={() => {
           setIsWaModalOpen(false);
           setSelectedResiForWa(null);
+          setSelectedOrderForWa(null);
         }}
         kind="resi_salur"
         resiItem={selectedResiForWa}
+        salurOrder={selectedOrderForWa}
         salurOrders={salurOrders}
         identitasList={identitasList}
         organisasiList={organisasiList}

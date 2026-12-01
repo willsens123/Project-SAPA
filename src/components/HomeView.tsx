@@ -142,6 +142,7 @@ interface HomeViewProps {
   onUpdateComplaint?: (item: ComplaintItem) => void;
   onSaveListPMItem?: (item: ListPMItem) => void;
   onOpenOperationalNotifications?: (initialTab?: OperationalNotificationTab) => void;
+  onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
   isDivisionProjectScoped?: boolean;
 }
 
@@ -239,6 +240,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onUpdateComplaint,
   onSaveListPMItem,
   onOpenOperationalNotifications,
+  onUpdateMutasiItems,
   isDivisionProjectScoped = false,
 }) => {
   // Modal states
@@ -1002,13 +1004,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
         dharmaPatronList={dharmaPatronList}
         donasiOrders={donasiOrders}
         mutasiItems={mutasiItems}
+        salurOrders={salurOrders}
         salurItems={salurItems}
+        transaksiAjarList={transaksiAjarList}
+        pengeluaranList={pengeluaranList}
+        posKeuanganList={posKeuanganList}
+        coaList={coaList}
         complaints={complaints}
         listPMItems={listPMItems}
         identitasList={identitasList}
         organisasiList={organisasiList}
         rekeningList={rekeningList}
         currentAdminName={currentAdminName || currentUser?.namaLengkap || currentUser?.namaPanggilan}
+        onUpdateMutasiItems={onUpdateMutasiItems}
         onRecordWhatsappBilling={onRecordWhatsappBilling}
         onUpdateComplaint={onUpdateComplaint}
         onSaveListPMItem={onSaveListPMItem}

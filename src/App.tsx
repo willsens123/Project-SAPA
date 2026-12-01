@@ -6938,6 +6938,14 @@ export default function App() {
               onUpdateComplaint={handleUpdateComplaint}
               onSaveListPMItem={handleSaveListPMItem}
               onOpenOperationalNotifications={handleOpenOperationalNotifications}
+              onUpdateMutasiItems={(updated) => {
+                setMutasiItems(updated);
+                try {
+                  localStorage.setItem(MUTASI_STORAGE_KEY, JSON.stringify(updated));
+                } catch (e) {
+                  console.error('Failed to save mutasi items', e);
+                }
+              }}
             />
           )}
 
@@ -7425,6 +7433,9 @@ export default function App() {
                 onNavigateToMutasi={(bank) => {
                   setActiveMutasiBank(bank);
                   setCurrentView('mutasi');
+                }}
+                onNavigateToRekonsiliasi={() => {
+                  setCurrentView('rekonsiliasiMutasi');
                 }}
                 onNavigateToPengeluaran={() => {
                   setCurrentView('pengeluaran');
@@ -8256,6 +8267,7 @@ export default function App() {
                 orders={salurOrders}
                 mutasiItems={mutasiItems}
                 rekeningList={rekeningList}
+                complaints={complaints}
                 onUpdateOrders={handleUpdateSalurOrders}
                 onUpdateMutasiItems={(updated) => setMutasiItems(updated)}
                 onAddNew={() => {
@@ -8268,6 +8280,7 @@ export default function App() {
                 }}
                 onShowToast={(msg) => showToast(msg)}
                 onResiSaved={handleAutoInputOnResiSaved}
+                onNavigateToResi={() => setCurrentView('resi')}
                 identitasList={identitasList}
                 organisasiList={organisasiList}
                 currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
@@ -8349,13 +8362,17 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <ResiDashboard
                 salurOrders={salurOrders}
+                mutasiItems={mutasiItems}
+                complaints={complaints}
                 agenResiList={agenResiList}
                 onShowToast={(msg) => showToast(msg)}
                 onNavigateToTransaksiSalur={() => setCurrentView('transaksiSalur')}
+                onNavigateToComplaint={() => setCurrentView('complaint')}
                 identitasList={identitasList}
                 organisasiList={organisasiList}
                 currentActorName={formatAuditActorName(authenticatedUser, 'Admin Logistik')}
                 onUpdateSalurOrders={handleUpdateSalurOrders}
+                onResiSaved={handleAutoInputOnResiSaved}
                 onLogWhatsappToListPM={handleLogWhatsappToListPM}
               />
             </div>
@@ -8703,8 +8720,11 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <OngoingCreateItemSalurView
                 projectsList={projects}
+                salurItems={salurItems}
+                salurOrders={salurOrders}
                 onShowToast={(msg) => showToast(msg)}
                 onNavigateToItemSalur={() => setCurrentView('itemSalur')}
+                onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
               />
             </div>
           )}
@@ -8741,6 +8761,7 @@ export default function App() {
                 onNavigateToTransaksiSalur={() => setCurrentView('transaksiSalur')}
                 onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
                 onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
+                onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>
@@ -8773,9 +8794,11 @@ export default function App() {
                   setPreviousStockView('stokItemSalur');
                   setCurrentView('formStockInOutSalur');
                 }}
+                onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
                 initialGudangFilter={activeStokSalurGudangFilter}
                 subJenisList={subJenisItemList}
                 salurItems={salurItems}
+                salurOrders={salurOrders}
               />
             </div>
           )}

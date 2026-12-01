@@ -9,8 +9,11 @@ import {
   ListTodo,
   MessageCircle,
   Package,
+  Scale,
   Send,
   ShieldAlert,
+  Sparkles,
+  Truck,
   Warehouse,
 } from 'lucide-react';
 import {
@@ -27,8 +30,16 @@ import {
 } from '../types';
 import { IdentitasItem } from '../identitasData';
 import { DonasiOrder } from '../donasiData';
-import { SalurProduct } from '../salurData';
+import { SalurOrder, SalurProduct } from '../salurData';
+import { loadResiItems } from '../resiData';
+import { buildResiLogisticsDigest } from '../utils/resiLogisticsSlaHelper';
 import { getStoredStokSalurItems } from '../stokSalurData';
+import {
+  buildPrintProcurementDigest,
+  createOneClickReprintCard,
+  executeOneClickWarehouseTransfer,
+  ONGOING_SALUR_UPDATED_EVENT,
+} from '../utils/printProcurementProjectionHelper';
 import { formatIsoDateIndo, parseFinancialDateToIso } from '../utils/financialDateFilter';
 import {
   diffDaysBetweenIso,
@@ -43,6 +54,16 @@ import {
   markListPMReminderSent,
 } from '../utils/operationalReminderHelper';
 import { OperationalNotificationTab } from './OperationalNotificationCenterDrawer';
+import { TransaksiAjarItem } from '../transaksiAjarData';
+import { PengeluaranItem } from '../types';
+import { PosKeuanganItem } from '../posKeuanganData';
+import { CoaAccount } from '../accountingData';
+import {
+  JOURNAL_AUDIT_UPDATED_EVENT,
+  buildAutoMatchBatchUpdates,
+  buildCrossLayerAuditDigest,
+} from '../utils/reconciliationJournalAuditHelper';
+import { dispatchAuditEvent } from '../utils/auditEventBus';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -50,13 +71,19 @@ interface HomeOperationalAlertsProps {
   dharmaPatronList: DharmaPatronRutinItem[];
   donasiOrders?: DonasiOrder[];
   mutasiItems?: MutasiItem[];
+  salurOrders?: SalurOrder[];
   salurItems: SalurProduct[];
+  transaksiAjarList?: TransaksiAjarItem[];
+  pengeluaranList?: PengeluaranItem[];
+  posKeuanganList?: PosKeuanganItem[];
+  coaList?: CoaAccount[];
   complaints?: ComplaintItem[];
   listPMItems?: ListPMItem[];
   identitasList?: IdentitasItem[];
   organisasiList?: OrganisasiItem[];
   rekeningList?: RekeningItem[];
   currentAdminName?: string;
+  onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
   onRecordWhatsappBilling?: (
     patron: DharmaPatronRutinItem,
     entry: PatronWhatsappBillingLog
@@ -99,13 +126,19 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   dharmaPatronList,
   donasiOrders = [],
   mutasiItems = [],
+  salurOrders = [],
   salurItems,
+  transaksiAjarList = [],
+  pengeluaranList = [],
+  posKeuanganList = [],
+  coaList,
   complaints = [],
   listPMItems = [],
   identitasList = [],
   organisasiList = [],
   rekeningList = [],
   currentAdminName,
+  onUpdateMutasiItems,
   onRecordWhatsappBilling,
   onUpdateComplaint,
   onSaveListPMItem,
@@ -124,9 +157,15 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     const handleStokUpdated = () => setStokSyncTick((prev) => prev + 1);
     window.addEventListener('stok_salur_updated', handleStokUpdated);
     window.addEventListener('stock_in_out_updated', handleStokUpdated);
+    window.addEventListener('sapa_resi_updated', handleStokUpdated);
+    window.addEventListener(ONGOING_SALUR_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
+      window.removeEventListener('sapa_resi_updated', handleStokUpdated);
+      window.removeEventListener(ONGOING_SALUR_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -218,6 +257,31 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     [dharmaPatronList, donasiOrders, mutasiItems, identitasList, organisasiList]
   );
 
+  const reconciliationAuditDigest = useMemo(
+    () =>
+      buildCrossLayerAuditDigest({
+        mutasiItems,
+        rekeningList,
+        salurOrders,
+        transaksiAjarList,
+        donasiOrders,
+        pengeluaranList,
+        posKeuanganList,
+        coaList,
+      }),
+    [
+      mutasiItems,
+      rekeningList,
+      salurOrders,
+      transaksiAjarList,
+      donasiOrders,
+      pengeluaranList,
+      posKeuanganList,
+      coaList,
+      stokSyncTick,
+    ]
+  );
+
   // 3. Low Stock S-SALUR Items (Product total stock + Warehouse container stock)
   const lowStockItems = useMemo<LowStockAlertItem[]>(() => {
     const alerts: LowStockAlertItem[] = [];
@@ -290,6 +354,26 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   const outOfStockCount = useMemo(
     () => lowStockItems.filter((item) => item.stock <= 0).length,
     [lowStockItems]
+  );
+
+  const resiLogisticsDigest = useMemo(
+    () =>
+      buildResiLogisticsDigest({
+        resiList: loadResiItems(),
+        salurOrders,
+        mutasiItems,
+        complaints,
+      }),
+    [salurOrders, mutasiItems, complaints, stokSyncTick]
+  );
+
+  const printProcurementDigest = useMemo(
+    () =>
+      buildPrintProcurementDigest({
+        salurProducts: salurItems,
+        salurOrders,
+      }),
+    [salurItems, salurOrders, stokSyncTick]
   );
 
   return (
@@ -929,6 +1013,258 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="font-semibold text-[#05828e] dark:text-teal-400 hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <span>Restok Stock In/Out</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Ringkasan Aksi Cepat Logistik & Resi S-SALUR */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <Truck className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Logistik Pengiriman Resi &amp; SLA S-SALUR
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong className="text-[#05828e] dark:text-teal-400">
+                {resiLogisticsDigest.pendingResiCount} order lunas menunggu resi
+              </strong>
+              {resiLogisticsDigest.slaBreachCount > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <strong className="text-rose-600 dark:text-rose-400">
+                    {resiLogisticsDigest.slaBreachCount} terlambat SLA
+                  </strong>
+                </>
+              )}
+              <span aria-hidden="true">·</span>
+              <span>{resiLogisticsDigest.unlinkedResiCount} resi mengambang</span>
+              <span aria-hidden="true">·</span>
+              <span>{resiLogisticsDigest.pendingWaCount} antrean resi WA</span>
+              {resiLogisticsDigest.openShippingComplaints.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <strong className="text-amber-600 dark:text-amber-400">
+                    {resiLogisticsDigest.openShippingComplaints.length} komplain kirim
+                  </strong>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onNavigateView('transaksiSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Cek Transaksi S-SALUR
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('resi')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Buka Kendali Resi</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Ringkasan Aksi Cepat Pengadaan Cetak & Proyeksi Stok S-SALUR */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <Warehouse className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Pengadaan Cetak &amp; Proyeksi Stok S-SALUR
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong
+                className={
+                  printProcurementDigest.criticalStockItems.length > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-[#05828e] dark:text-teal-400'
+                }
+              >
+                {printProcurementDigest.criticalStockItems.length} item kritis (≤14 hari)
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong className="text-amber-600 dark:text-amber-400">
+                {printProcurementDigest.warehouseImbalances.length} kontainer timpang
+              </strong>
+              <span aria-hidden="true">·</span>
+              <span>{printProcurementDigest.pipelineAlerts.length} SLA pengadaan PNB</span>
+              {printProcurementDigest.unreceivedDoneCards.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <strong className="text-[#05828e] dark:text-teal-400">
+                    {printProcurementDigest.unreceivedDoneCards.length} selesai cetak siap masuk gudang
+                  </strong>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {printProcurementDigest.warehouseImbalances[0] && (
+            <button
+              type="button"
+              onClick={() => {
+                const top = printProcurementDigest.warehouseImbalances[0];
+                executeOneClickWarehouseTransfer(top);
+                setStokSyncTick((p) => p + 1);
+                onShowToast?.(
+                  `Transfer 1-klik ${top.recommendedTransferQty} pcs "${top.namaItem}" (${top.sourceContainer} → ${top.targetContainer}) berhasil`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-xs font-semibold text-amber-800 dark:text-amber-300 transition-colors cursor-pointer whitespace-nowrap font-mono tabular-nums"
+            >
+              Seimbangkan {printProcurementDigest.warehouseImbalances[0].recommendedTransferQty} pcs
+            </button>
+          )}
+          {printProcurementDigest.reprintRecommendations.find((r) => !r.activeOngoingCard) && (
+            <button
+              type="button"
+              onClick={() => {
+                const target = printProcurementDigest.reprintRecommendations.find(
+                  (r) => !r.activeOngoingCard
+                );
+                if (!target) return;
+                const res = createOneClickReprintCard(target);
+                setStokSyncTick((p) => p + 1);
+                onShowToast?.(
+                  res.alreadyExisted
+                    ? `Usulan cetak "${target.title}" sudah aktif di Ongoing`
+                    : `Usulan cetak "${target.title}" (${res.card.targetEksemplar?.toLocaleString('id-ID')} eks) diajukan ke Ongoing`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-[#05828e] dark:text-teal-400 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Ajukan Cetak 1-Klik
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigateView('ongoingCreateItemSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Ongoing Cetak
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('stokItemSalur')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Proyeksi Stok</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Ringkasan Aksi Cepat Rekonsiliasi Mutasi, Audit Selisih & Jurnal Akuntansi */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <Scale className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Rekonsiliasi Mutasi Bank, Audit Selisih &amp; Jurnal Akuntansi
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong className="text-[#05828e] dark:text-teal-400">
+                {reconciliationAuditDigest.autoMatchReadyRows.length} siap auto-match (≥80%)
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  reconciliationAuditDigest.partialDiscrepancyItems.length > 0 ||
+                  reconciliationAuditDigest.duplicateLinkItems.length > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {reconciliationAuditDigest.partialDiscrepancyItems.length} selisih alokasi /{' '}
+                {reconciliationAuditDigest.duplicateLinkItems.length} ganda
+              </strong>
+              <span aria-hidden="true">·</span>
+              <span>
+                {reconciliationAuditDigest.unlinkedOperationalTxns.length} transaksi lunas tanpa mutasi
+              </span>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  reconciliationAuditDigest.unbalancedCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : reconciliationAuditDigest.journalIssues.length > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {reconciliationAuditDigest.journalIssues.length} temuan jurnal
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {reconciliationAuditDigest.autoMatchReadyRows.length > 0 && onUpdateMutasiItems && (
+            <button
+              type="button"
+              onClick={() => {
+                const { updatedMutasiItems, matchedCount } = buildAutoMatchBatchUpdates(
+                  mutasiItems,
+                  reconciliationAuditDigest.autoMatchReadyRows
+                );
+                if (matchedCount === 0) {
+                  onShowToast?.('Tidak ada kandidat ≥80% baru yang bebas duplikasi.');
+                  return;
+                }
+                onUpdateMutasiItems(updatedMutasiItems);
+                dispatchAuditEvent({
+                  module: 'MUTASI',
+                  recordId: `home-automatch-${Date.now()}`,
+                  recordTitle: `Auto-Match Beranda (${matchedCount} mutasi)`,
+                  actionType: 'Ubah',
+                  field: 'Rekonsiliasi Otomatis 1-Klik',
+                  oldValue: `${matchedCount} mutasi terbuka`,
+                  newValue: `${matchedCount} mutasi terhubung`,
+                  alasan: 'Eksekusi cepat dari ringkasan audit Beranda',
+                  author: currentAdminName || 'Admin Keuangan',
+                });
+                onShowToast?.(
+                  `${matchedCount} mutasi bank berhasil dicocokkan otomatis (≥80%).`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                Auto-Match 1-Klik ({reconciliationAuditDigest.autoMatchReadyRows.length})
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigateView('laporanKeuangan')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Audit Jurnal ({reconciliationAuditDigest.journalIssues.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('rekonsiliasiMutasi')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Pusat Rekonsiliasi</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

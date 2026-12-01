@@ -43,11 +43,12 @@ import {
   getStoredLokasiStokSalur,
 } from '../stokSalurData';
 import { SubJenisItemSalurItem } from '../types';
-import { SalurProduct } from '../salurData';
+import { SalurOrder, SalurProduct } from '../salurData';
 import {
   INITIAL_SUB_JENIS_ITEM_SALUR,
   SUB_JENIS_ITEM_SALUR_STORAGE_KEY,
 } from '../salurMasterData';
+import { PrintProcurementProjectionPanel } from './PrintProcurementProjectionPanel';
 
 interface StokItemSalurViewProps {
   onShowToast: (message: string) => void;
@@ -56,9 +57,11 @@ interface StokItemSalurViewProps {
   onNavigateToLokasiStokSalur?: () => void;
   onNavigateToStockInOutSalur?: () => void;
   onNavigateToFormStockInOutSalur?: () => void;
+  onNavigateToOngoingCreateItem?: () => void;
   initialGudangFilter?: string;
   subJenisList?: SubJenisItemSalurItem[];
   salurItems?: SalurProduct[];
+  salurOrders?: SalurOrder[];
 }
 
 export const StokItemSalurView: React.FC<StokItemSalurViewProps> = ({
@@ -68,9 +71,11 @@ export const StokItemSalurView: React.FC<StokItemSalurViewProps> = ({
   onNavigateToLokasiStokSalur,
   onNavigateToStockInOutSalur,
   onNavigateToFormStockInOutSalur,
+  onNavigateToOngoingCreateItem,
   initialGudangFilter,
   subJenisList,
   salurItems,
+  salurOrders,
 }) => {
   // Active Tab: 'item' | 'gudang'. Defaults to 'item' to showcase all Item S-SALUR with realtime stock (or 'gudang' if warehouse filter is passed)
   const [activeTab, setActiveTab] = useState<'item' | 'gudang'>(() =>
@@ -1436,6 +1441,22 @@ export const StokItemSalurView: React.FC<StokItemSalurViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Panel Kendali Proyeksi Stok, Ketimpangan Gudang & Trigger Pengadaan Cetak */}
+      <PrintProcurementProjectionPanel
+        context="stok"
+        salurItems={salurItems}
+        salurOrders={salurOrders}
+        stokItems={items}
+        gudangList={gudangList}
+        onShowToast={onShowToast}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
+        onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onRefreshParentData={() => {
+          setItems(getStoredStokSalurItems(salurItems));
+          setGudangList(getStoredGudangSalurData());
+        }}
+      />
 
       {/* Active Filter Indicators */}
       {(selectedSubJenisFilter || isDateFilterActive) && (

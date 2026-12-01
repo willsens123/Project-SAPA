@@ -49,6 +49,9 @@ import {
 } from '../ongoingItemSalurData';
 import { ProjectItem, TodoTaskItem, KaryawanItem } from '../types';
 import { PapanTrelloView } from './PapanTrelloView';
+import { SalurOrder, SalurProduct } from '../salurData';
+import { PrintProcurementProjectionPanel } from './PrintProcurementProjectionPanel';
+import { ONGOING_SALUR_UPDATED_EVENT } from '../utils/printProcurementProjectionHelper';
 
 interface OngoingCreateItemSalurViewProps {
   projectsList?: ProjectItem[];
@@ -62,6 +65,9 @@ interface OngoingCreateItemSalurViewProps {
   timelineTasks?: any[];
   onShowToast?: (msg: string) => void;
   onNavigateToItemSalur?: () => void;
+  onNavigateToStokItemSalur?: () => void;
+  salurItems?: SalurProduct[];
+  salurOrders?: SalurOrder[];
   forcedTab?: 'kanban' | 'list' | 'tracker';
   onTabChange?: (tab: 'kanban' | 'list' | 'tracker') => void;
   onUpdateTasks?: (projectId: string, tasks: TodoTaskItem[]) => void;
@@ -80,6 +86,9 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
   timelineTasks,
   onShowToast = (_msg: string) => {},
   onNavigateToItemSalur,
+  onNavigateToStokItemSalur,
+  salurItems,
+  salurOrders,
   forcedTab,
   onTabChange,
   onUpdateTasks,
@@ -89,6 +98,18 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
   const [cards, setCards] = useState<OngoingItemSalurCard[]>(() => {
     return getOngoingItemSalurFromStorage();
   });
+
+  useEffect(() => {
+    const reloadCards = () => {
+      setCards(getOngoingItemSalurFromStorage());
+    };
+    window.addEventListener(ONGOING_SALUR_UPDATED_EVENT, reloadCards);
+    window.addEventListener('storage', reloadCards);
+    return () => {
+      window.removeEventListener(ONGOING_SALUR_UPDATED_EVENT, reloadCards);
+      window.removeEventListener('storage', reloadCards);
+    };
+  }, []);
 
   // Current active Divisi filter state, synced with props
   const [currentDivisi, setCurrentDivisi] = useState<string>(selectedDivisi || 'PNB');
@@ -1307,6 +1328,24 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
           </div>
         </div>
       </div>
+
+      {/* Radar Hambatan Pengadaan & SLA Cetak PNB */}
+      <PrintProcurementProjectionPanel
+        context="ongoing"
+        salurItems={salurItems}
+        salurOrders={salurOrders}
+        ongoingCards={cards}
+        onShowToast={onShowToast}
+        onNavigateToStok={onNavigateToStokItemSalur}
+        onAdvanceCardStage={(cardId, nextStage) => applyStageTransition(cardId, nextStage)}
+        onOpenCardDetail={(card) => {
+          setSelectedCardForDetail(card);
+          setDetailActiveTab(
+            (card.kendala || []).some((k) => k.status !== 'Selesai') ? 'kendala' : 'ajak'
+          );
+        }}
+        onRefreshParentData={() => setCards(getOngoingItemSalurFromStorage())}
+      />
 
       {/* 3. MAIN VIEW: Papan Trello (Kanban) */}
       {activeTab === 'kanban' && (

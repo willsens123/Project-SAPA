@@ -147,6 +147,9 @@ export function loadResiItems(): ResiItem[] {
 export function saveResiItems(items: ResiItem[]): void {
   try {
     localStorage.setItem(RESI_STORAGE_KEY, JSON.stringify(items));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sapa_resi_updated'));
+    }
   } catch (e) {
     console.error('Failed to save resi items to localStorage', e);
   }

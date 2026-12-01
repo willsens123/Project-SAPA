@@ -262,6 +262,79 @@ export function saveReversalJournals(entries: JournalEntry[]): void {
   }
 }
 
+export interface JournalCoaOverride {
+  nomorJurnal: string;
+  targetCoaCode: string;
+  targetCoaName: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface JournalApprovalOverride {
+  nomorJurnal: string;
+  approvedBy: string;
+  approvedAt: string;
+}
+
+const JOURNAL_COA_OVERRIDE_KEY = 'yppln_journal_coa_overrides_v1';
+const JOURNAL_APPROVAL_OVERRIDE_KEY = 'yppln_journal_approvals_v1';
+
+export function loadJournalCoaOverrides(): Record<string, JournalCoaOverride> {
+  try {
+    const raw = localStorage.getItem(JOURNAL_COA_OVERRIDE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveJournalCoaOverride(override: JournalCoaOverride): void {
+  try {
+    const current = loadJournalCoaOverrides();
+    current[override.nomorJurnal] = override;
+    localStorage.setItem(JOURNAL_COA_OVERRIDE_KEY, JSON.stringify(current));
+  } catch (e) {
+    console.error('Failed to save journal COA override', e);
+  }
+}
+
+export function saveBatchJournalCoaOverrides(overrides: JournalCoaOverride[]): void {
+  try {
+    const current = loadJournalCoaOverrides();
+    overrides.forEach((ov) => {
+      current[ov.nomorJurnal] = ov;
+    });
+    localStorage.setItem(JOURNAL_COA_OVERRIDE_KEY, JSON.stringify(current));
+  } catch (e) {
+    console.error('Failed to save batch journal COA overrides', e);
+  }
+}
+
+export function loadJournalApprovals(): Record<string, JournalApprovalOverride> {
+  try {
+    const raw = localStorage.getItem(JOURNAL_APPROVAL_OVERRIDE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveBatchJournalApprovals(approvals: JournalApprovalOverride[]): void {
+  try {
+    const current = loadJournalApprovals();
+    approvals.forEach((ap) => {
+      current[ap.nomorJurnal] = ap;
+    });
+    localStorage.setItem(JOURNAL_APPROVAL_OVERRIDE_KEY, JSON.stringify(current));
+  } catch (e) {
+    console.error('Failed to save journal approvals', e);
+  }
+}
+
 /**
  * GENERATE JOURNALS DIRECTLY & AUTOMATICALLY FROM MUTASI
  * STRICT AUDIT RULE:
@@ -1121,16 +1194,28 @@ export function generateJournalsFromMutasi(
       );
 
       const allMatchingPengeluaran = [...directMatches, ...linkedMatches, ...invoiceMatches];
+      const feeOrAdjustLinks = (mutasi.linkedTransactions || []).filter(
+        (link) => link.sourceType === 'fee'
+      );
 
-      if (allMatchingPengeluaran.length > 0) {
+      if (allMatchingPengeluaran.length > 0 || feeOrAdjustLinks.length > 0) {
         const primary = allMatchingPengeluaran[0];
-        program = primary.kebutuhan || primary.posKeluar || 'Operasional Yayasan';
-        kategoriDana = primary.posKeluar?.toLowerCase().includes('dharma')
-          ? 'Dana Terikat'
-          : 'Dana Operasional';
+        if (primary) {
+          program = primary.kebutuhan || primary.posKeluar || 'Operasional Yayasan';
+          kategoriDana = primary.posKeluar?.toLowerCase().includes('dharma')
+            ? 'Dana Terikat'
+            : 'Dana Operasional';
+        } else {
+          program = 'Biaya Layanan & Transfer Bank';
+          kategoriDana = 'Dana Operasional';
+        }
 
-        if (allMatchingPengeluaran.length === 1) {
+        let totalAllocatedDb = 0;
+        let totalReductionKr = 0;
+
+        if (allMatchingPengeluaran.length === 1 && feeOrAdjustLinks.length === 0) {
           const resolved = resolveExpenseCoa(primary);
+          totalAllocatedDb += mutasi.amount;
           lines.push({
             id: `line-${mutasi.id}-exp-0`,
             keterangan: primary.keterangan || primary.kebutuhan || mutasi.keteranganBank,
@@ -1140,11 +1225,9 @@ export function generateJournalsFromMutasi(
             nominalKredit: 0,
           });
         } else {
-          // Multi-item pengeluaran linked to one mutasi
-          let totalAllocatedDb = 0;
           allMatchingPengeluaran.forEach((p, pIdx) => {
             const resolved = resolveExpenseCoa(p);
-            const nominalP = p.nominal || Math.round(mutasi.amount / allMatchingPengeluaran.length);
+            const nominalP = p.nominal || Math.round(mutasi.amount / Math.max(1, allMatchingPengeluaran.length));
             totalAllocatedDb += nominalP;
             lines.push({
               id: `line-${mutasi.id}-exp-${pIdx}`,
@@ -1156,9 +1239,34 @@ export function generateJournalsFromMutasi(
             });
           });
 
-          // Balance check on debet side
-          const diffDb = mutasi.amount - totalAllocatedDb;
-          if (diffDb !== 0 && lines.length > 0) {
+          feeOrAdjustLinks.forEach((fl, fIdx) => {
+            const absFee = Math.abs(fl.nominalAkhir || 0);
+            if (absFee <= 0) return;
+            if (fl.dbCr === 'CR' && fl.nominalAkhir > 0) {
+              totalReductionKr += absFee;
+              lines.push({
+                id: `line-${mutasi.id}-fee-cr-${fIdx}`,
+                keterangan: fl.keterangan || fl.kode || 'Potongan / Cashback Biaya Bank',
+                kodeAkunKr: '40999',
+                namaAkun: getCoaName('40999', 'Pendapatan Jasa & Bunga Bank'),
+                nominalDebet: 0,
+                nominalKredit: absFee,
+              });
+            } else {
+              totalAllocatedDb += absFee;
+              lines.push({
+                id: `line-${mutasi.id}-fee-db-${fIdx}`,
+                keterangan: fl.keterangan || fl.kode || 'Biaya Charge Bank / Transfer',
+                kodeAkunDb: '69999',
+                namaAkun: getCoaName('69999', 'Biaya Charge Bank & Lainnya'),
+                nominalDebet: absFee,
+                nominalKredit: 0,
+              });
+            }
+          });
+
+          const diffDb = mutasi.amount + totalReductionKr - totalAllocatedDb;
+          if (Math.abs(diffDb) >= 1 && lines.length > 0 && feeOrAdjustLinks.length === 0) {
             lines[0].nominalDebet += diffDb;
           }
         }
@@ -1275,10 +1383,39 @@ export function generateJournalsFromMutasi(
     }
 
     const reversal = reversalMap.get(nomorJurnal);
+    const coaOverrides = loadJournalCoaOverrides();
+    const approvalOverrides = loadJournalApprovals();
+    const coaOv = coaOverrides[nomorJurnal];
+    const approvalOv = approvalOverrides[nomorJurnal];
+
+    if (coaOv) {
+      lines.forEach((l) => {
+        if (l.kodeAkunKr && ['40999', '49999', '40201'].includes(l.kodeAkunKr)) {
+          l.kodeAkunKr = coaOv.targetCoaCode;
+          l.namaAkun = getCoaName(coaOv.targetCoaCode, coaOv.targetCoaName);
+        }
+        if (l.kodeAkunDb && l.kodeAkunDb === '69999') {
+          l.kodeAkunDb = coaOv.targetCoaCode;
+          l.namaAkun = getCoaName(coaOv.targetCoaCode, coaOv.targetCoaName);
+        }
+      });
+    }
+
+    const usesFallbackUnlinked =
+      (mutasi.linkedTransactions || []).length === 0 &&
+      lines.some((l) =>
+        ['40999', '49999', '69999'].includes(l.kodeAkunKr || l.kodeAkunDb || '')
+      );
 
     const calculatedDebet = lines.reduce((acc, l) => acc + (l.nominalDebet || 0), 0);
     const calculatedKredit = lines.reduce((acc, l) => acc + (l.nominalKredit || 0), 0);
     const isBalanced = Math.abs(calculatedDebet - calculatedKredit) < 0.01;
+
+    const statusPersetujuan: JournalEntry['statusPersetujuan'] = reversal
+      ? 'Dibalikkan'
+      : approvalOv || !usesFallbackUnlinked
+      ? 'Disetujui'
+      : 'Menunggu Persetujuan';
 
     const entry: JournalEntry = {
       id: `ju-${mutasi.id}`,
@@ -1291,8 +1428,8 @@ export function generateJournalsFromMutasi(
       programKegiatan: program,
       kategoriDana: kategoriDana,
       sumberTransaksi: sumberTransaksi,
-      statusPersetujuan: reversal ? 'Dibalikkan' : 'Disetujui',
-      penggunaMenyetujui: 'Finance Admin',
+      statusPersetujuan,
+      penggunaMenyetujui: approvalOv ? approvalOv.approvedBy : 'Finance Admin',
       waktuPosting: `${mutasi.date} 2021 10:00 WIB`,
       isReversed: !!reversal,
       reversedByNomorJurnal: reversal ? reversal.nomorJurnal : undefined,

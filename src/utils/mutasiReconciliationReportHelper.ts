@@ -147,10 +147,16 @@ export function buildReconciliationWorkspaceDigest(
 
   for (const mutasi of mutasiItems) {
     const links: MutasiLinkedTransaction[] = mutasi.linkedTransactions || [];
-    const allocatedAmount = links.reduce(
-      (sum, link) => sum + Math.abs(Number(link.nominalAkhir) || 0),
-      0
-    );
+    const allocatedAmount = links.reduce((sum, link) => {
+      const absNom = Math.abs(Number(link.nominalAkhir) || 0);
+      if (mutasi.type === 'CR') {
+        const isDeduction = Number(link.nominalAkhir) < 0 || link.dbCr === 'DB';
+        return sum + (isDeduction ? -absNom : absNom);
+      } else {
+        const isReduction = Number(link.nominalAkhir) > 0 && link.dbCr === 'CR';
+        return sum + (isReduction ? -absNom : absNom);
+      }
+    }, 0);
     const hasLinks = links.length > 0;
     const discrepancySigned = mutasi.amount - allocatedAmount;
     const discrepancyAmount = Math.abs(discrepancySigned);

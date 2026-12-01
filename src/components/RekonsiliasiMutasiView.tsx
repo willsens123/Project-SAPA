@@ -41,6 +41,12 @@ import {
 } from '../utils/mutasiReconciliationReportHelper';
 import { dispatchAuditEvent } from '../utils/auditEventBus';
 import { ModalHubungkanMutasi } from './ModalHubungkanMutasi';
+import { ReconciliationJournalAuditPanel } from './ReconciliationJournalAuditPanel';
+import {
+  BANK_FEE_AUTO_TOLERANCE,
+  buildBankFeeAdjustmentLink,
+  buildCrossLayerAuditDigest,
+} from '../utils/reconciliationJournalAuditHelper';
 
 interface RekonsiliasiMutasiViewProps {
   mutasiItems: MutasiItem[];
@@ -108,6 +114,26 @@ export const RekonsiliasiMutasiView: React.FC<RekonsiliasiMutasiViewProps> = ({
       donasiOrders,
       pengeluaranList,
       dismissedIds,
+    ]
+  );
+
+  const crossLayerDigest = useMemo(
+    () =>
+      buildCrossLayerAuditDigest({
+        mutasiItems,
+        rekeningList,
+        salurOrders,
+        transaksiAjarList,
+        donasiOrders,
+        pengeluaranList,
+      }),
+    [
+      mutasiItems,
+      rekeningList,
+      salurOrders,
+      transaksiAjarList,
+      donasiOrders,
+      pengeluaranList,
     ]
   );
 
@@ -603,6 +629,18 @@ export const RekonsiliasiMutasiView: React.FC<RekonsiliasiMutasiViewProps> = ({
           </p>
         </button>
       </div>
+
+      {/* ================= CROSS-LAYER AUDIT RADAR & 1-CLICK FIXES ================= */}
+      <ReconciliationJournalAuditPanel
+        mode="mutasi"
+        digest={crossLayerDigest}
+        mutasiItems={mutasiItems}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onOpenManualMutasiModal={(mut) => setModalMutasi(mut)}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+        currentActorName={currentActorName}
+      />
 
       {/* ================= BANK & MODULE BREAKDOWN SUMMARY PANEL ================= */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
@@ -1136,6 +1174,42 @@ export const RekonsiliasiMutasiView: React.FC<RekonsiliasiMutasiViewProps> = ({
 
                       {/* Row Action Buttons */}
                       <div className="flex flex-wrap items-center justify-end gap-2">
+                        {row.status === 'connected_partial' &&
+                          row.discrepancyAmount > 1 &&
+                          row.discrepancyAmount <= BANK_FEE_AUTO_TOLERANCE &&
+                          !links.some((l) => l.sourceType === 'fee') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const adjLink = buildBankFeeAdjustmentLink(
+                                  row.mutasi,
+                                  row.discrepancySigned
+                                );
+                                const updated = mutasiItems.map((m) =>
+                                  m.id === row.mutasi.id
+                                    ? {
+                                        ...m,
+                                        linkedTransactions: [
+                                          ...(m.linkedTransactions || []),
+                                          adjLink,
+                                        ],
+                                      }
+                                    : m
+                                );
+                                onUpdateMutasiItems(updated);
+                                onShowToast?.(
+                                  `Selisih ${formatRpId(row.discrepancyAmount)} dicatat sebagai ${adjLink.kode} (1-klik).`
+                                );
+                              }}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>
+                                Catat Selisih {formatRpId(row.discrepancyAmount)} (1-Klik)
+                              </span>
+                            </button>
+                          )}
+
                         {activeSug && (
                           <>
                             <button
