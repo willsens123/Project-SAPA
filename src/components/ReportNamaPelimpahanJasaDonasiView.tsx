@@ -42,18 +42,27 @@ import {
   isForbiddenCarouselCard,
 } from '../reportPelimpahanJasaData';
 import { DonasiOrder } from '../donasiData';
+import { AppView } from '../types';
 import { DownloadPelimpahanJasaReportView } from './DownloadPelimpahanJasaReportView';
 import { ModalUbahLogoItemDonasiPelimpahan } from './ModalUbahLogoItemDonasiPelimpahan';
+import { DonorPmFunnelingControlPanel } from './DonorPmFunnelingControlPanel';
+import { DONOR_PM_FUNNELING_UPDATED_EVENT } from '../utils/donorPmFunnelingAuditHelper';
 
 interface ReportNamaPelimpahanJasaDonasiViewProps {
   donasiOrders?: DonasiOrder[];
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
   onNavigateToTransaksiDonasi?: () => void;
+  onNavigateView?: (view: AppView) => void;
+  currentActorName?: string;
   onShowToast?: (msg: string) => void;
 }
 
 export const ReportNamaPelimpahanJasaDonasiView: React.FC<ReportNamaPelimpahanJasaDonasiViewProps> = ({
   donasiOrders = [],
+  onUpdateDonasiOrders,
   onNavigateToTransaksiDonasi,
+  onNavigateView,
+  currentActorName,
   onShowToast = (_msg: string) => {},
 }) => {
   // Master data backed by localStorage
@@ -160,6 +169,29 @@ export const ReportNamaPelimpahanJasaDonasiView: React.FC<ReportNamaPelimpahanJa
     } catch {
       // ignore
     }
+  }, []);
+
+  useEffect(() => {
+    const refreshFromStorage = () => {
+      try {
+        const saved = localStorage.getItem(PELIMPAHAN_JASA_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) setItems(parsed);
+        }
+      } catch (e) {
+        console.error('Failed to reload pelimpahan jasa items', e);
+      }
+      setCarouselCards(
+        loadCarouselStats().filter((c) => !isForbiddenCarouselCard(c.title))
+      );
+    };
+    window.addEventListener(DONOR_PM_FUNNELING_UPDATED_EVENT, refreshFromStorage);
+    window.addEventListener('pelimpahan_jasa_updated', refreshFromStorage);
+    return () => {
+      window.removeEventListener(DONOR_PM_FUNNELING_UPDATED_EVENT, refreshFromStorage);
+      window.removeEventListener('pelimpahan_jasa_updated', refreshFromStorage);
+    };
   }, []);
 
   // Helper to render card icon
@@ -652,6 +684,17 @@ export const ReportNamaPelimpahanJasaDonasiView: React.FC<ReportNamaPelimpahanJa
             </button>
           </div>
         </div>
+
+        {/* Panel Kendali Pelimpahan Jasa & Unduhan Seremoni */}
+        <DonorPmFunnelingControlPanel
+          mode="donasi"
+          donasiOrders={donasiOrders}
+          pelimpahanReportItems={syncedItems}
+          currentActorName={currentActorName}
+          onUpdateDonasiOrders={onUpdateDonasiOrders}
+          onNavigateView={onNavigateView}
+          onShowToast={onShowToast}
+        />
 
         {/* Table Container matching image.png */}
         <div className="w-full overflow-x-auto custom-scrollbar">

@@ -655,9 +655,12 @@ export function buildCrossLayerAuditDigest(params: {
     });
   });
 
+  const isPaidFromBadges = (badges?: string[]) =>
+    Array.isArray(badges) && badges.some((b) => /paid|lunas|verified/i.test(b));
+
   // 4b. D-DONASI Paid orders
   donasiOrders.forEach((order) => {
-    if (order.paymentStatus && order.paymentStatus !== 'Paid') return;
+    if (!isPaidFromBadges(order.statusBadges)) return;
     const nominal = parseMoneySafe(order.totalDana);
     if (nominal <= 0) return;
     const orderNum = (order.orderNumber || order.id).toLowerCase().trim();
@@ -691,7 +694,7 @@ export function buildCrossLayerAuditDigest(params: {
 
   // 4c. A-AJAR Paid items
   transaksiAjarList.forEach((item) => {
-    if (item.paymentStatus && item.paymentStatus !== 'Paid') return;
+    if (!isPaidFromBadges(item.statusBadges)) return;
     const nominal = parseMoneySafe(item.totalDana);
     if (nominal <= 0) return;
     const code = (item.orderNumber || item.kodeTransaksi || item.id).toLowerCase().trim();
@@ -851,8 +854,8 @@ export function buildCrossLayerAuditDigest(params: {
   const totalMutasiDb = mutasiItems
     .filter((m) => m.type === 'DB')
     .reduce((s, m) => s + (m.amount || 0), 0);
-  const totalPosMasuk = posKeuanganList.reduce((s, p) => s + (p.masuk || 0), 0);
-  const totalPosKeluar = posKeuanganList.reduce((s, p) => s + (p.keluar || 0), 0);
+  const totalPosMasuk = posKeuanganList.reduce((s, p) => s + (p.totalMasuk || 0), 0);
+  const totalPosKeluar = posKeuanganList.reduce((s, p) => s + (p.totalKeluar || 0), 0);
   const crDriftAmount = posKeuanganList.length > 0 ? totalMutasiCr - totalPosMasuk : 0;
   const dbDriftAmount = posKeuanganList.length > 0 ? totalMutasiDb - totalPosKeluar : 0;
   const hasDrift =

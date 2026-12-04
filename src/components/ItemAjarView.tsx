@@ -44,6 +44,7 @@ import {
 } from '../subJenisAjarData';
 import { IdentitasItem, INITIAL_IDENTITAS } from '../identitasData';
 import { ModalStrukturKepanitiaanAjar } from './ModalStrukturKepanitiaanAjar';
+import { AjarSSebarControlPanel } from './AjarSSebarControlPanel';
 import { ProjectItem } from '../types';
 import { INITIAL_PROJECTS } from '../data';
 
@@ -54,6 +55,7 @@ interface ItemAjarViewProps {
   subJenisList?: SubJenisItemAjarItem[];
   onUpdateSubJenisList?: (items: SubJenisItemAjarItem[]) => void;
   projects?: ProjectItem[];
+  currentActorName?: string;
 }
 
 export const ItemAjarView: React.FC<ItemAjarViewProps> = ({
@@ -63,6 +65,7 @@ export const ItemAjarView: React.FC<ItemAjarViewProps> = ({
   subJenisList,
   onUpdateSubJenisList,
   projects: projectsProp,
+  currentActorName,
 }) => {
   // Active Tab: 'variable' | 'paket'
   const [activeTab, setActiveTab] = useState<'variable' | 'paket'>('variable');
@@ -901,6 +904,21 @@ export const ItemAjarView: React.FC<ItemAjarViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Kendali Event & Kepanitiaan A-AJAR */}
+      <AjarSSebarControlPanel
+        mode="event_ajar"
+        events={events}
+        projects={effectiveProjects}
+        identitasList={identitasList}
+        currentActorName={currentActorName}
+        onEventsUpdated={(updated) => saveEvents(updated)}
+        onOpenKepanitiaanModal={(evt) => {
+          setSelectedEventForKepanitiaan(evt);
+          setIsKepanitiaanModalOpen(true);
+        }}
+        onShowToast={onShowToast}
+      />
 
       {/* Horizontal Stats Cards with Carousel Nav displaying all Sub-Jenis A-AJAR with real-time ongoing counts (shown on both Variable and Paket tabs) */}
       <div className="flex items-center gap-2 sm:gap-3 mb-6">

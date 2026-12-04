@@ -33,8 +33,15 @@ import {
   RotateCcw,
   AlertTriangle,
 } from 'lucide-react';
-import { ListPMItem, ListPMRecipient, ListPMDetailRow } from '../types';
+import {
+  ListPMItem,
+  ListPMRecipient,
+  ListPMDetailRow,
+  TemplatePMItem,
+  AppView,
+} from '../types';
 import { IdentitasItem, INITIAL_IDENTITAS } from '../identitasData';
+import { DonorPmFunnelingControlPanel } from './DonorPmFunnelingControlPanel';
 import {
   calculateProgressPercent,
   getEffectiveStatusBisaPM,
@@ -60,6 +67,10 @@ interface ListPMViewProps {
   onDeleteItem: (id: string) => void;
   onBulkDeleteItems?: (ids: string[]) => void;
   onBulkSaveItems?: (items: ListPMItem[]) => void;
+  onAddListPMItems?: (newItems: ListPMItem[]) => void;
+  templatePMList?: TemplatePMItem[];
+  currentActorName?: string;
+  onNavigateView?: (view: AppView) => void;
   onOpenDetail?: (item: ListPMItem) => void;
   onShowToast?: (message: string) => void;
   onAddNew?: () => void;
@@ -78,6 +89,10 @@ export const ListPMView: React.FC<ListPMViewProps> = ({
   onDeleteItem,
   onBulkDeleteItems,
   onBulkSaveItems,
+  onAddListPMItems,
+  templatePMList = [],
+  currentActorName,
+  onNavigateView,
   onOpenDetail,
   onShowToast,
   onAddNew,
@@ -992,6 +1007,28 @@ export const ListPMView: React.FC<ListPMViewProps> = ({
             </div>
           </div>
         )}
+
+        {/* Panel Kendali Jadwal PM, Konversi 7-Hari & Auto-Input S-SALUR */}
+        <div className="mb-4">
+          <DonorPmFunnelingControlPanel
+            mode="pm"
+            listPMItems={items}
+            salurOrders={salurOrders}
+            transaksiAjarList={transaksiAjarList}
+            donasiOrders={donasiOrders}
+            identitasList={allIdentitas}
+            templatePMList={templatePMList}
+            currentActorName={currentActorName}
+            onBulkSaveListPMItems={onBulkSaveItems}
+            onAddListPMItems={onAddListPMItems}
+            onOpenListPMDetail={(pm) => {
+              if (onOpenDetail) onOpenDetail(pm);
+              else setDetailModalItem(pm);
+            }}
+            onNavigateView={onNavigateView}
+            onShowToast={onShowToast}
+          />
+        </div>
 
         {/* Bulk Action Bar when items are selected */}
         {selectedIds.length > 0 && (

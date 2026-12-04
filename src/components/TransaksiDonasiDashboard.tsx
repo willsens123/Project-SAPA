@@ -29,7 +29,10 @@ import {
   OrganisasiItem,
   ListPMItem,
   WhatsappDispatchLog,
+  AppView,
+  DharmaPatronRutinItem,
 } from '../types';
+import { DonorPmFunnelingControlPanel } from './DonorPmFunnelingControlPanel';
 import { IdentitasItem } from '../identitasData';
 import { formatBillingTimestamp } from '../utils/whatsappReceiptResiHelper';
 import { calculateOrderBadges } from '../utils/orderBadgeHelper';
@@ -51,7 +54,9 @@ interface TransaksiDonasiDashboardProps {
   currentActorName?: string;
   identitasList?: IdentitasItem[];
   organisasiList?: OrganisasiItem[];
+  dharmaPatronList?: DharmaPatronRutinItem[];
   onLogWhatsappToListPM?: (item: ListPMItem) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const TransaksiDonasiDashboard: React.FC<TransaksiDonasiDashboardProps> = ({
@@ -66,7 +71,9 @@ export const TransaksiDonasiDashboard: React.FC<TransaksiDonasiDashboardProps> =
   currentActorName,
   identitasList = [],
   organisasiList = [],
+  dharmaPatronList = [],
   onLogWhatsappToListPM,
+  onNavigateView,
 }) => {
   const [activeTab, setActiveTab] = useState<'Semua' | 'Belum Bayar' | 'Belum Konek Mutasi'>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
@@ -494,6 +501,20 @@ export const TransaksiDonasiDashboard: React.FC<TransaksiDonasiDashboardProps> =
           </button>
         </div>
       </div>
+
+      {/* Panel Kendali Siklus Pelimpahan Jasa, E-Kwitansi & Alokasi Donasi */}
+      <DonorPmFunnelingControlPanel
+        mode="donasi"
+        donasiOrders={orders}
+        dharmaPatronList={dharmaPatronList}
+        identitasList={identitasList}
+        organisasiList={organisasiList}
+        currentActorName={currentActorName}
+        onUpdateDonasiOrders={onUpdateOrders}
+        onTriggerKwitansiWa={(ord) => handleOpenWaKwitansiModal(ord, undefined, true)}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Card: Daftar Pesanan */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col p-4 sm:p-6">

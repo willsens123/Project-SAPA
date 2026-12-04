@@ -25,7 +25,9 @@ import { ModalSayPaid } from './ModalSayPaid';
 import { ModalTambahkanKodeMutasi } from './ModalTambahkanKodeMutasi';
 import { ModalInvoiceAjar } from './ModalInvoiceAjar';
 import { ModalSertifikatAjar } from './ModalSertifikatAjar';
+import { AjarSSebarControlPanel } from './AjarSSebarControlPanel';
 import { SayPaidRecord, RekeningItem, MutasiItem } from '../types';
+import { IdentitasItem } from '../identitasData';
 import { calculateOrderBadges } from '../utils/orderBadgeHelper';
 import {
   formatDisplayKodeTransaksi,
@@ -41,6 +43,7 @@ interface TransaksiAjarDashboardProps {
   onEditOrder?: (item: TransaksiAjarItem) => void;
   rekeningList?: RekeningItem[];
   mutasiItems?: MutasiItem[];
+  identitasList?: IdentitasItem[];
   onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
   currentActorName?: string;
 }
@@ -53,6 +56,7 @@ export const TransaksiAjarDashboard: React.FC<TransaksiAjarDashboardProps> = ({
   onEditOrder,
   rekeningList = [],
   mutasiItems = [],
+  identitasList = [],
   onUpdateMutasiItems,
   currentActorName,
 }) => {
@@ -456,6 +460,22 @@ export const TransaksiAjarDashboard: React.FC<TransaksiAjarDashboardProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Audit Pembayaran & Kesiapan Peserta A-AJAR */}
+      <AjarSSebarControlPanel
+        mode="transaksi_ajar"
+        transaksiAjarList={items}
+        mutasiItems={mutasiItems}
+        identitasList={identitasList}
+        currentActorName={currentActorName}
+        onUpdateTransaksiAjar={onUpdateItems}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onOpenSayPaidModal={handleOpenSayPaidModal}
+        onOpenConnectMutasiModal={handleOpenConnectMutasiModal}
+        onOpenInvoiceModal={handleOpenInvoiceModal}
+        onOpenSertifikatModal={handleOpenSertifikatModal}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Card: Daftar Pesanan */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col p-4 sm:p-6">

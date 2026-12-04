@@ -2222,21 +2222,27 @@ export default function App() {
   });
 
   const handleSaveVolunteerSSebar = (savedItem: VolunteerSSebarItem) => {
-    let updated: VolunteerSSebarItem[];
-    const isExisting = volunteerSSebarList.some((item) => item.id === savedItem.id);
-    if (isExisting) {
-      updated = volunteerSSebarList.map((item) => (item.id === savedItem.id ? savedItem : item));
-    } else {
-      updated = [savedItem, ...volunteerSSebarList];
-    }
-    setVolunteerSSebarList(updated);
-    saveVolunteerSSebar(updated);
+    setVolunteerSSebarList((prev) => {
+      const isExisting = prev.some((item) => item.id === savedItem.id);
+      const updated = isExisting
+        ? prev.map((item) => (item.id === savedItem.id ? savedItem : item))
+        : [savedItem, ...prev];
+      saveVolunteerSSebar(updated);
+      return updated;
+    });
+  };
+
+  const handleBulkSaveVolunteerSSebar = (updatedList: VolunteerSSebarItem[]) => {
+    setVolunteerSSebarList(updatedList);
+    saveVolunteerSSebar(updatedList);
   };
 
   const handleDeleteVolunteerSSebar = (id: string) => {
-    const updated = volunteerSSebarList.filter((item) => item.id !== id);
-    setVolunteerSSebarList(updated);
-    saveVolunteerSSebar(updated);
+    setVolunteerSSebarList((prev) => {
+      const updated = prev.filter((item) => item.id !== id);
+      saveVolunteerSSebar(updated);
+      return updated;
+    });
   };
 
   const handleDuplicateVolunteerSSebar = (item: VolunteerSSebarItem) => {
@@ -2262,21 +2268,27 @@ export default function App() {
   });
 
   const handleSaveVolunteerAJar = (savedItem: VolunteerAJarItem) => {
-    let updated: VolunteerAJarItem[];
-    const isExisting = volunteerAJarList.some((item) => item.id === savedItem.id);
-    if (isExisting) {
-      updated = volunteerAJarList.map((item) => (item.id === savedItem.id ? savedItem : item));
-    } else {
-      updated = [savedItem, ...volunteerAJarList];
-    }
-    setVolunteerAJarList(updated);
-    saveVolunteerAJar(updated);
+    setVolunteerAJarList((prev) => {
+      const isExisting = prev.some((item) => item.id === savedItem.id);
+      const updated = isExisting
+        ? prev.map((item) => (item.id === savedItem.id ? savedItem : item))
+        : [savedItem, ...prev];
+      saveVolunteerAJar(updated);
+      return updated;
+    });
+  };
+
+  const handleBulkSaveVolunteerAJar = (updatedList: VolunteerAJarItem[]) => {
+    setVolunteerAJarList(updatedList);
+    saveVolunteerAJar(updatedList);
   };
 
   const handleDeleteVolunteerAJar = (id: string) => {
-    const updated = volunteerAJarList.filter((item) => item.id !== id);
-    setVolunteerAJarList(updated);
-    saveVolunteerAJar(updated);
+    setVolunteerAJarList((prev) => {
+      const updated = prev.filter((item) => item.id !== id);
+      saveVolunteerAJar(updated);
+      return updated;
+    });
   };
 
   const handleDuplicateVolunteerAJar = (item: VolunteerAJarItem) => {
@@ -6907,7 +6919,10 @@ export default function App() {
               kebutuhanPengeluaranList={kebutuhanPengeluaranList}
               posPengeluaranList={posPengeluaranList}
               jenisProyekList={jenisProyekList}
+              volunteerAJarList={volunteerAJarList}
               volunteerSSebarList={volunteerSSebarList}
+              onBulkSaveVolunteerSSebar={handleBulkSaveVolunteerSSebar}
+              onBulkSaveVolunteerAJar={handleBulkSaveVolunteerAJar}
               onNavigateView={handleNavigateView}
               onOpenProjectReport={(proj) => {
                 setReportingProject(proj);
@@ -6946,6 +6961,11 @@ export default function App() {
                   console.error('Failed to save mutasi items', e);
                 }
               }}
+              templatePMList={templatePMList}
+              jenisGroupList={jenisGroupList}
+              onUpdateDonasiOrders={handleUpdateDonasiOrders}
+              onBulkSaveListPMItems={handleBulkSaveListPMItems}
+              onAddListPMItems={handleAddListPMItems}
             />
           )}
 
@@ -7291,7 +7311,10 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <ListDatabaseAAjakAJarView
                 items={volunteerAJarList}
+                identitasList={identitasList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin A-AJAR')}
                 onSaveItem={handleSaveVolunteerAJar}
+                onBulkSaveItems={handleBulkSaveVolunteerAJar}
                 onDeleteItem={handleDeleteVolunteerAJar}
                 onDuplicateItem={handleDuplicateVolunteerAJar}
                 onShowToast={(msg) => showToast(msg)}
@@ -7985,7 +8008,11 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <ListDatabaseAAjakItemSSebarView
                 items={volunteerSSebarList}
+                identitasList={identitasList}
+                salurItems={salurItems}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SEBAR')}
                 onSaveItem={handleSaveVolunteerSSebar}
+                onBulkSaveItems={handleBulkSaveVolunteerSSebar}
                 onDeleteItem={handleDeleteVolunteerSSebar}
                 onDuplicateItem={handleDuplicateVolunteerSSebar}
                 onAddClick={() => {
@@ -8081,6 +8108,10 @@ export default function App() {
                 onDeleteItem={handleDeleteListPMItem}
                 onBulkDeleteItems={handleBulkDeleteListPMItems}
                 onBulkSaveItems={handleBulkSaveListPMItems}
+                onAddListPMItems={handleAddListPMItems}
+                templatePMList={templatePMList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin PM')}
+                onNavigateView={handleNavigateView}
                 onShowToast={(msg) => showToast(msg)}
                 onAddNew={() => {
                   setFormListPMInitialTarget(null);
@@ -8596,6 +8627,11 @@ export default function App() {
               <ListGroupFunnelingView
                 identitasList={identitasList}
                 jenisGroupList={jenisGroupList}
+                donasiOrders={donasiOrders}
+                dharmaPatronList={dharmaPatronList}
+                organisasiList={organisasiList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Funneling')}
+                onNavigateView={handleNavigateView}
                 onShowToast={(msg) => showToast(msg)}
                 onKirimPM={handleKirimPMToForm}
                 onCreateGroupFunneling={(ids) => handleNavigateToCreateGroupFunneling(ids, 'listGroupFunneling')}
@@ -8681,6 +8717,9 @@ export default function App() {
               <ItemSalurView
                 items={salurItems}
                 identitasList={identitasList}
+                volunteerSSebarList={volunteerSSebarList}
+                onBulkSaveVolunteers={handleBulkSaveVolunteerSSebar}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
                 subJenisList={subJenisItemList}
                 onUpdateSubJenisList={setSubJenisItemList}
                 onAddNewItem={() => setCurrentView('formItemSalur')}
@@ -8899,7 +8938,9 @@ export default function App() {
                 currentActorName={formatAuditActorName(authenticatedUser, 'Admin Keuangan')}
                 identitasList={identitasList}
                 organisasiList={organisasiList}
+                dharmaPatronList={dharmaPatronList}
                 onLogWhatsappToListPM={handleLogWhatsappToListPM}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -8909,7 +8950,10 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <ReportNamaPelimpahanJasaDonasiView
                 donasiOrders={donasiOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
                 onNavigateToTransaksiDonasi={() => setCurrentView('transaksiDonasi')}
+                onNavigateView={handleNavigateView}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Donasi')}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>
@@ -9265,6 +9309,7 @@ export default function App() {
                 items={transaksiAjarList}
                 rekeningList={rekeningList}
                 mutasiItems={mutasiItems}
+                identitasList={identitasList}
                 onUpdateMutasiItems={(updated) => setMutasiItems(updated)}
                 onUpdateItems={handleUpdateTransaksiAjar}
                 onShowToast={(msg) => showToast(msg)}
@@ -9365,6 +9410,7 @@ export default function App() {
                 subJenisList={subJenisAjarList}
                 onUpdateSubJenisList={setSubJenisAjarList}
                 projects={projects}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin A-AJAR')}
               />
             </div>
           )}

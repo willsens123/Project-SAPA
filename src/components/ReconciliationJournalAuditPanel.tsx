@@ -233,7 +233,7 @@ export const ReconciliationJournalAuditPanel: React.FC<ReconciliationJournalAudi
       return;
     }
     dispatchAuditEvent({
-      module: 'LAPORAN_KEUANGAN',
+      module: 'MUTASI',
       recordId: `approve-journals-${Date.now()}`,
       recordTitle: `Persetujuan Batch (${count} jurnal)`,
       actionType: 'Ubah',
@@ -257,7 +257,7 @@ export const ReconciliationJournalAuditPanel: React.FC<ReconciliationJournalAudi
       return;
     }
     dispatchAuditEvent({
-      module: 'LAPORAN_KEUANGAN',
+      module: 'MUTASI',
       recordId: `remap-coa-${Date.now()}`,
       recordTitle: `Pemetaan Ulang COA (${count} jurnal)`,
       actionType: 'Ubah',
@@ -283,7 +283,7 @@ export const ReconciliationJournalAuditPanel: React.FC<ReconciliationJournalAudi
       currentActorName
     );
     dispatchAuditEvent({
-      module: 'LAPORAN_KEUANGAN',
+      module: 'MUTASI',
       recordId: issue.entry.id,
       recordTitle: issue.entry.nomorJurnal,
       actionType: 'Ubah',

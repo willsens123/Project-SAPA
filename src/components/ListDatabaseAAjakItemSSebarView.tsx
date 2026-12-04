@@ -23,15 +23,22 @@ import {
   Link as LinkIcon,
 } from 'lucide-react';
 import { VolunteerSSebarItem } from '../types';
+import { IdentitasItem } from '../identitasData';
+import { SalurProduct } from '../salurData';
 import { VOLUNTEER_SKILL_ROLES } from '../volunteerSSebarData';
 import { AddEditVolunteerSSebarModal } from './AddEditVolunteerSSebarModal';
 import { FunnelingActionBar } from './FunnelingActionBar';
 import { DateRangePickerPopover } from './DateRangePickerPopover';
 import { ModalEditCvLink } from './ModalEditCvLink';
+import { AjarSSebarControlPanel } from './AjarSSebarControlPanel';
 
 interface ListDatabaseAAjakItemSSebarViewProps {
   items: VolunteerSSebarItem[];
+  identitasList?: IdentitasItem[];
+  salurItems?: SalurProduct[];
+  currentActorName?: string;
   onSaveItem: (item: VolunteerSSebarItem) => void;
+  onBulkSaveItems?: (items: VolunteerSSebarItem[]) => void;
   onDeleteItem: (id: string) => void;
   onDuplicateItem?: (item: VolunteerSSebarItem) => void;
   onAddClick?: () => void;
@@ -48,7 +55,11 @@ interface ListDatabaseAAjakItemSSebarViewProps {
 
 export const ListDatabaseAAjakItemSSebarView: React.FC<ListDatabaseAAjakItemSSebarViewProps> = ({
   items,
+  identitasList = [],
+  salurItems = [],
+  currentActorName,
   onSaveItem,
+  onBulkSaveItems,
   onDeleteItem,
   onDuplicateItem,
   onAddClick,
@@ -256,7 +267,20 @@ export const ListDatabaseAAjakItemSSebarView: React.FC<ListDatabaseAAjakItemSSeb
       );
 
   return (
-    <div className="w-full font-['Plus_Jakarta_Sans',sans-serif] animate-in fade-in duration-200">
+    <div className="w-full font-['Plus_Jakarta_Sans',sans-serif] animate-in fade-in duration-200 space-y-4">
+      <AjarSSebarControlPanel
+        mode="relawan_ssebar"
+        volunteerSSebarList={items}
+        identitasList={identitasList}
+        salurItems={salurItems}
+        currentActorName={currentActorName}
+        onBulkSaveVolunteers={onBulkSaveItems}
+        onSaveVolunteerItem={onSaveItem}
+        onOpenVolunteerCvModal={(it) => setEditCvTargetItem(it)}
+        onOpenVolunteerEditModal={handleOpenEdit}
+        onShowToast={onShowToast}
+      />
+
       {/* Outer Card Container matching image.png */}
       <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-xs border border-slate-100">
         {/* Top Header Section inside card: Stat cards + Action bar */}

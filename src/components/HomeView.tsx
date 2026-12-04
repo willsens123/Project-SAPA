@@ -44,6 +44,7 @@ import {
   AppView,
   MutasiItem,
   PengeluaranItem,
+  VolunteerAJarItem,
   VolunteerSSebarItem,
   DharmaPatronRutinItem,
   PatronWhatsappBillingLog,
@@ -84,7 +85,8 @@ import {
 import { CoaAccount } from '../accountingData';
 import { KebutuhanPengeluaranItem } from '../kebutuhanPengeluaranData';
 import { PosPengeluaranGroup } from '../posPengeluaranData';
-import { JenisProyekItem } from '../types';
+import { JenisProyekItem, TemplatePMItem } from '../types';
+import { JenisGroupFunnelingItem } from '../funnelingData';
 
 interface PersonalNote {
   id: string;
@@ -119,7 +121,10 @@ interface HomeViewProps {
   kebutuhanPengeluaranList?: KebutuhanPengeluaranItem[];
   posPengeluaranList?: PosPengeluaranGroup[];
   jenisProyekList?: JenisProyekItem[];
+  volunteerAJarList?: VolunteerAJarItem[];
   volunteerSSebarList?: VolunteerSSebarItem[];
+  onBulkSaveVolunteerSSebar?: (updated: VolunteerSSebarItem[]) => void;
+  onBulkSaveVolunteerAJar?: (updated: VolunteerAJarItem[]) => void;
   onNavigateView: (view: AppView) => void;
   onOpenProjectReport?: (project: ProjectItem) => void;
   onOpenProjectDetail?: (project: ProjectItem) => void;
@@ -143,6 +148,11 @@ interface HomeViewProps {
   onSaveListPMItem?: (item: ListPMItem) => void;
   onOpenOperationalNotifications?: (initialTab?: OperationalNotificationTab) => void;
   onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
+  templatePMList?: TemplatePMItem[];
+  jenisGroupList?: JenisGroupFunnelingItem[];
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onBulkSaveListPMItems?: (itemsToUpdate: ListPMItem[]) => void;
+  onAddListPMItems?: (newItems: ListPMItem[]) => void;
   isDivisionProjectScoped?: boolean;
 }
 
@@ -220,7 +230,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   kebutuhanPengeluaranList = [],
   posPengeluaranList = [],
   jenisProyekList = [],
-  volunteerSSebarList,
+  volunteerAJarList = [],
+  volunteerSSebarList = [],
+  onBulkSaveVolunteerSSebar,
+  onBulkSaveVolunteerAJar,
   onNavigateView,
   onOpenProjectReport,
   onOpenProjectDetail,
@@ -241,6 +254,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSaveListPMItem,
   onOpenOperationalNotifications,
   onUpdateMutasiItems,
+  templatePMList = [],
+  jenisGroupList,
+  onUpdateDonasiOrders,
+  onBulkSaveListPMItems,
+  onAddListPMItems,
   isDivisionProjectScoped = false,
 }) => {
   // Modal states
@@ -1015,8 +1033,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
         identitasList={identitasList}
         organisasiList={organisasiList}
         rekeningList={rekeningList}
+        templatePMList={templatePMList}
+        jenisGroupList={jenisGroupList}
+        volunteerAJarList={volunteerAJarList}
+        volunteerSSebarList={volunteerSSebarList}
         currentAdminName={currentAdminName || currentUser?.namaLengkap || currentUser?.namaPanggilan}
         onUpdateMutasiItems={onUpdateMutasiItems}
+        onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onBulkSaveListPMItems={onBulkSaveListPMItems}
+        onAddListPMItems={onAddListPMItems}
+        onBulkSaveVolunteerSSebar={onBulkSaveVolunteerSSebar}
+        onBulkSaveVolunteerAJar={onBulkSaveVolunteerAJar}
         onRecordWhatsappBilling={onRecordWhatsappBilling}
         onUpdateComplaint={onUpdateComplaint}
         onSaveListPMItem={onSaveListPMItem}

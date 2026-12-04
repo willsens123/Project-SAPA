@@ -23,15 +23,20 @@ import {
   Link as LinkIcon,
 } from 'lucide-react';
 import { VolunteerAJarItem } from '../types';
+import { IdentitasItem } from '../identitasData';
 import { VOLUNTEER_SKILL_ROLES } from '../volunteerAJarData';
 import { AddEditVolunteerSSebarModal } from './AddEditVolunteerSSebarModal';
 import { FunnelingActionBar } from './FunnelingActionBar';
 import { DateRangePickerPopover } from './DateRangePickerPopover';
 import { ModalEditCvLink } from './ModalEditCvLink';
+import { AjarSSebarControlPanel } from './AjarSSebarControlPanel';
 
 interface ListDatabaseAAjakAJarViewProps {
   items: VolunteerAJarItem[];
+  identitasList?: IdentitasItem[];
+  currentActorName?: string;
   onSaveItem: (item: VolunteerAJarItem) => void;
+  onBulkSaveItems?: (items: VolunteerAJarItem[]) => void;
   onDeleteItem: (id: string) => void;
   onDuplicateItem?: (item: VolunteerAJarItem) => void;
   onAddClick?: () => void;
@@ -48,7 +53,10 @@ interface ListDatabaseAAjakAJarViewProps {
 
 export const ListDatabaseAAjakAJarView: React.FC<ListDatabaseAAjakAJarViewProps> = ({
   items,
+  identitasList = [],
+  currentActorName,
   onSaveItem,
+  onBulkSaveItems,
   onDeleteItem,
   onDuplicateItem,
   onAddClick,
@@ -182,6 +190,19 @@ export const ListDatabaseAAjakAJarView: React.FC<ListDatabaseAAjakAJarViewProps>
           </button>
         </div>
       </div>
+
+      {/* Panel Kesehatan Database Relawan A-AJAR */}
+      <AjarSSebarControlPanel
+        mode="relawan_ajar"
+        volunteerAJarList={items}
+        identitasList={identitasList}
+        currentActorName={currentActorName}
+        onBulkSaveVolunteers={onBulkSaveItems}
+        onSaveVolunteerItem={onSaveItem}
+        onOpenVolunteerCvModal={(it) => setEditCvTargetItem(it)}
+        onOpenVolunteerEditModal={handleOpenEdit}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Table Card */}
       <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
@@ -317,6 +338,25 @@ export const ListDatabaseAAjakAJarView: React.FC<ListDatabaseAAjakAJarViewProps>
           onSave={handleSaveModal}
         />
       )}
+
+      {/* Modal Edit CV Link */}
+      <ModalEditCvLink
+        isOpen={!!editCvTargetItem}
+        onClose={() => setEditCvTargetItem(null)}
+        personName={editCvTargetItem?.nama || ''}
+        personCode={editCvTargetItem?.kode}
+        initialUrl={editCvTargetItem?.cvUrl || ''}
+        onSave={(url) => {
+          if (editCvTargetItem) {
+            onSaveItem({ ...editCvTargetItem, cvUrl: url });
+            onShowToast?.(
+              url
+                ? `Link CV untuk ${editCvTargetItem.nama} berhasil disimpan!`
+                : `Link CV untuk ${editCvTargetItem.nama} berhasil dihapus.`
+            );
+          }
+        }}
+      />
     </div>
   );
 };

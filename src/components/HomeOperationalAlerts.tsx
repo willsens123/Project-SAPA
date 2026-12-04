@@ -3,9 +3,11 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Bell,
+  CalendarCheck2,
   CheckCircle2,
   Clock,
   CreditCard,
+  HeartHandshake,
   ListTodo,
   MessageCircle,
   Package,
@@ -26,7 +28,10 @@ import {
   PatronWhatsappBillingLog,
   ProjectItem,
   RekeningItem,
+  TemplatePMItem,
   TodoTaskItem,
+  VolunteerAJarItem,
+  VolunteerSSebarItem,
 } from '../types';
 import { IdentitasItem } from '../identitasData';
 import { DonasiOrder } from '../donasiData';
@@ -64,6 +69,24 @@ import {
   buildCrossLayerAuditDigest,
 } from '../utils/reconciliationJournalAuditHelper';
 import { dispatchAuditEvent } from '../utils/auditEventBus';
+import { JenisGroupFunnelingItem } from '../funnelingData';
+import {
+  DONOR_PM_FUNNELING_UPDATED_EVENT,
+  buildDonorPmFunnelingAuditDigest,
+  executeOneClickActivateDuePM,
+  executeOneClickCleanFunnelingBlacklistAndDuplicates,
+  executeOneClickSyncAndMarkPelimpahanSent,
+  executeOneClickSyncPmConversions,
+} from '../utils/donorPmFunnelingAuditHelper';
+import {
+  AJAR_SSEBAR_AUDIT_UPDATED_EVENT,
+  buildAjarSSebarAuditDigest,
+  executeOneClickAutoConnectAjarMutasi,
+  executeOneClickCleanKepanitiaanDuplicates,
+  executeOneClickCompleteHangingJobAdvances,
+  executeOneClickSyncEventStatuses,
+  executeOneClickSyncVolunteersWithIdentitas,
+} from '../utils/ajarSSebarAuditHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -82,8 +105,17 @@ interface HomeOperationalAlertsProps {
   identitasList?: IdentitasItem[];
   organisasiList?: OrganisasiItem[];
   rekeningList?: RekeningItem[];
+  templatePMList?: TemplatePMItem[];
+  jenisGroupList?: JenisGroupFunnelingItem[];
+  volunteerAJarList?: VolunteerAJarItem[];
+  volunteerSSebarList?: VolunteerSSebarItem[];
   currentAdminName?: string;
   onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onBulkSaveListPMItems?: (itemsToUpdate: ListPMItem[]) => void;
+  onAddListPMItems?: (newItems: ListPMItem[]) => void;
+  onBulkSaveVolunteerSSebar?: (updated: VolunteerSSebarItem[]) => void;
+  onBulkSaveVolunteerAJar?: (updated: VolunteerAJarItem[]) => void;
   onRecordWhatsappBilling?: (
     patron: DharmaPatronRutinItem,
     entry: PatronWhatsappBillingLog
@@ -137,8 +169,17 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   identitasList = [],
   organisasiList = [],
   rekeningList = [],
+  templatePMList: _templatePMList = [],
+  jenisGroupList,
+  volunteerAJarList = [],
+  volunteerSSebarList = [],
   currentAdminName,
   onUpdateMutasiItems,
+  onUpdateDonasiOrders,
+  onBulkSaveListPMItems,
+  onAddListPMItems: _onAddListPMItems,
+  onBulkSaveVolunteerSSebar,
+  onBulkSaveVolunteerAJar,
   onRecordWhatsappBilling,
   onUpdateComplaint,
   onSaveListPMItem,
@@ -160,12 +201,24 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener('sapa_resi_updated', handleStokUpdated);
     window.addEventListener(ONGOING_SALUR_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(DONOR_PM_FUNNELING_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(AJAR_SSEBAR_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener('sapa_aajak_updated', handleStokUpdated);
+    window.addEventListener('pelimpahan_jasa_updated', handleStokUpdated);
+    window.addEventListener('funneling_data_changed', handleStokUpdated);
+    window.addEventListener('list_pm_updated', handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
       window.removeEventListener('sapa_resi_updated', handleStokUpdated);
       window.removeEventListener(ONGOING_SALUR_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(DONOR_PM_FUNNELING_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(AJAR_SSEBAR_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener('sapa_aajak_updated', handleStokUpdated);
+      window.removeEventListener('pelimpahan_jasa_updated', handleStokUpdated);
+      window.removeEventListener('funneling_data_changed', handleStokUpdated);
+      window.removeEventListener('list_pm_updated', handleStokUpdated);
     };
   }, []);
 
@@ -278,6 +331,54 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       pengeluaranList,
       posKeuanganList,
       coaList,
+      stokSyncTick,
+    ]
+  );
+
+  const donorPmFunnelingDigest = useMemo(
+    () =>
+      buildDonorPmFunnelingAuditDigest({
+        donasiOrders,
+        listPMItems,
+        salurOrders,
+        transaksiAjarList,
+        dharmaPatronList,
+        identitasList,
+        organisasiList,
+        jenisGroupList,
+      }),
+    [
+      donasiOrders,
+      listPMItems,
+      salurOrders,
+      transaksiAjarList,
+      dharmaPatronList,
+      identitasList,
+      organisasiList,
+      jenisGroupList,
+      stokSyncTick,
+    ]
+  );
+
+  const ajarSSebarDigest = useMemo(
+    () =>
+      buildAjarSSebarAuditDigest({
+        projects,
+        transaksiAjarList,
+        mutasiItems,
+        identitasList,
+        salurItems,
+        volunteerAJarList,
+        volunteerSSebarList,
+      }),
+    [
+      projects,
+      transaksiAjarList,
+      mutasiItems,
+      identitasList,
+      salurItems,
+      volunteerAJarList,
+      volunteerSSebarList,
       stokSyncTick,
     ]
   );
@@ -1265,6 +1366,353 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>Pusat Rekonsiliasi</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Pelimpahan Jasa, PM & Funneling Donasi */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <HeartHandshake className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Pelimpahan Jasa, PM &amp; Funneling Donasi
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong
+                className={
+                  donorPmFunnelingDigest.totalPelimpahanIssues > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {donorPmFunnelingDigest.pelimpahanNotSentCount} pelimpahan /{' '}
+                {donorPmFunnelingDigest.kwitansiWaPendingCount} kwitansi WA tertunda
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  donorPmFunnelingDigest.totalPmIssues > 0
+                    ? 'text-[#05828e] dark:text-teal-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {donorPmFunnelingDigest.pmDueActivationItems.length} PM jatuh tempo /{' '}
+                {donorPmFunnelingDigest.pmConversionUpgrades.length} konversi siap
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  donorPmFunnelingDigest.funnelingBlacklistCount > 0 ||
+                  donorPmFunnelingDigest.funnelingDuplicateCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {donorPmFunnelingDigest.funnelingBlacklistCount +
+                  donorPmFunnelingDigest.funnelingDuplicateCount}{' '}
+                blacklist/duplikat · {donorPmFunnelingDigest.unfunnelledDonorCandidates.length}{' '}
+                belum terfunnel
+              </strong>
+              <span aria-hidden="true">·</span>
+              <span>
+                Rp
+                {Math.round(donorPmFunnelingDigest.totalIdleAllocationNominal).toLocaleString(
+                  'id-ID'
+                )}{' '}
+                belum dialokasikan
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {(donorPmFunnelingDigest.pelimpahanNotSentCount > 0 ||
+            donorPmFunnelingDigest.undownloadedReportNamesCount > 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickSyncAndMarkPelimpahanSent(
+                  donasiOrders,
+                  onUpdateDonasiOrders
+                );
+                dispatchAuditEvent({
+                  module: 'DONASI',
+                  recordId: `home-sync-pelimpahan-${Date.now()}`,
+                  recordTitle: `Sinkron Pelimpahan Jasa (${res.syncedOrdersCount} order)`,
+                  actionType: 'Ubah',
+                  field: 'Pelimpahan Jasa & Unduhan Seremoni',
+                  oldValue: 'Belum Dikirim / Diunduh',
+                  newValue: `${res.syncedOrdersCount} Terkirim · ${res.markedNamesCount} Diunduh`,
+                  alasan: 'Eksekusi cepat 1-klik dari Beranda',
+                  author: currentAdminName || 'Admin Donasi',
+                });
+                onShowToast?.(
+                  `Pelimpahan disinkronkan: ${res.syncedOrdersCount} order Terkirim & ${res.markedNamesCount} nama Diunduh.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Sinkron Pelimpahan</span>
+            </button>
+          )}
+          {donorPmFunnelingDigest.pmConversionUpgrades.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickSyncPmConversions(
+                  listPMItems,
+                  donorPmFunnelingDigest.pmConversionUpgrades,
+                  onBulkSaveListPMItems
+                );
+                dispatchAuditEvent({
+                  module: 'IDENTITAS',
+                  recordId: `home-pm-conv-${Date.now()}`,
+                  recordTitle: `Sync Konversi 7-Hari (${res.upgradedRowCount} target)`,
+                  actionType: 'Ubah',
+                  field: 'Status Keberhasilan List PM',
+                  oldValue: 'Pending / Done Abu-abu',
+                  newValue: `Done Tosca (${res.upgradedRowCount} target)`,
+                  alasan: 'Eksekusi cepat 1-klik dari Beranda',
+                  author: currentAdminName || 'Admin PM',
+                });
+                onShowToast?.(
+                  `${res.upgradedRowCount} target PM ditingkatkan ke Done Tosca.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Sync PM 1-Klik ({donorPmFunnelingDigest.pmConversionUpgrades.length})</span>
+            </button>
+          )}
+          {donorPmFunnelingDigest.pmDueActivationItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const count = executeOneClickActivateDuePM(
+                  listPMItems,
+                  donorPmFunnelingDigest.pmDueActivationItems,
+                  onBulkSaveListPMItems
+                );
+                onShowToast?.(`${count} proyek PM jatuh tempo diaktifkan ke Sudah bisa di-PM.`);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Aktifkan PM ({donorPmFunnelingDigest.pmDueActivationItems.length})</span>
+            </button>
+          )}
+          {(donorPmFunnelingDigest.funnelingBlacklistCount > 0 ||
+            donorPmFunnelingDigest.funnelingDuplicateCount > 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickCleanFunnelingBlacklistAndDuplicates(
+                  donorPmFunnelingDigest.funnelingIntegrityIssues
+                );
+                onShowToast?.(
+                  `${res.removedMembersCount} kontak blacklist/duplikat dibersihkan dari Group Funneling.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Bersih Blacklist</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigateView('transaksiDonasi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            D-DONASI
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('listGroupFunneling')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Funneling &amp; PM</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Event A-AJAR, Relawan & Job Advance S-SEBAR */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <CalendarCheck2 className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Event A-AJAR, Relawan &amp; Job Advance S-SEBAR
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong
+                className={
+                  ajarSSebarDigest.eventStatusDrifts.length +
+                    ajarSSebarDigest.kepanitiaanIssues.length >
+                  0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {ajarSSebarDigest.eventStatusDrifts.length} event drift /{' '}
+                {ajarSSebarDigest.kepanitiaanIssues.length} panitia
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  ajarSSebarDigest.ajarUnlinkedWithCandidateCount > 0 ||
+                  ajarSSebarDigest.ajarUnpaidCount > 0
+                    ? 'text-[#05828e] dark:text-teal-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {ajarSSebarDigest.ajarUnlinkedWithCandidateCount} mutasi A-AJAR siap /{' '}
+                {ajarSSebarDigest.ajarUnpaidCount} unpaid
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  ajarSSebarDigest.hangingJobAdvanceCount +
+                    ajarSSebarDigest.inactiveHelperActiveJobCount >
+                  0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {ajarSSebarDigest.hangingJobAdvanceCount} job advance menggantung /{' '}
+                {ajarSSebarDigest.inactiveHelperActiveJobCount} relawan nonaktif
+              </strong>
+              <span aria-hidden="true">·</span>
+              <span>
+                {ajarSSebarDigest.volunteerAjarIssues.length +
+                  ajarSSebarDigest.volunteerSSebarIssues.length}{' '}
+                profil relawan perlu dilengkapi
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {ajarSSebarDigest.eventStatusDrifts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickSyncEventStatuses(
+                  ajarSSebarDigest.events,
+                  projects,
+                  undefined,
+                  currentAdminName || 'Admin A-AJAR'
+                );
+                onShowToast?.(`${res.syncedCount} status Event A-AJAR disinkronkan.`);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Sinkron Event ({ajarSSebarDigest.eventStatusDrifts.length})</span>
+            </button>
+          )}
+          {ajarSSebarDigest.kepanitiaanDuplicateCleanableCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickCleanKepanitiaanDuplicates(
+                  ajarSSebarDigest.events,
+                  currentAdminName || 'Admin A-AJAR'
+                );
+                onShowToast?.(
+                  `${res.removedDuplicateSlots} duplikat slot kepanitiaan dibersihkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Rapikan Panitia</span>
+            </button>
+          )}
+          {ajarSSebarDigest.ajarUnlinkedWithCandidateCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickAutoConnectAjarMutasi(
+                  transaksiAjarList,
+                  mutasiItems,
+                  onUpdateMutasiItems,
+                  currentAdminName || 'Finance A-AJAR'
+                );
+                onShowToast?.(
+                  `${res.matchedCount} transaksi A-AJAR terhubung ke Mutasi Bank.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Konek Mutasi A-AJAR ({ajarSSebarDigest.ajarUnlinkedWithCandidateCount})</span>
+            </button>
+          )}
+          {ajarSSebarDigest.hangingJobAdvanceCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickCompleteHangingJobAdvances(
+                  ajarSSebarDigest.jobAdvanceIssues,
+                  salurItems,
+                  currentAdminName || 'Admin S-SEBAR'
+                );
+                onShowToast?.(
+                  `${res.completedCount} penugasan Job Advance S-SEBAR ditandai selesai.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Tutup Job Advance ({ajarSSebarDigest.hangingJobAdvanceCount})</span>
+            </button>
+          )}
+          {ajarSSebarDigest.volunteerSyncableIdentitasCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const r1 = executeOneClickSyncVolunteersWithIdentitas(
+                  volunteerSSebarList,
+                  identitasList,
+                  'ssebar',
+                  onBulkSaveVolunteerSSebar,
+                  currentAdminName || 'Admin A-AJAK'
+                );
+                const r2 = executeOneClickSyncVolunteersWithIdentitas(
+                  volunteerAJarList,
+                  identitasList,
+                  'ajar',
+                  onBulkSaveVolunteerAJar,
+                  currentAdminName || 'Admin A-AJAK'
+                );
+                onShowToast?.(
+                  `${r1.syncedCount + r2.syncedCount} profil relawan ditautkan ke Identitas.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-[#05828e] text-[#05828e] dark:text-teal-400 hover:bg-[#05828e] hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Sinkron Relawan</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigateView('itemAjar')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Event A-AJAR
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('itemSalur')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Job Advance S-SEBAR</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

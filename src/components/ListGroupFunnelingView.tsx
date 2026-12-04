@@ -41,6 +41,13 @@ import {
   JenisGroupFunnelingItem,
 } from '../funnelingData';
 import { IdentitasItem } from '../identitasData';
+import { DonasiOrder } from '../donasiData';
+import {
+  AppView,
+  DharmaPatronRutinItem,
+  OrganisasiItem,
+} from '../types';
+import { DonorPmFunnelingControlPanel } from './DonorPmFunnelingControlPanel';
 
 const AVAILABLE_ICONS = [
   { id: 'cart', label: 'Toko / Donasi', icon: ShoppingCart },
@@ -95,6 +102,11 @@ const renderGroupIcon = (iconName?: string, className = 'w-5 h-5 stroke-[2]') =>
 interface ListGroupFunnelingViewProps {
   identitasList?: IdentitasItem[];
   jenisGroupList?: JenisGroupFunnelingItem[];
+  donasiOrders?: DonasiOrder[];
+  dharmaPatronList?: DharmaPatronRutinItem[];
+  organisasiList?: OrganisasiItem[];
+  currentActorName?: string;
+  onNavigateView?: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
   onNavigateToIdentitas?: (identitasId?: string) => void;
   onNavigateToFormListGroupFunneling?: () => void;
@@ -108,6 +120,11 @@ interface ListGroupFunnelingViewProps {
 export const ListGroupFunnelingView: React.FC<ListGroupFunnelingViewProps> = ({
   identitasList = [],
   jenisGroupList,
+  donasiOrders = [],
+  dharmaPatronList = [],
+  organisasiList = [],
+  currentActorName,
+  onNavigateView,
   onShowToast = (_msg: string) => {},
   onNavigateToIdentitas,
   onNavigateToFormListGroupFunneling,
@@ -1006,6 +1023,27 @@ export const ListGroupFunnelingView: React.FC<ListGroupFunnelingViewProps> = ({
             </button>
           )}
         </div>
+      </div>
+
+      {/* Panel Audit Kebersihan Funneling & Donatur Lunas */}
+      <div className="mt-4">
+        <DonorPmFunnelingControlPanel
+          mode="funneling"
+          donasiOrders={donasiOrders}
+          dharmaPatronList={dharmaPatronList}
+          identitasList={identitasList}
+          organisasiList={organisasiList}
+          jenisGroupList={masterJenisList}
+          currentActorName={currentActorName}
+          onCreateFunnelingPmCampaign={onKirimPM}
+          onNavigateToIdentitas={onNavigateToIdentitas}
+          onNavigateView={onNavigateView}
+          onShowToast={onShowToast}
+          onDataMutated={() => {
+            setGroups(loadFunnelingGroups());
+            setMembers(loadFunnelingMembers());
+          }}
+        />
       </div>
 
       {/* Main Table Card matching image */}

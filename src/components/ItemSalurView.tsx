@@ -34,12 +34,13 @@ import {
 } from 'lucide-react';
 import { INITIAL_BOOKS, CROSS_SELLING_BOOKS, SalurProduct } from '../salurData';
 import { IdentitasItem, INITIAL_IDENTITAS } from '../identitasData';
-import { SubJenisItemSalurItem } from '../types';
+import { SubJenisItemSalurItem, VolunteerSSebarItem } from '../types';
 import { SUB_JENIS_ITEM_SALUR_STORAGE_KEY, INITIAL_SUB_JENIS_ITEM_SALUR } from '../salurMasterData';
 import { BookCover } from './BookCover';
 import { ModalTambahAAjakItemSalur } from './ModalTambahAAjakItemSalur';
 import { ModalLihatListAAjakItemSalur } from './ModalLihatListAAjakItemSalur';
 import { ModalKatalogItemSalur } from './ModalKatalogItemSalur';
+import { AjarSSebarControlPanel } from './AjarSSebarControlPanel';
 import {
   getStoredStokSalurItems,
   StokSalurItem,
@@ -49,6 +50,9 @@ import {
 interface ItemSalurViewProps {
   items?: SalurProduct[];
   identitasList?: IdentitasItem[];
+  volunteerSSebarList?: VolunteerSSebarItem[];
+  onBulkSaveVolunteers?: (updated: VolunteerSSebarItem[]) => void;
+  currentActorName?: string;
   subJenisList?: SubJenisItemSalurItem[];
   onUpdateSubJenisList?: (items: SubJenisItemSalurItem[]) => void;
   onAddNewItem?: () => void;
@@ -68,6 +72,9 @@ interface ItemSalurViewProps {
 export const ItemSalurView: React.FC<ItemSalurViewProps> = ({
   items: propsItems,
   identitasList = INITIAL_IDENTITAS,
+  volunteerSSebarList = [],
+  onBulkSaveVolunteers,
+  currentActorName,
   subJenisList: propsSubJenisList,
   onUpdateSubJenisList,
   onAddNewItem,
@@ -487,6 +494,21 @@ export const ItemSalurView: React.FC<ItemSalurViewProps> = ({
           <span>Add</span>
         </button>
       </div>
+
+      {/* Kendali Job Advance & Tim A-AJAK Item S-SEBAR */}
+      <AjarSSebarControlPanel
+        mode="job_advance_salur"
+        salurItems={items}
+        identitasList={identitasList}
+        volunteerSSebarList={volunteerSSebarList}
+        currentActorName={currentActorName}
+        onBulkSaveVolunteers={onBulkSaveVolunteers}
+        onOpenBookAAjakListModal={(product) => {
+          setSelectedItemForListAAjak(product);
+          setIsModalListAAjakOpen(true);
+        }}
+        onShowToast={onShowToast}
+      />
 
       {/* Filter Modal / Popover */}
       {isFilterModalOpen && (
