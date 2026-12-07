@@ -114,6 +114,27 @@
   animation: sapa-sidebar-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes sapa-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-sapa-marquee {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: sapa-marquee var(--sapa-marquee-duration, 34s) linear infinite;
+}
+
+.sapa-marquee-container:hover .animate-sapa-marquee,
+.sapa-marquee-container:focus-within .animate-sapa-marquee {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sapa-drift,
   .animate-sapa-drift-reverse,
@@ -122,8 +143,12 @@
   .animate-sapa-panel-enter,
   .animate-sapa-portal-enter,
   .animate-sapa-dashboard-enter,
-  .animate-sapa-sidebar-enter {
+  .animate-sapa-sidebar-enter,
+  .animate-sapa-marquee {
     animation: none !important;
+  }
+  .sapa-marquee-duplicate {
+    display: none !important;
   }
 }
 

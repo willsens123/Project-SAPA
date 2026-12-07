@@ -85,8 +85,13 @@ import {
 import { CoaAccount } from '../accountingData';
 import { KebutuhanPengeluaranItem } from '../kebutuhanPengeluaranData';
 import { PosPengeluaranGroup } from '../posPengeluaranData';
-import { JenisProyekItem, TemplatePMItem } from '../types';
+import { JenisProyekItem, LoginActivityRecord, TemplatePMItem } from '../types';
 import { JenisGroupFunnelingItem } from '../funnelingData';
+import { AccountItem } from '../accountData';
+import { CutiKaryawanItem } from '../cutiKaryawanData';
+import { HariKhususItem } from '../hariKhususData';
+import { QuickReplyItem } from '../quickReplyData';
+import { FaqItem, TentangFaqItem } from '../faqData';
 
 interface PersonalNote {
   id: string;
@@ -153,6 +158,24 @@ interface HomeViewProps {
   onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
   onBulkSaveListPMItems?: (itemsToUpdate: ListPMItem[]) => void;
   onAddListPMItems?: (newItems: ListPMItem[]) => void;
+  cutiKaryawanList?: CutiKaryawanItem[];
+  hariKhususList?: HariKhususItem[];
+  accountList?: AccountItem[];
+  loginActivityLogs?: LoginActivityRecord[];
+  onBulkUpdateCutis?: (updated: CutiKaryawanItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onBulkSaveKaryawan?: (updated: KaryawanItem[]) => void;
+  onBulkSaveAccounts?: (updated: AccountItem[]) => void;
+  quickReplyList?: QuickReplyItem[];
+  faqList?: FaqItem[];
+  tentangFaqList?: TentangFaqItem[];
+  onBulkSaveComplaints?: (updated: ComplaintItem[]) => void;
+  onBulkSaveQuickReplies?: (updated: QuickReplyItem[]) => void;
+  onBulkSaveFaqList?: (updated: FaqItem[]) => void;
+  onBulkSaveTentangFaqList?: (updated: TentangFaqItem[]) => void;
+  onBulkSaveDharmaPatron?: (updated: DharmaPatronRutinItem[]) => void;
+  onBulkSaveIdentitas?: (updated: IdentitasItem[]) => void;
+  onBulkSaveOrganisasi?: (updated: OrganisasiItem[]) => void;
   isDivisionProjectScoped?: boolean;
 }
 
@@ -259,6 +282,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onUpdateDonasiOrders,
   onBulkSaveListPMItems,
   onAddListPMItems,
+  cutiKaryawanList = [],
+  hariKhususList,
+  accountList = [],
+  loginActivityLogs = [],
+  onBulkUpdateCutis,
+  onUpdateAllProjectTodos,
+  onBulkSaveKaryawan,
+  onBulkSaveAccounts,
+  quickReplyList = [],
+  faqList = [],
+  tentangFaqList = [],
+  onBulkSaveComplaints,
+  onBulkSaveQuickReplies,
+  onBulkSaveFaqList,
+  onBulkSaveTentangFaqList,
+  onBulkSaveDharmaPatron,
+  onBulkSaveIdentitas,
+  onBulkSaveOrganisasi,
   isDivisionProjectScoped = false,
 }) => {
   // Modal states
@@ -1037,6 +1078,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
         jenisGroupList={jenisGroupList}
         volunteerAJarList={volunteerAJarList}
         volunteerSSebarList={volunteerSSebarList}
+        karyawanList={karyawanList}
+        cutiKaryawanList={cutiKaryawanList}
+        hariKhususList={hariKhususList}
+        accountList={accountList}
+        loginActivityLogs={loginActivityLogs}
         currentAdminName={currentAdminName || currentUser?.namaLengkap || currentUser?.namaPanggilan}
         onUpdateMutasiItems={onUpdateMutasiItems}
         onUpdateDonasiOrders={onUpdateDonasiOrders}
@@ -1044,6 +1090,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onAddListPMItems={onAddListPMItems}
         onBulkSaveVolunteerSSebar={onBulkSaveVolunteerSSebar}
         onBulkSaveVolunteerAJar={onBulkSaveVolunteerAJar}
+        onBulkUpdateCutis={onBulkUpdateCutis}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onBulkSaveKaryawan={onBulkSaveKaryawan}
+        onBulkSaveAccounts={onBulkSaveAccounts}
         onRecordWhatsappBilling={onRecordWhatsappBilling}
         onUpdateComplaint={onUpdateComplaint}
         onSaveListPMItem={onSaveListPMItem}
@@ -1051,6 +1101,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onShowToast={onShowToast}
         onNavigateView={onNavigateView}
         onOpenProjectTodos={onOpenProjectTodos}
+        quickReplyList={quickReplyList}
+        faqList={faqList}
+        tentangFaqList={tentangFaqList}
+        onBulkSaveComplaints={onBulkSaveComplaints}
+        onBulkSaveQuickReplies={onBulkSaveQuickReplies}
+        onBulkSaveFaqList={onBulkSaveFaqList}
+        onBulkSaveTentangFaqList={onBulkSaveTentangFaqList}
+        onBulkSaveDharmaPatron={onBulkSaveDharmaPatron}
+        onBulkSaveIdentitas={onBulkSaveIdentitas}
+        onBulkSaveOrganisasi={onBulkSaveOrganisasi}
       />
 
       {/* ============================================================== */}

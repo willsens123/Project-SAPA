@@ -16,22 +16,28 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { AccountItem } from '../accountData';
+import { KaryawanItem } from '../types';
+import { SdmWorkloadControlPanel } from './SdmWorkloadControlPanel';
 
 interface ListAccountViewProps {
   items: AccountItem[];
+  karyawanList?: KaryawanItem[];
   onAddClick: () => void;
   onEditClick: (item: AccountItem) => void;
   onDeleteItem: (id: string) => void;
   onToggleStatus: (item: AccountItem) => void;
+  onBulkSaveAccounts?: (updated: AccountItem[]) => void;
   onShowToast?: (msg: string) => void;
 }
 
 export const ListAccountView: React.FC<ListAccountViewProps> = ({
   items,
+  karyawanList = [],
   onAddClick,
   onEditClick,
   onDeleteItem,
   onToggleStatus,
+  onBulkSaveAccounts,
   onShowToast = (_msg: string) => {},
 }) => {
   // Privacy toggle (masks / reveals passwords)
@@ -288,6 +294,16 @@ export const ListAccountView: React.FC<ListAccountViewProps> = ({
             <span>Add</span>
           </button>
         </div>
+
+        <SdmWorkloadControlPanel
+          mode="list_account"
+          karyawanList={karyawanList}
+          accountList={items}
+          onBulkSaveAccounts={onBulkSaveAccounts}
+          onToggleAccountStatus={onToggleStatus}
+          onEditAccount={onEditClick}
+          onShowToast={onShowToast}
+        />
 
         {/* Table matching Image 1 */}
         <div className="w-full overflow-x-auto">

@@ -30,6 +30,7 @@ import {
   ModalKirimWhatsappOtomatis,
 } from './ModalKirimWhatsappOtomatis';
 import { ModalRiwayatKontakCustomer } from './ModalRiwayatKontakCustomer';
+import { ServiceComplianceControlPanel } from './ServiceComplianceControlPanel';
 
 interface BlacklistUnifiedEntry {
   key: string;
@@ -69,6 +70,9 @@ interface ListBlacklistDashboardProps {
   onEditOrganisasi?: (item: OrganisasiItem) => void;
   onNavigateToIdentitas?: () => void;
   onNavigateToOrganisasi?: () => void;
+  onBulkSaveDharmaPatron?: (updated: DharmaPatronRutinItem[]) => void;
+  onBulkSaveIdentitas?: (updated: IdentitasItem[]) => void;
+  onBulkSaveOrganisasi?: (updated: OrganisasiItem[]) => void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -86,6 +90,9 @@ export const ListBlacklistDashboard: React.FC<ListBlacklistDashboardProps> = ({
   onEditOrganisasi,
   onNavigateToIdentitas,
   onNavigateToOrganisasi,
+  onBulkSaveDharmaPatron,
+  onBulkSaveIdentitas,
+  onBulkSaveOrganisasi,
   onShowToast = () => {},
 }) => {
   const [typeFilter, setTypeFilter] = useState<'all' | 'identitas' | 'organisasi'>('all');
@@ -276,6 +283,21 @@ export const ListBlacklistDashboard: React.FC<ListBlacklistDashboardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Integrated Blacklist Cross-Module Compliance Panel */}
+      <ServiceComplianceControlPanel
+        mode="list_blacklist"
+        identitasList={identitasList}
+        organisasiList={organisasiList}
+        dharmaPatronList={dharmaPatronList}
+        donasiOrders={donasiOrders}
+        salurOrders={salurOrders}
+        currentActorName={currentActorName}
+        onBulkSaveDharmaPatron={onBulkSaveDharmaPatron}
+        onBulkSaveIdentitas={onBulkSaveIdentitas}
+        onBulkSaveOrganisasi={onBulkSaveOrganisasi}
+        onShowToast={onShowToast}
+      />
 
       {/* Filter & Search Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">

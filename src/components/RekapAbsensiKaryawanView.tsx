@@ -37,12 +37,14 @@ import {
   savePreviousLeaveBalances,
 } from '../rekapAbsensiData';
 import { AddEditCutiKaryawanModal } from './AddEditCutiKaryawanModal';
+import { SdmWorkloadControlPanel } from './SdmWorkloadControlPanel';
 
 interface RekapAbsensiKaryawanViewProps {
   karyawanList: KaryawanItem[];
   cutiList: CutiKaryawanItem[];
   hariKhususList: HariKhususItem[];
   onSaveCutiItem: (item: CutiKaryawanItem) => void;
+  onBulkUpdateCutis?: (updated: CutiKaryawanItem[]) => void;
   onNavigateToCuti?: () => void;
   onNavigateToKaryawan?: () => void;
   onShowToast?: (msg: string) => void;
@@ -78,6 +80,7 @@ export const RekapAbsensiKaryawanView: React.FC<RekapAbsensiKaryawanViewProps> =
   cutiList,
   hariKhususList,
   onSaveCutiItem,
+  onBulkUpdateCutis,
   onNavigateToCuti,
   onNavigateToKaryawan,
   onShowToast = (_msg: string) => {},
@@ -494,6 +497,24 @@ export const RekapAbsensiKaryawanView: React.FC<RekapAbsensiKaryawanViewProps> =
             )}
           </div>
         </div>
+
+        <SdmWorkloadControlPanel
+          mode="absensi"
+          karyawanList={karyawanList}
+          cutiList={cutiList}
+          hariKhususList={hariKhususList}
+          targetYear={selectedYear}
+          onBulkUpdateCutis={onBulkUpdateCutis}
+          onOpenAddLeaveModal={() => setAddLeaveModalOpen(true)}
+          onOpenEditBalanceModal={(emp) => {
+            const currentMap = loadPreviousLeaveBalances();
+            setSelectedEmployeeForBalance(emp);
+            setPrevBalanceInput(currentMap[emp.id] ?? 0);
+            setEditBalanceModalOpen(true);
+          }}
+          onNavigateToCuti={onNavigateToCuti}
+          onShowToast={onShowToast}
+        />
 
         {/* Main Attendance & Leave Table matching screenshot */}
         <div className="w-full overflow-x-auto border-t border-slate-100">

@@ -26,6 +26,7 @@ interface HeaderProps {
   onToggleTheme?: () => void;
   operationalAlertCount?: number;
   onOpenOperationalNotifications?: () => void;
+  runningAnnouncements?: string[];
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -46,8 +47,10 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleTheme,
   operationalAlertCount = 0,
   onOpenOperationalNotifications,
+  runningAnnouncements = [],
 }) => {
   const [announcementIndex, setAnnouncementIndex] = useState(0);
+  const [isMarqueePaused, setIsMarqueePaused] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [currentTime, setCurrentTime] = useState<Date>(new Date());
 
@@ -58,12 +61,33 @@ export const Header: React.FC<HeaderProps> = ({
     return () => clearInterval(interval);
   }, []);
 
+  const announcementFeed = React.useMemo(() => {
+    const merged = [...ANNOUNCEMENT_MESSAGES, ...runningAnnouncements]
+      .map((msg) => (msg || '').trim())
+      .filter(Boolean);
+    const unique = Array.from(new Set(merged));
+    return unique.map((raw) =>
+      currentView === 'reportNamaPelimpahanJasaDonasi'
+        ? raw.replace(/Proyek SAPA/g, 'Report Nama Pelimpahan Jasa D-DONASI')
+        : raw
+    );
+  }, [runningAnnouncements, currentView]);
+
+  const safeAnnouncementIndex =
+    announcementFeed.length > 0 ? announcementIndex % announcementFeed.length : 0;
+
   const handlePrevAnnouncement = () => {
-    setAnnouncementIndex((prev) => (prev > 0 ? prev - 1 : ANNOUNCEMENT_MESSAGES.length - 1));
+    if (announcementFeed.length === 0) return;
+    setAnnouncementIndex((prev) =>
+      prev > 0 ? prev - 1 : announcementFeed.length - 1
+    );
   };
 
   const handleNextAnnouncement = () => {
-    setAnnouncementIndex((prev) => (prev < ANNOUNCEMENT_MESSAGES.length - 1 ? prev + 1 : 0));
+    if (announcementFeed.length === 0) return;
+    setAnnouncementIndex((prev) =>
+      prev < announcementFeed.length - 1 ? prev + 1 : 0
+    );
   };
 
   // Indonesian localized day and month names
@@ -84,13 +108,18 @@ export const Header: React.FC<HeaderProps> = ({
   const year = currentTime.getFullYear();
   const dateString = `${dayName}, ${dayNum} ${monthName} ${year}`;
 
-  const currentAnnouncement = React.useMemo(() => {
-    const raw = ANNOUNCEMENT_MESSAGES[announcementIndex] || '';
-    if (currentView === 'reportNamaPelimpahanJasaDonasi') {
-      return raw.replace(/Proyek SAPA/g, 'Report Nama Pelimpahan Jasa D-DONASI');
-    }
-    return raw;
-  }, [announcementIndex, currentView]);
+  const orderedAnnouncements = React.useMemo(() => {
+    if (announcementFeed.length === 0) return [];
+    return [
+      ...announcementFeed.slice(safeAnnouncementIndex),
+      ...announcementFeed.slice(0, safeAnnouncementIndex),
+    ];
+  }, [announcementFeed, safeAnnouncementIndex]);
+
+  const marqueeDurationSec = React.useMemo(() => {
+    const totalChars = orderedAnnouncements.reduce((acc, s) => acc + s.length, 0);
+    return Math.max(26, Math.min(72, Math.round(totalChars * 0.19)));
+  }, [orderedAnnouncements]);
 
   return (
     <header className="w-full flex flex-col md:flex-row items-center justify-between gap-4 py-3 px-2 sm:px-4">
@@ -146,7 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
           <ChevronLeft className="w-4 h-4 stroke-[2.5]" />
         </button>
 
-        {/* Mascot Avatar & Speech Bubble */}
+        {/* Mascot Avatar & Speech Bubble Running Text */}
         <div className="flex items-center relative group">
           {/* Avatar */}
           <div className="relative z-10 cursor-pointer hover:scale-105 transition-transform">
@@ -159,13 +188,71 @@ export const Header: React.FC<HeaderProps> = ({
             style={{ marginLeft: '-6px' }}
           />
 
-          {/* Speech Bubble Body */}
+          {/* Speech Bubble Body (Smooth Running Text Marquee) */}
           <div
             id="mascot-speech-bubble"
-            className="h-11 sm:h-12 min-w-[200px] sm:min-w-[280px] md:min-w-[360px] lg:min-w-[440px] bg-[#05828e] rounded-xl flex items-center px-4 shadow-sm text-white overflow-hidden relative cursor-default"
+            role="button"
+            tabIndex={0}
+            aria-label={orderedAnnouncements[0] || 'Pengumuman berjalan Proyek SAPA'}
+            aria-pressed={isMarqueePaused}
+            title={
+              isMarqueePaused
+                ? 'Running text dijeda · Klik untuk melanjutkan'
+                : 'Running text aktif · Arahkan kursor atau klik untuk jeda'
+            }
+            onClick={() => setIsMarqueePaused((prev) => !prev)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setIsMarqueePaused((prev) => !prev);
+              }
+            }}
+            className="sapa-marquee-container h-11 sm:h-12 w-[210px] sm:w-[300px] md:w-[360px] lg:w-[440px] bg-[#05828e] rounded-xl flex items-center px-3.5 shadow-sm text-white overflow-hidden relative cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-teal-300/60"
           >
-            <div className="text-xs sm:text-sm font-medium tracking-wide text-white/95 truncate">
-              {currentAnnouncement}
+            {/* Subtle Left/Right Edge Fades matching #05828e */}
+            <div
+              className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-[#05828e] to-transparent z-10"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-[#05828e] to-transparent z-10"
+              aria-hidden="true"
+            />
+
+            <div
+              key={`${safeAnnouncementIndex}-${orderedAnnouncements.length}`}
+              className="animate-sapa-marquee items-center"
+              style={
+                {
+                  '--sapa-marquee-duration': `${marqueeDurationSec}s`,
+                  animationPlayState: isMarqueePaused ? 'paused' : undefined,
+                } as React.CSSProperties
+              }
+            >
+              <div className="flex items-center whitespace-nowrap pr-8 text-xs sm:text-sm font-medium tracking-wide text-white/95">
+                {orderedAnnouncements.map((msg, idx) => (
+                  <React.Fragment key={`seg1-${idx}`}>
+                    <span>{msg}</span>
+                    <span
+                      className="mx-5 text-white/55 font-bold"
+                      aria-hidden="true"
+                    >
+                      ·
+                    </span>
+                  </React.Fragment>
+                ))}
+              </div>
+              <div
+                className="sapa-marquee-duplicate flex items-center whitespace-nowrap pr-8 text-xs sm:text-sm font-medium tracking-wide text-white/95"
+                aria-hidden="true"
+              >
+                {orderedAnnouncements.map((msg, idx) => (
+                  <React.Fragment key={`seg2-${idx}`}>
+                    <span>{msg}</span>
+                    <span className="mx-5 text-white/55 font-bold">·</span>
+                  </React.Fragment>
+                ))}
+              </div>
             </div>
           </div>
         </div>

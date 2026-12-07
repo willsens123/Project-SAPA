@@ -22,7 +22,9 @@ import {
   AppView,
   ComplaintItem,
   DharmaPatronRutinItem,
+  KaryawanItem,
   ListPMItem,
+  LoginActivityRecord,
   MutasiItem,
   OrganisasiItem,
   PatronWhatsappBillingLog,
@@ -33,6 +35,9 @@ import {
   VolunteerAJarItem,
   VolunteerSSebarItem,
 } from '../types';
+import { AccountItem } from '../accountData';
+import { CutiKaryawanItem } from '../cutiKaryawanData';
+import { HariKhususItem } from '../hariKhususData';
 import { IdentitasItem } from '../identitasData';
 import { DonasiOrder } from '../donasiData';
 import { SalurOrder, SalurProduct } from '../salurData';
@@ -87,6 +92,30 @@ import {
   executeOneClickSyncEventStatuses,
   executeOneClickSyncVolunteersWithIdentitas,
 } from '../utils/ajarSSebarAuditHelper';
+import {
+  SDM_WORKLOAD_AUDIT_UPDATED_EVENT,
+  buildSdmWorkloadAuditDigest,
+  executeOneClickApproveSafeCuti,
+  executeOneClickAssignUnassignedTodos,
+  executeOneClickHandoverInactiveTodos,
+  executeOneClickReassignInactiveAccounts,
+  executeOneClickShiftTodoDeadlinesFromLeave,
+  executeOneClickSyncCutiEffectiveDuration,
+} from '../utils/sdmWorkloadAuditHelper';
+import {
+  SERVICE_COMPLIANCE_UPDATED_EVENT,
+  buildServiceComplianceAuditDigest,
+  executeOneClickCleanPlaceholderComplaints,
+  executeOneClickCreateStandardQuickReplies,
+  executeOneClickDeactivateBlacklistPatrons,
+  executeOneClickEscalateOpenComplaints,
+  executeOneClickFillBlacklistDefaultNotes,
+  executeOneClickGenerateProjectFaqs,
+  executeOneClickLinkComplaintIdentitas,
+} from '../utils/serviceComplianceAuditHelper';
+import { QuickReplyItem } from '../quickReplyData';
+import { FaqItem, TentangFaqItem } from '../faqData';
+import { PROJECT_TODOS_UPDATED_EVENT } from '../todoListData';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -109,6 +138,11 @@ interface HomeOperationalAlertsProps {
   jenisGroupList?: JenisGroupFunnelingItem[];
   volunteerAJarList?: VolunteerAJarItem[];
   volunteerSSebarList?: VolunteerSSebarItem[];
+  karyawanList?: KaryawanItem[];
+  cutiKaryawanList?: CutiKaryawanItem[];
+  hariKhususList?: HariKhususItem[];
+  accountList?: AccountItem[];
+  loginActivityLogs?: LoginActivityRecord[];
   currentAdminName?: string;
   onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
   onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
@@ -116,6 +150,10 @@ interface HomeOperationalAlertsProps {
   onAddListPMItems?: (newItems: ListPMItem[]) => void;
   onBulkSaveVolunteerSSebar?: (updated: VolunteerSSebarItem[]) => void;
   onBulkSaveVolunteerAJar?: (updated: VolunteerAJarItem[]) => void;
+  onBulkUpdateCutis?: (updated: CutiKaryawanItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onBulkSaveKaryawan?: (updated: KaryawanItem[]) => void;
+  onBulkSaveAccounts?: (updated: AccountItem[]) => void;
   onRecordWhatsappBilling?: (
     patron: DharmaPatronRutinItem,
     entry: PatronWhatsappBillingLog
@@ -126,6 +164,16 @@ interface HomeOperationalAlertsProps {
   onShowToast?: (msg: string) => void;
   onNavigateView: (view: AppView) => void;
   onOpenProjectTodos?: (project: ProjectItem) => void;
+  quickReplyList?: QuickReplyItem[];
+  faqList?: FaqItem[];
+  tentangFaqList?: TentangFaqItem[];
+  onBulkSaveComplaints?: (updated: ComplaintItem[]) => void;
+  onBulkSaveQuickReplies?: (updated: QuickReplyItem[]) => void;
+  onBulkSaveFaqList?: (updated: FaqItem[]) => void;
+  onBulkSaveTentangFaqList?: (updated: TentangFaqItem[]) => void;
+  onBulkSaveDharmaPatron?: (updated: DharmaPatronRutinItem[]) => void;
+  onBulkSaveIdentitas?: (updated: IdentitasItem[]) => void;
+  onBulkSaveOrganisasi?: (updated: OrganisasiItem[]) => void;
 }
 
 interface DueTodoAlertItem {
@@ -173,6 +221,11 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   jenisGroupList,
   volunteerAJarList = [],
   volunteerSSebarList = [],
+  karyawanList = [],
+  cutiKaryawanList = [],
+  hariKhususList,
+  accountList = [],
+  loginActivityLogs = [],
   currentAdminName,
   onUpdateMutasiItems,
   onUpdateDonasiOrders,
@@ -180,6 +233,10 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onAddListPMItems: _onAddListPMItems,
   onBulkSaveVolunteerSSebar,
   onBulkSaveVolunteerAJar,
+  onBulkUpdateCutis,
+  onUpdateAllProjectTodos,
+  onBulkSaveKaryawan: _onBulkSaveKaryawan,
+  onBulkSaveAccounts,
   onRecordWhatsappBilling,
   onUpdateComplaint,
   onSaveListPMItem,
@@ -187,6 +244,16 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onShowToast,
   onNavigateView,
   onOpenProjectTodos,
+  quickReplyList = [],
+  faqList = [],
+  tentangFaqList = [],
+  onBulkSaveComplaints,
+  onBulkSaveQuickReplies,
+  onBulkSaveFaqList,
+  onBulkSaveTentangFaqList: _onBulkSaveTentangFaqList,
+  onBulkSaveDharmaPatron,
+  onBulkSaveIdentitas,
+  onBulkSaveOrganisasi,
 }) => {
   const [reminderTab, setReminderTab] = useState<'todo' | 'patron' | 'komplain' | 'pm'>('todo');
   const [stockThreshold, setStockThreshold] = useState<number>(LOW_STOCK_THRESHOLD);
@@ -203,6 +270,9 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(DONOR_PM_FUNNELING_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(AJAR_SSEBAR_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(SDM_WORKLOAD_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(SERVICE_COMPLIANCE_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(PROJECT_TODOS_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener('sapa_aajak_updated', handleStokUpdated);
     window.addEventListener('pelimpahan_jasa_updated', handleStokUpdated);
     window.addEventListener('funneling_data_changed', handleStokUpdated);
@@ -215,6 +285,9 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(DONOR_PM_FUNNELING_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(AJAR_SSEBAR_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(SDM_WORKLOAD_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(SERVICE_COMPLIANCE_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(PROJECT_TODOS_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener('sapa_aajak_updated', handleStokUpdated);
       window.removeEventListener('pelimpahan_jasa_updated', handleStokUpdated);
       window.removeEventListener('funneling_data_changed', handleStokUpdated);
@@ -379,6 +452,58 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       salurItems,
       volunteerAJarList,
       volunteerSSebarList,
+      stokSyncTick,
+    ]
+  );
+
+  const sdmWorkloadDigest = useMemo(
+    () =>
+      buildSdmWorkloadAuditDigest({
+        karyawanList,
+        cutiList: cutiKaryawanList,
+        hariKhususList,
+        projects,
+        projectTodos: todoTasks,
+        accountList,
+        loginActivityLogs,
+      }),
+    [
+      karyawanList,
+      cutiKaryawanList,
+      hariKhususList,
+      projects,
+      todoTasks,
+      accountList,
+      loginActivityLogs,
+      stokSyncTick,
+    ]
+  );
+
+  const serviceComplianceDigest = useMemo(
+    () =>
+      buildServiceComplianceAuditDigest({
+        complaints,
+        quickReplyList,
+        faqList,
+        tentangFaqList,
+        projects,
+        identitasList,
+        organisasiList,
+        dharmaPatronList,
+        donasiOrders,
+        salurOrders,
+      }),
+    [
+      complaints,
+      quickReplyList,
+      faqList,
+      tentangFaqList,
+      projects,
+      identitasList,
+      organisasiList,
+      dharmaPatronList,
+      donasiOrders,
+      salurOrders,
       stokSyncTick,
     ]
   );
@@ -1713,6 +1838,443 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>Job Advance S-SEBAR</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali SDM, Cuti, Absensi & Beban Tugas Karyawan */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center shrink-0">
+            <ShieldAlert className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali SDM, Cuti, Absensi &amp; Beban Tugas Karyawan
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong
+                className={
+                  sdmWorkloadDigest.pendingCutiCount +
+                    sdmWorkloadDigest.durationMismatchCutiCount >
+                  0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {sdmWorkloadDigest.safePendingCutiCount} cuti aman /{' '}
+                {sdmWorkloadDigest.conflictPendingCutiCount} bentrok /{' '}
+                {sdmWorkloadDigest.durationMismatchCutiCount} selisih libur
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  sdmWorkloadDigest.inactiveAssigneeTodoCount +
+                    sdmWorkloadDigest.unassignedTodoCount >
+                  0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {sdmWorkloadDigest.inactiveAssigneeTodoCount} tugas nonaktif /{' '}
+                {sdmWorkloadDigest.unassignedTodoCount} tanpa PIC
+              </strong>
+              <span aria-hidden="true">·</span>
+              <span>
+                {sdmWorkloadDigest.absensiDeficitCount} defisit kuota ·{' '}
+                {sdmWorkloadDigest.inactiveAccountHolderCount} akun nonaktif ·{' '}
+                {sdmWorkloadDigest.divisionImbalances.length} ketimpangan divisi
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {sdmWorkloadDigest.safePendingCutiCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickApproveSafeCuti(
+                  cutiKaryawanList,
+                  sdmWorkloadDigest.cutiAuditItems,
+                  currentAdminName || 'Admin SDM',
+                  onBulkUpdateCutis
+                );
+                onShowToast?.(
+                  `${res.approvedCount} pengajuan cuti aman berhasil di-Acc.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Acc Cuti ({sdmWorkloadDigest.safePendingCutiCount})</span>
+            </button>
+          )}
+          {sdmWorkloadDigest.durationMismatchCutiCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickSyncCutiEffectiveDuration(
+                  cutiKaryawanList,
+                  hariKhususList || [],
+                  currentAdminName || 'Admin SDM',
+                  onBulkUpdateCutis
+                );
+                onShowToast?.(
+                  `${res.syncedCount} durasi cuti disesuaikan ke hari kerja efektif.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Sinkron Durasi ({sdmWorkloadDigest.durationMismatchCutiCount})</span>
+            </button>
+          )}
+          {sdmWorkloadDigest.inactiveAssigneeTodoCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickHandoverInactiveTodos(
+                  todoTasks,
+                  karyawanList,
+                  currentAdminName || 'Admin SDM',
+                  onUpdateAllProjectTodos
+                );
+                onShowToast?.(
+                  `${res.reassignedCount} tugas karyawan nonaktif dialihkan ke rekan aktif.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Handover Tugas ({sdmWorkloadDigest.inactiveAssigneeTodoCount})</span>
+            </button>
+          )}
+          {sdmWorkloadDigest.unassignedTodoCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickAssignUnassignedTodos(
+                  todoTasks,
+                  karyawanList,
+                  projects,
+                  currentAdminName || 'Admin SDM',
+                  onUpdateAllProjectTodos
+                );
+                onShowToast?.(
+                  `${res.assignedCount} tugas tanpa PIC otomatis ditetapkan ke tim aktif.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Isi PIC ({sdmWorkloadDigest.unassignedTodoCount})</span>
+            </button>
+          )}
+          {sdmWorkloadDigest.leaveConflictTodoCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickShiftTodoDeadlinesFromLeave(
+                  todoTasks,
+                  sdmWorkloadDigest.cutiAuditItems,
+                  hariKhususList || [],
+                  currentAdminName || 'Admin SDM',
+                  onUpdateAllProjectTodos
+                );
+                onShowToast?.(
+                  `${res.shiftedCount} tenggat tugas bentrok cuti digeser otomatis.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-amber-500 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Geser Bentrok ({sdmWorkloadDigest.leaveConflictTodoCount})</span>
+            </button>
+          )}
+          {sdmWorkloadDigest.inactiveAccountHolderCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickReassignInactiveAccounts(
+                  accountList,
+                  karyawanList,
+                  sdmWorkloadDigest.accountOwnershipIssues,
+                  currentAdminName || 'Admin SDM',
+                  onBulkSaveAccounts
+                );
+                onShowToast?.(
+                  `${res.updatedCount} akun divisi dialihkan ke pemegang aktif.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-[#05828e] text-[#05828e] dark:text-teal-400 hover:bg-[#05828e] hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Alih Akun ({sdmWorkloadDigest.inactiveAccountHolderCount})</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigateView('formCutiKaryawan')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Form Cuti
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('todoList')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Beban To-Do
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('karyawan')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>SDM &amp; Absensi</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Layanan Komplain, FAQ, Quick Reply & Blacklist */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center shrink-0">
+            <MessageCircle className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Layanan Komplain, FAQ, Quick Reply &amp; Blacklist
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong
+                className={
+                  serviceComplianceDigest.openComplaintCount +
+                    serviceComplianceDigest.placeholderComplaintCount >
+                  0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {serviceComplianceDigest.openComplaintCount} komplain open /{' '}
+                {serviceComplianceDigest.placeholderComplaintCount} placeholder
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  serviceComplianceDigest.uncoveredQuickReplyTopicCount +
+                    serviceComplianceDigest.activeProjectsMissingFaqCount >
+                  0
+                    ? 'text-sky-600 dark:text-sky-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {serviceComplianceDigest.uncoveredQuickReplyTopicCount} topik Quick Reply kosong /{' '}
+                {serviceComplianceDigest.activeProjectsMissingFaqCount} proyek tanpa FAQ
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  serviceComplianceDigest.blacklistPatronConflictCount +
+                    serviceComplianceDigest.blacklistOpenOrderConflictCount >
+                  0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {serviceComplianceDigest.blacklistPatronConflictCount} patron blacklist /{' '}
+                {serviceComplianceDigest.blacklistMissingNoteCount} blacklist tanpa catatan
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {serviceComplianceDigest.openComplaintCount > 0 &&
+            onBulkSaveComplaints && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickEscalateOpenComplaints(
+                    complaints,
+                    currentAdminName || 'Admin CS',
+                    onBulkSaveComplaints
+                  );
+                  onShowToast?.(
+                    `${res.updatedCount} komplain Open dinaikkan ke Diproses.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  Proses Komplain ({serviceComplianceDigest.openComplaintCount})
+                </span>
+              </button>
+            )}
+          {serviceComplianceDigest.placeholderComplaintCount > 0 &&
+            onBulkSaveComplaints && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickCleanPlaceholderComplaints(
+                    complaints,
+                    currentAdminName || 'Admin CS',
+                    onBulkSaveComplaints
+                  );
+                  onShowToast?.(
+                    `${res.cleanedCount} catatan komplain placeholder dirapikan.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Rapikan Placeholder (
+                  {serviceComplianceDigest.placeholderComplaintCount})
+                </span>
+              </button>
+            )}
+          {serviceComplianceDigest.unlinkedIdentitasLinkableCount > 0 &&
+            onBulkSaveComplaints && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickLinkComplaintIdentitas(
+                    complaints,
+                    identitasList,
+                    currentAdminName || 'Admin CS',
+                    onBulkSaveComplaints
+                  );
+                  onShowToast?.(
+                    `${res.linkedCount} komplain ditautkan ke profil Identitas.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-[#05828e] text-[#05828e] dark:text-teal-400 hover:bg-[#05828e] hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Tautkan Profil ({serviceComplianceDigest.unlinkedIdentitasLinkableCount})
+                </span>
+              </button>
+            )}
+          {serviceComplianceDigest.uncoveredQuickReplyTopicCount > 0 &&
+            onBulkSaveQuickReplies && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickCreateStandardQuickReplies(
+                    quickReplyList,
+                    currentAdminName || 'Admin CS',
+                    onBulkSaveQuickReplies
+                  );
+                  onShowToast?.(
+                    `${res.createdCount} template Quick Reply standar berhasil dibuat.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Isi Quick Reply (
+                  {serviceComplianceDigest.uncoveredQuickReplyTopicCount})
+                </span>
+              </button>
+            )}
+          {serviceComplianceDigest.activeProjectsMissingFaqCount > 0 &&
+            onBulkSaveFaqList && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickGenerateProjectFaqs(
+                    faqList,
+                    projects,
+                    currentAdminName || 'Admin FAQ',
+                    onBulkSaveFaqList
+                  );
+                  onShowToast?.(
+                    `${res.createdCount} draf FAQ Proyek SAPA berhasil dibuat.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-amber-500 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Buat FAQ Proyek (
+                  {serviceComplianceDigest.activeProjectsMissingFaqCount})
+                </span>
+              </button>
+            )}
+          {serviceComplianceDigest.blacklistPatronConflictCount > 0 &&
+            onBulkSaveDharmaPatron && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickDeactivateBlacklistPatrons(
+                    dharmaPatronList,
+                    serviceComplianceDigest.blacklistPatronConflicts,
+                    currentAdminName || 'Admin Kepatuhan',
+                    onBulkSaveDharmaPatron
+                  );
+                  onShowToast?.(
+                    `${res.deactivatedCount} Dharma Patron milik kontak Blacklist dinonaktifkan.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Putus Patron Blacklist (
+                  {serviceComplianceDigest.blacklistPatronConflictCount})
+                </span>
+              </button>
+            )}
+          {serviceComplianceDigest.blacklistMissingNoteCount > 0 &&
+            (onBulkSaveIdentitas || onBulkSaveOrganisasi) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickFillBlacklistDefaultNotes(
+                    identitasList,
+                    organisasiList,
+                    currentAdminName || 'Admin Kepatuhan',
+                    onBulkSaveIdentitas,
+                    onBulkSaveOrganisasi
+                  );
+                  onShowToast?.(
+                    `${
+                      res.updatedIdentitasCount + res.updatedOrganisasiCount
+                    } profil Blacklist dilengkapi catatan.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Lengkapi Blacklist (
+                  {serviceComplianceDigest.blacklistMissingNoteCount})
+                </span>
+              </button>
+            )}
+          <button
+            type="button"
+            onClick={() => onNavigateView('complaint')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Komplain
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('quickReply')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Quick Reply
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('listFaq')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            List FAQ
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('listBlacklist')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>List Blacklist</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

@@ -21,7 +21,8 @@ import {
   Lock,
   Laptop,
 } from 'lucide-react';
-import { KaryawanItem, LoginActivityRecord, RbacPolicyConfig, UserRole } from '../types';
+import { AccountItem } from '../accountData';
+import { KaryawanItem, LoginActivityRecord, ProjectItem, RbacPolicyConfig, TodoTaskItem, UserRole } from '../types';
 import {
   ALL_ROLES,
   ROLE_METADATA,
@@ -30,10 +31,12 @@ import {
 } from '../utils/rbacManager';
 import { RbacPermissionPanel } from './RbacPermissionPanel';
 import { LoginActivitySessionPanel } from './LoginActivitySessionPanel';
+import { SdmWorkloadControlPanel } from './SdmWorkloadControlPanel';
 
 interface KaryawanViewProps {
   items: KaryawanItem[];
   onSaveItem: (item: KaryawanItem) => void;
+  onBulkSaveKaryawan?: (updated: KaryawanItem[]) => void;
   onDeleteItem: (id: string) => void;
   onShowToast?: (message: string) => void;
   rbacConfig?: RbacPolicyConfig;
@@ -44,6 +47,11 @@ interface KaryawanViewProps {
   loginActivityLogs?: LoginActivityRecord[];
   currentSessionId?: string;
   onRevokeSession?: (record: LoginActivityRecord) => void;
+  projects?: ProjectItem[];
+  projectTodos?: Record<string, TodoTaskItem[]>;
+  accountList?: AccountItem[];
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onBulkSaveAccounts?: (updated: AccountItem[]) => void;
 }
 
 const AVATAR_COLOR_OPTIONS = [
@@ -61,6 +69,7 @@ const DEFAULT_DIVISI_OPTIONS = ['UMM', 'FUN', 'PNB', 'PRO', 'MED', 'OPS'];
 export const KaryawanView: React.FC<KaryawanViewProps> = ({
   items,
   onSaveItem,
+  onBulkSaveKaryawan,
   onDeleteItem,
   onShowToast = (_msg: string) => {},
   rbacConfig,
@@ -71,6 +80,11 @@ export const KaryawanView: React.FC<KaryawanViewProps> = ({
   loginActivityLogs = [],
   currentSessionId = '',
   onRevokeSession,
+  projects = [],
+  projectTodos = {},
+  accountList = [],
+  onUpdateAllProjectTodos,
+  onBulkSaveAccounts,
 }) => {
   const effectiveRbacConfig = useMemo(
     () => rbacConfig || createDefaultRbacConfig(),
@@ -650,6 +664,21 @@ export const KaryawanView: React.FC<KaryawanViewProps> = ({
             onRevokeSession={(rec) => onRevokeSession?.(rec)}
           />
         ) : (
+        <>
+        <SdmWorkloadControlPanel
+          mode="karyawan"
+          karyawanList={items}
+          projects={projects}
+          projectTodos={projectTodos}
+          accountList={accountList}
+          loginActivityLogs={loginActivityLogs}
+          currentActorName={currentUser?.namaLengkap || 'Super Admin'}
+          onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+          onBulkSaveAccounts={onBulkSaveAccounts}
+          onBulkSaveKaryawan={onBulkSaveKaryawan}
+          onRevokeSession={onRevokeSession}
+          onShowToast={onShowToast}
+        />
         <div className="overflow-x-auto -mx-5 sm:mx-0">
           <table className="w-full text-left border-collapse min-w-[760px]">
             {/* Table Header: Dynamically adapts according to Tab "Aktif" or "Tidak Aktif" */}
@@ -869,6 +898,7 @@ export const KaryawanView: React.FC<KaryawanViewProps> = ({
             </tbody>
           </table>
         </div>
+        </>
         )}
       </div>
 

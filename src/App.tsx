@@ -523,6 +523,10 @@ import {
 import { ComplaintView } from './components/ComplaintView';
 import { FormComplaint } from './components/FormComplaint';
 import { getComplaintsFromStorage, saveComplaintsToStorage } from './complaintData';
+import {
+  SERVICE_COMPLIANCE_UPDATED_EVENT,
+  buildServiceComplianceAuditDigest,
+} from './utils/serviceComplianceAuditHelper';
 import { INITIAL_PROJECTS, INITIAL_JENIS_PROYEK } from './data';
 import {
   INITIAL_SALUR_ORDERS,
@@ -2766,6 +2770,17 @@ export default function App() {
     });
   };
 
+  const handleBulkSaveKaryawan = (updated: KaryawanItem[]) => {
+    if (!hasPermission(authenticatedUser, 'manageAccountsAndRoles', rbacConfig)) {
+      showToast('Akses ditolak: Anda tidak memiliki izin mengelola akun & role.');
+      return;
+    }
+    setKaryawanList(updated);
+    saveMemberAccountsToFirestore(updated).catch((err) => {
+      console.error('Gagal menyimpan pembaruan akun anggota ke Firestore:', err);
+    });
+  };
+
   const handleDeleteKaryawanItem = (id: string) => {
     if (!hasPermission(authenticatedUser, 'manageAccountsAndRoles', rbacConfig)) {
       showToast('Akses ditolak: Anda tidak memiliki izin untuk menghapus akun anggota.');
@@ -2892,6 +2907,20 @@ export default function App() {
     showToast(`Status akun "${item.namaAccount}" diubah menjadi: ${!item.aktif ? 'Aktif' : 'Tidak Aktif'}`);
   };
 
+  const handleBulkUpdateCutis = (updated: CutiKaryawanItem[]) => {
+    setCutiKaryawanList(updated);
+    saveCutiKaryawanList(updated);
+  };
+
+  const handleBulkSaveAccounts = (updated: AccountItem[]) => {
+    setAccountList(updated);
+    saveAccountList(updated);
+  };
+
+  const handleUpdateAllProjectTodos = (nextMap: Record<string, TodoTaskItem[]>) => {
+    setProjectTodos(nextMap);
+  };
+
   // Quick Reply State & Handlers
   const [quickReplyList, setQuickReplyList] = useState<QuickReplyItem[]>(() => {
     return loadQuickReplyList();
@@ -3010,6 +3039,39 @@ export default function App() {
     saveComplaintsToStorage(updated);
   };
 
+  const handleBulkSaveComplaints = (updated: ComplaintItem[]) => {
+    setComplaints(updated);
+    saveComplaintsToStorage(updated);
+  };
+
+  const handleBulkSaveQuickReplies = (updated: QuickReplyItem[]) => {
+    setQuickReplyList(updated);
+    saveQuickReplyList(updated);
+  };
+
+  const handleBulkSaveFaqList = (updated: FaqItem[]) => {
+    setFaqList(updated);
+    saveFaqList(updated);
+  };
+
+  const handleBulkSaveTentangFaqList = (updated: TentangFaqItem[]) => {
+    setTentangFaqList(updated);
+    saveTentangFaqList(updated);
+  };
+
+  const handleBulkSaveDharmaPatron = (updated: DharmaPatronRutinItem[]) => {
+    setDharmaPatronList(updated);
+    saveDharmaPatronToStorage(updated);
+  };
+
+  const handleBulkSaveIdentitas = (updated: IdentitasItem[]) => {
+    setIdentitasList(updated);
+  };
+
+  const handleBulkSaveOrganisasi = (updated: OrganisasiItem[]) => {
+    setOrganisasiList(updated);
+  };
+
   // Pusat Notifikasi & Pengingat Harian Operasional
   const [isOperationalNotifOpen, setIsOperationalNotifOpen] = useState(false);
   const [operationalNotifTab, setOperationalNotifTab] =
@@ -3021,9 +3083,11 @@ export default function App() {
     const handleStokUpdated = () => setOperationalStokTick((prev) => prev + 1);
     window.addEventListener('stok_salur_updated', handleStokUpdated);
     window.addEventListener('stock_in_out_updated', handleStokUpdated);
+    window.addEventListener(SERVICE_COMPLIANCE_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
+      window.removeEventListener(SERVICE_COMPLIANCE_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -3045,6 +3109,54 @@ export default function App() {
       operationalStokTick,
     ]
   );
+
+  const headerRunningAnnouncements = useMemo(() => {
+    const serviceDigest = buildServiceComplianceAuditDigest({
+      complaints,
+      quickReplyList,
+      faqList,
+      tentangFaqList,
+      projects,
+      identitasList,
+      organisasiList,
+      dharmaPatronList,
+      donasiOrders,
+      salurOrders,
+    });
+    const ongoingCount = projects.filter((p) => p.status === 'Ongoing').length;
+    const waitingAccCount = projects.filter((p) => p.status === 'Waiting Acc').length;
+    const items: string[] = [
+      `Status Proyek SAPA Terkini: ${ongoingCount} Ongoing · ${waitingAccCount} Waiting Acc`,
+    ];
+    if (serviceDigest.openComplaintCount > 0) {
+      items.push(
+        `Layanan Komplain: ${serviceDigest.openComplaintCount} komplain Open menanti penanganan CS`
+      );
+    }
+    if (serviceDigest.activeProjectsMissingFaqCount > 0) {
+      items.push(
+        `Knowledge Base FAQ: ${serviceDigest.activeProjectsMissingFaqCount} proyek SAPA aktif belum memiliki FAQ`
+      );
+    }
+    if (serviceDigest.blacklistPatronConflictCount > 0) {
+      items.push(
+        `Kepatuhan Blacklist: ${serviceDigest.blacklistPatronConflictCount} Dharma Patron aktif terkait kontak Blacklist`
+      );
+    }
+    return items;
+  }, [
+    complaints,
+    quickReplyList,
+    faqList,
+    tentangFaqList,
+    projects,
+    identitasList,
+    organisasiList,
+    dharmaPatronList,
+    donasiOrders,
+    salurOrders,
+    operationalStokTick,
+  ]);
 
   const handleOpenOperationalNotifications = (
     initialTab: OperationalNotificationTab = 'semua'
@@ -6709,6 +6821,7 @@ export default function App() {
             onToggleTheme={toggleTheme}
             operationalAlertCount={operationalDigest.totalUrgentCount}
             onOpenOperationalNotifications={() => handleOpenOperationalNotifications('semua')}
+            runningAnnouncements={headerRunningAnnouncements}
             onBackToTable={
               currentView === 'formTransaksiAjar'
                 ? () => {
@@ -6966,6 +7079,24 @@ export default function App() {
               onUpdateDonasiOrders={handleUpdateDonasiOrders}
               onBulkSaveListPMItems={handleBulkSaveListPMItems}
               onAddListPMItems={handleAddListPMItems}
+              cutiKaryawanList={cutiKaryawanList}
+              hariKhususList={hariKhususList}
+              accountList={accountList}
+              loginActivityLogs={loginActivityLogs}
+              onBulkUpdateCutis={handleBulkUpdateCutis}
+              onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+              onBulkSaveKaryawan={handleBulkSaveKaryawan}
+              onBulkSaveAccounts={handleBulkSaveAccounts}
+              quickReplyList={quickReplyList}
+              faqList={faqList}
+              tentangFaqList={tentangFaqList}
+              onBulkSaveComplaints={handleBulkSaveComplaints}
+              onBulkSaveQuickReplies={handleBulkSaveQuickReplies}
+              onBulkSaveFaqList={handleBulkSaveFaqList}
+              onBulkSaveTentangFaqList={handleBulkSaveTentangFaqList}
+              onBulkSaveDharmaPatron={handleBulkSaveDharmaPatron}
+              onBulkSaveIdentitas={handleBulkSaveIdentitas}
+              onBulkSaveOrganisasi={handleBulkSaveOrganisasi}
             />
           )}
 
@@ -7133,6 +7264,8 @@ export default function App() {
                 projects={scopedProjects}
                 projectTodos={projectTodos}
                 karyawanList={karyawanList}
+                cutiList={cutiKaryawanList}
+                hariKhususList={hariKhususList}
                 onToggleComplete={handleToggleTodoComplete}
                 onOpenFormTodoList={(proj) => {
                   setTodoProject(proj);
@@ -7143,6 +7276,8 @@ export default function App() {
                   setCurrentView('formTodoList');
                 }}
                 onDeleteTodoItem={handleDeleteTodoItem}
+                onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+                onShowToast={showToast}
               />
             </div>
           )}
@@ -7734,6 +7869,7 @@ export default function App() {
               <KaryawanView
                 items={karyawanList}
                 onSaveItem={handleSaveKaryawanItem}
+                onBulkSaveKaryawan={handleBulkSaveKaryawan}
                 onDeleteItem={handleDeleteKaryawanItem}
                 onShowToast={(msg) => showToast(msg)}
                 rbacConfig={rbacConfig}
@@ -7744,6 +7880,11 @@ export default function App() {
                 loginActivityLogs={loginActivityLogs}
                 currentSessionId={activeSessionIdRef.current}
                 onRevokeSession={handleRevokeSession}
+                projects={scopedProjects}
+                projectTodos={projectTodos}
+                accountList={accountList}
+                onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+                onBulkSaveAccounts={handleBulkSaveAccounts}
               />
             </div>
           )}
@@ -7754,7 +7895,12 @@ export default function App() {
               <FormCutiKaryawanView
                 items={cutiKaryawanList}
                 karyawanList={karyawanList}
+                hariKhususList={hariKhususList}
+                projects={scopedProjects}
+                projectTodos={projectTodos}
                 onSaveItem={handleSaveCutiKaryawanItem}
+                onBulkUpdateCutis={handleBulkUpdateCutis}
+                onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
                 onDeleteItem={handleDeleteCutiKaryawanItem}
                 onUpdateStatus={handleUpdateCutiStatus}
                 onNavigateToKaryawan={() => setCurrentView('karyawan')}
@@ -7772,6 +7918,7 @@ export default function App() {
                 cutiList={cutiKaryawanList}
                 hariKhususList={hariKhususList}
                 onSaveCutiItem={handleSaveCutiKaryawanItem}
+                onBulkUpdateCutis={handleBulkUpdateCutis}
                 onNavigateToCuti={() => setCurrentView('formCutiKaryawan')}
                 onNavigateToKaryawan={() => setCurrentView('karyawan')}
                 onShowToast={(msg) => showToast(msg)}
@@ -7784,6 +7931,7 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <ListAccountView
                 items={accountList}
+                karyawanList={karyawanList}
                 onAddClick={() => {
                   setEditingAccountItem(null);
                   setCurrentView('formListAccount');
@@ -7794,6 +7942,7 @@ export default function App() {
                 }}
                 onDeleteItem={handleDeleteAccountItem}
                 onToggleStatus={handleToggleAccountStatus}
+                onBulkSaveAccounts={handleBulkSaveAccounts}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>
@@ -7819,6 +7968,8 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <QuickReplyView
                 items={quickReplyList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin CS')}
+                onBulkSaveQuickReplies={handleBulkSaveQuickReplies}
                 onAddClick={() => {
                   setEditingQuickReplyItem(null);
                   setCurrentView('formQuickReply');
@@ -7855,6 +8006,9 @@ export default function App() {
                 items={faqList}
                 tentangList={tentangFaqList}
                 projects={projects}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin FAQ')}
+                onBulkSaveFaqList={handleBulkSaveFaqList}
+                onBulkSaveTentangFaqList={handleBulkSaveTentangFaqList}
                 onAddClick={() => {
                   setEditingFaqItem(null);
                   setCurrentView('formListFaq');
@@ -7911,6 +8065,10 @@ export default function App() {
                 onUpdateComplaint={handleUpdateComplaint}
                 onDeleteComplaint={handleDeleteComplaint}
                 identitasList={identitasList}
+                quickReplyList={quickReplyList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin CS')}
+                onBulkSaveComplaints={handleBulkSaveComplaints}
+                onNavigateView={handleNavigateView}
                 onShowToast={(msg) => showToast(msg)}
                 onAddClick={() => {
                   setEditingComplaintItem(null);
@@ -9922,6 +10080,9 @@ export default function App() {
                 }}
                 onNavigateToIdentitas={() => setCurrentView('identitas')}
                 onNavigateToOrganisasi={() => setCurrentView('organisasi')}
+                onBulkSaveDharmaPatron={handleBulkSaveDharmaPatron}
+                onBulkSaveIdentitas={handleBulkSaveIdentitas}
+                onBulkSaveOrganisasi={handleBulkSaveOrganisasi}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>

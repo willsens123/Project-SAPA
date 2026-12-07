@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { FaqItem, TentangFaqItem } from '../faqData';
 import { ProjectItem } from '../types';
+import { ServiceComplianceControlPanel } from './ServiceComplianceControlPanel';
 
 export type FaqTabType = 'all' | 'ongoing' | 'selesai';
 
@@ -23,6 +24,9 @@ interface ListFaqViewProps {
   items: FaqItem[];
   tentangList: TentangFaqItem[];
   projects: ProjectItem[];
+  currentActorName?: string;
+  onBulkSaveFaqList?: (updated: FaqItem[]) => void;
+  onBulkSaveTentangFaqList?: (updated: TentangFaqItem[]) => void;
   onAddClick: () => void;
   onEditClick: (item: FaqItem) => void;
   onDeleteClick: (id: string) => void;
@@ -34,6 +38,9 @@ export const ListFaqView: React.FC<ListFaqViewProps> = ({
   items,
   tentangList,
   projects,
+  currentActorName = 'Admin FAQ',
+  onBulkSaveFaqList,
+  onBulkSaveTentangFaqList,
   onAddClick,
   onEditClick,
   onDeleteClick,
@@ -307,6 +314,19 @@ export const ListFaqView: React.FC<ListFaqViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Integrated Knowledge Base FAQ & Proyek SAPA Audit Panel */}
+        <ServiceComplianceControlPanel
+          mode="list_faq"
+          faqList={items}
+          tentangFaqList={tentangList}
+          projects={projects}
+          currentActorName={currentActorName}
+          onBulkSaveFaqList={onBulkSaveFaqList}
+          onBulkSaveTentangFaqList={onBulkSaveTentangFaqList}
+          onManageTentangClick={onManageTentangClick}
+          onShowToast={onShowToast}
+        />
 
         {/* Main Card Container matching Transaksi S-SALUR and Identitas */}
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col p-4 sm:p-6 min-h-[520px] justify-between">

@@ -14,9 +14,12 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import { QuickReplyItem } from '../quickReplyData';
+import { ServiceComplianceControlPanel } from './ServiceComplianceControlPanel';
 
 interface QuickReplyViewProps {
   items: QuickReplyItem[];
+  currentActorName?: string;
+  onBulkSaveQuickReplies?: (updated: QuickReplyItem[]) => void;
   onAddClick: () => void;
   onEditClick: (item: QuickReplyItem) => void;
   onDeleteClick: (id: string) => void;
@@ -25,6 +28,8 @@ interface QuickReplyViewProps {
 
 export const QuickReplyView: React.FC<QuickReplyViewProps> = ({
   items,
+  currentActorName = 'Admin CS',
+  onBulkSaveQuickReplies,
   onAddClick,
   onEditClick,
   onDeleteClick,
@@ -87,8 +92,17 @@ export const QuickReplyView: React.FC<QuickReplyViewProps> = ({
   };
 
   return (
-    <div className="w-full bg-white rounded-3xl p-5 sm:p-8 shadow-xs border border-slate-100 min-h-[580px] flex flex-col justify-between transition-all font-['Plus_Jakarta_Sans',sans-serif]">
-      <div>
+    <div className="w-full flex flex-col gap-5">
+      <ServiceComplianceControlPanel
+        mode="quick_reply"
+        quickReplyList={items}
+        currentActorName={currentActorName}
+        onBulkSaveQuickReplies={onBulkSaveQuickReplies}
+        onShowToast={onShowToast}
+      />
+
+      <div className="w-full bg-white rounded-3xl p-5 sm:p-8 shadow-xs border border-slate-100 min-h-[580px] flex flex-col justify-between transition-all font-['Plus_Jakarta_Sans',sans-serif]">
+        <div>
         {/* Top Action Toolbar matching Image 1 */}
         <div className="flex items-center justify-end gap-3 mb-6 relative">
           {showSearchInput && (
@@ -367,6 +381,7 @@ export const QuickReplyView: React.FC<QuickReplyViewProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

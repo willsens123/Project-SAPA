@@ -13,17 +13,24 @@ import {
   Trash2,
   ListTodo,
 } from 'lucide-react';
+import { CutiKaryawanItem } from '../cutiKaryawanData';
+import { HariKhususItem } from '../hariKhususData';
 import { ProjectItem, TodoTaskItem, KaryawanItem } from '../types';
 import { getPapanTrelloCardsFromStorage } from '../papanTrelloData';
+import { SdmWorkloadControlPanel } from './SdmWorkloadControlPanel';
 
 interface TodoListDashboardProps {
   projects: ProjectItem[];
   projectTodos: Record<string, TodoTaskItem[]>;
   karyawanList: KaryawanItem[];
+  cutiList?: CutiKaryawanItem[];
+  hariKhususList?: HariKhususItem[];
   onToggleComplete: (projectId: string, taskId: string, subTaskId: string | null) => void;
   onOpenFormTodoList: (project: ProjectItem) => void;
   onAddNewTodo: () => void;
   onDeleteTodoItem?: (projectId: string, taskId: string, subTaskId: string | null) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export type TodoTab = 'upcoming' | 'overdue' | 'completed' | 'non_proyek_rutin';
@@ -54,10 +61,14 @@ export const TodoListDashboard: React.FC<TodoListDashboardProps> = ({
   projects,
   projectTodos,
   karyawanList,
+  cutiList = [],
+  hariKhususList,
   onToggleComplete,
   onOpenFormTodoList,
   onAddNewTodo,
   onDeleteTodoItem,
+  onUpdateAllProjectTodos,
+  onShowToast,
 }) => {
   const [activeTab, setActiveTab] = useState<TodoTab>('upcoming');
   const [searchQuery, setSearchQuery] = useState('');
@@ -743,6 +754,17 @@ export const TodoListDashboard: React.FC<TodoListDashboardProps> = ({
 
       {/* Divider */}
       <div className="border-t border-slate-200/80 my-5" />
+
+      <SdmWorkloadControlPanel
+        mode="todo"
+        karyawanList={karyawanList}
+        cutiList={cutiList}
+        hariKhususList={hariKhususList}
+        projects={projects}
+        projectTodos={projectTodos}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onShowToast={onShowToast}
+      />
 
       {/* Table Container */}
       <div className="overflow-x-auto">

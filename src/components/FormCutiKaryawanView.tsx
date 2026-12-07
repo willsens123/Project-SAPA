@@ -29,13 +29,20 @@ import {
   CUTI_STATUS_OPTIONS,
   formatIndoDate,
 } from '../cutiKaryawanData';
-import { KaryawanItem } from '../types';
+import { HariKhususItem } from '../hariKhususData';
+import { KaryawanItem, ProjectItem, TodoTaskItem } from '../types';
 import { AddEditCutiKaryawanModal } from './AddEditCutiKaryawanModal';
+import { SdmWorkloadControlPanel } from './SdmWorkloadControlPanel';
 
 interface FormCutiKaryawanViewProps {
   items: CutiKaryawanItem[];
   karyawanList: KaryawanItem[];
+  hariKhususList?: HariKhususItem[];
+  projects?: ProjectItem[];
+  projectTodos?: Record<string, TodoTaskItem[]>;
   onSaveItem: (item: CutiKaryawanItem) => void;
+  onBulkUpdateCutis?: (updated: CutiKaryawanItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
   onDeleteItem: (id: string) => void;
   onUpdateStatus?: (id: string, newStatus: CutiStatus) => void;
   onNavigateToKaryawan?: () => void;
@@ -46,7 +53,12 @@ interface FormCutiKaryawanViewProps {
 export const FormCutiKaryawanView: React.FC<FormCutiKaryawanViewProps> = ({
   items,
   karyawanList,
+  hariKhususList,
+  projects = [],
+  projectTodos = {},
   onSaveItem,
+  onBulkUpdateCutis,
+  onUpdateAllProjectTodos,
   onDeleteItem,
   onUpdateStatus,
   onNavigateToKaryawan,
@@ -494,6 +506,19 @@ export const FormCutiKaryawanView: React.FC<FormCutiKaryawanViewProps> = ({
             </button>
           </div>
         </div>
+
+        <SdmWorkloadControlPanel
+          mode="cuti"
+          karyawanList={karyawanList}
+          cutiList={items}
+          hariKhususList={hariKhususList}
+          projects={projects}
+          projectTodos={projectTodos}
+          currentActorName={currentUserName || 'Admin Cuti'}
+          onBulkUpdateCutis={onBulkUpdateCutis}
+          onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+          onShowToast={onShowToast}
+        />
 
         {/* Data Table */}
         <div className="overflow-x-auto rounded-2xl border border-slate-100 shadow-xs">

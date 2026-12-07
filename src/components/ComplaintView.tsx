@@ -16,9 +16,11 @@ import {
   Clock,
   AlertCircle,
 } from 'lucide-react';
-import { ComplaintItem } from '../types';
+import { AppView, ComplaintItem } from '../types';
 import { JENIS_KOMPLAIN_OPTIONS } from '../complaintData';
 import { IdentitasItem } from '../identitasData';
+import { QuickReplyItem } from '../quickReplyData';
+import { ServiceComplianceControlPanel } from './ServiceComplianceControlPanel';
 
 interface ComplaintViewProps {
   complaints: ComplaintItem[];
@@ -26,6 +28,10 @@ interface ComplaintViewProps {
   onUpdateComplaint: (item: ComplaintItem) => void;
   onDeleteComplaint: (id: string) => void;
   identitasList?: IdentitasItem[];
+  quickReplyList?: QuickReplyItem[];
+  currentActorName?: string;
+  onBulkSaveComplaints?: (updated: ComplaintItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
   onShowToast?: (message: string) => void;
   onAddClick?: () => void;
   onEditClick?: (item: ComplaintItem) => void;
@@ -37,6 +43,10 @@ export const ComplaintView: React.FC<ComplaintViewProps> = ({
   onUpdateComplaint,
   onDeleteComplaint,
   identitasList = [],
+  quickReplyList = [],
+  currentActorName = 'Admin CS',
+  onBulkSaveComplaints,
+  onNavigateView,
   onShowToast,
   onAddClick,
   onEditClick,
@@ -368,6 +378,18 @@ export const ComplaintView: React.FC<ComplaintViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Integrated Early Detection & 1-Click Panel */}
+      <ServiceComplianceControlPanel
+        mode="complaint"
+        complaints={complaints}
+        identitasList={identitasList}
+        quickReplyList={quickReplyList}
+        currentActorName={currentActorName}
+        onBulkSaveComplaints={onBulkSaveComplaints}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Card: Container matching Transaksi S-SALUR and Identitas */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col p-4 sm:p-6">
