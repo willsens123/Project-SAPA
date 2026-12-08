@@ -16,19 +16,26 @@ import {
   Archive,
   ArrowUpDown,
 } from 'lucide-react';
-import { PromoSalurItem } from '../types';
+import { AppView, PromoSalurItem } from '../types';
+import { SalurOrder } from '../salurData';
 import { loadPromoSalur, savePromoSalur } from '../promoSalurData';
 import { AddEditPromoSalurModal } from './AddEditPromoSalurModal';
 import { ViaChannelLogo, PromoCodeViaBadge } from './ViaChannelLogo';
+import { SalurCommerceControlPanel } from './SalurCommerceControlPanel';
+import { PROMO_SALUR_UPDATED_EVENT } from '../utils/salurCommerceAuditHelper';
 
 interface ListPromoSalurDashboardProps {
   onShowToast: (msg: string) => void;
   onNavigateToForm?: (promoToEdit?: PromoSalurItem | null) => void;
+  salurOrders?: SalurOrder[];
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const ListPromoSalurDashboard: React.FC<ListPromoSalurDashboardProps> = ({
   onShowToast,
   onNavigateToForm,
+  salurOrders = [],
+  onNavigateView,
 }) => {
   const [promos, setPromos] = useState<PromoSalurItem[]>(() => loadPromoSalur());
   const [searchQuery, setSearchQuery] = useState('');
@@ -43,6 +50,9 @@ export const ListPromoSalurDashboard: React.FC<ListPromoSalurDashboardProps> = (
 
   useEffect(() => {
     setPromos(loadPromoSalur());
+    const syncPromos = () => setPromos(loadPromoSalur());
+    window.addEventListener(PROMO_SALUR_UPDATED_EVENT, syncPromos);
+    return () => window.removeEventListener(PROMO_SALUR_UPDATED_EVENT, syncPromos);
   }, []);
 
   const handleSavePromo = (item: PromoSalurItem) => {
@@ -216,6 +226,18 @@ export const ListPromoSalurDashboard: React.FC<ListPromoSalurDashboardProps> = (
           </div>
         </div>
       )}
+
+      {/* Kendali Siklus Tanggal, Kanal & Kuota Promo S-SALUR */}
+      <div className="mx-2 sm:mx-4">
+        <SalurCommerceControlPanel
+          mode="promo"
+          salurOrders={salurOrders}
+          promoList={promos}
+          onPromosUpdated={(updatedPromos) => setPromos(updatedPromos)}
+          onNavigateView={onNavigateView}
+          onShowToast={onShowToast}
+        />
+      </div>
 
       {/* Main Card: List Promo S-SALUR container matching image.png */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col p-4 sm:p-6 mx-2 sm:mx-4">

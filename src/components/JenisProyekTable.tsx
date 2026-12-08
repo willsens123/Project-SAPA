@@ -12,7 +12,15 @@ import {
   Check,
   RotateCcw,
 } from 'lucide-react';
-import { JenisProyekItem, JenisProyekTemplateTask } from '../types';
+import { CoaAccount } from '../accountingData';
+import {
+  AppView,
+  JenisProyekItem,
+  JenisProyekTemplateTask,
+  ProjectItem,
+  TodoTaskItem,
+} from '../types';
+import { ProjectGovernanceControlPanel } from './ProjectGovernanceControlPanel';
 
 interface JenisProyekTableProps {
   items: JenisProyekItem[];
@@ -20,6 +28,14 @@ interface JenisProyekTableProps {
   onEditItem: (item: JenisProyekItem) => void;
   onDeleteItem: (id: string) => void;
   onUpdateTemplate?: (jenisProyekId: string, tasks: JenisProyekTemplateTask[]) => void;
+  projects?: ProjectItem[];
+  todoTasks?: Record<string, TodoTaskItem[]>;
+  coaList?: CoaAccount[];
+  currentActorName?: string;
+  onBulkSaveJenisProyek?: (updated: JenisProyekItem[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
+  onNavigateView?: (view: AppView) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export const JenisProyekTable: React.FC<JenisProyekTableProps> = ({
@@ -28,6 +44,14 @@ export const JenisProyekTable: React.FC<JenisProyekTableProps> = ({
   onEditItem,
   onDeleteItem,
   onUpdateTemplate,
+  projects = [],
+  todoTasks = {},
+  coaList = [],
+  currentActorName = 'Admin Proyek',
+  onBulkSaveJenisProyek,
+  onUpdateCoaList,
+  onNavigateView,
+  onShowToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchInput, setShowSearchInput] = useState(false);
@@ -123,7 +147,20 @@ export const JenisProyekTable: React.FC<JenisProyekTableProps> = ({
   };
 
   return (
-    <div className="w-full flex flex-col py-2">
+    <div className="w-full flex flex-col gap-4 py-2">
+      <ProjectGovernanceControlPanel
+        mode="jenis_proyek"
+        projects={projects}
+        todoTasks={todoTasks}
+        jenisProyekList={items}
+        coaList={coaList}
+        currentActorName={currentActorName}
+        onBulkSaveJenisProyek={onBulkSaveJenisProyek}
+        onUpdateCoaList={onUpdateCoaList}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* Top Toolbar matching image.png */}
       <div className="w-full flex items-center justify-end gap-3 py-3 px-2 sm:px-4">
         {/* Search Bar */}

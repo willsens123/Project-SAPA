@@ -15,21 +15,35 @@ import {
   Check,
   RotateCcw,
 } from 'lucide-react';
-import { JenisNonProyekItem } from '../types';
+import { AppView, JenisNonProyekItem, ProjectItem, TodoTaskItem } from '../types';
+import { HariKhususItem } from '../hariKhususData';
 import { AddEditJenisNonProyekModal } from './AddEditJenisNonProyekModal';
 import { AvatarMascot } from './AvatarMascot';
+import { TodoCalendarControlPanel } from './TodoCalendarControlPanel';
 
 interface JenisNonProyekTodoListTableProps {
   items: JenisNonProyekItem[];
+  projects?: ProjectItem[];
+  projectTodos?: Record<string, TodoTaskItem[]>;
+  hariKhususList?: HariKhususItem[];
+  currentActorName?: string;
   onSaveItem: (item: JenisNonProyekItem) => void;
   onDeleteItem: (id: string) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onNavigateView?: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
 }
 
 export const JenisNonProyekTodoListTable: React.FC<JenisNonProyekTodoListTableProps> = ({
   items,
+  projects = [],
+  projectTodos = {},
+  hariKhususList = [],
+  currentActorName = 'Admin Non-Proyek',
   onSaveItem,
   onDeleteItem,
+  onUpdateAllProjectTodos,
+  onNavigateView,
   onShowToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -297,6 +311,18 @@ export const JenisNonProyekTodoListTable: React.FC<JenisNonProyekTodoListTablePr
           <span>Add</span>
         </button>
       </div>
+
+      <TodoCalendarControlPanel
+        mode="jenis_non_proyek"
+        projects={projects}
+        projectTodos={projectTodos}
+        hariKhususList={hariKhususList}
+        jenisNonProyekList={items}
+        currentActorName={currentActorName}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* 3. Table matching image.png */}
       <div className="w-full mt-2 overflow-x-auto">

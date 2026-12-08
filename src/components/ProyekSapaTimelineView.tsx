@@ -21,7 +21,7 @@ import {
   ArrowLeftRight,
   CalendarDays,
 } from 'lucide-react';
-import { ProjectItem, AppView } from '../types';
+import { AppView, JenisProyekItem, ProjectItem, TodoTaskItem } from '../types';
 import {
   SapaTimelineTask,
   loadTimelineTasks,
@@ -29,6 +29,7 @@ import {
   INITIAL_TIMELINE_TASKS,
 } from '../timelineProyekSapaData';
 import { ReportTodoListView } from './ReportTodoListView';
+import { ProjectGovernanceControlPanel } from './ProjectGovernanceControlPanel';
 
 interface ProyekSapaTimelineViewProps {
   projects: ProjectItem[];
@@ -36,6 +37,9 @@ interface ProyekSapaTimelineViewProps {
   onAddProject?: () => void;
   onShowToast?: (msg: string) => void;
   divisiOptions?: string[];
+  todoTasks?: Record<string, TodoTaskItem[]>;
+  jenisProyekList?: JenisProyekItem[];
+  currentActorName?: string;
 }
 
 const MONTHS = [
@@ -78,6 +82,9 @@ export const ProyekSapaTimelineView: React.FC<ProyekSapaTimelineViewProps> = ({
   onAddProject,
   onShowToast = (_msg: string) => {},
   divisiOptions,
+  todoTasks = {},
+  jenisProyekList = [],
+  currentActorName = 'Admin Timeline',
 }) => {
   const availableDivisi =
     divisiOptions && divisiOptions.length > 0
@@ -392,6 +399,27 @@ export const ProyekSapaTimelineView: React.FC<ProyekSapaTimelineViewProps> = ({
 
   return (
     <div className="space-y-5 animate-in fade-in duration-200 pb-12">
+      <ProjectGovernanceControlPanel
+        mode="timeline"
+        projects={projects}
+        todoTasks={todoTasks}
+        jenisProyekList={jenisProyekList}
+        timelineTasksOverride={tasks}
+        currentActorName={currentActorName}
+        onSaveTimelineTasks={handleUpdateTasks}
+        onFocusTimelineTask={(task) => {
+          setSelectedYear(task.year);
+          setSelectedDivisi('ALL');
+          setSearchQuery(task.projectName);
+          setIsSearchOpen(true);
+          onShowToast(
+            `Memfokuskan Timeline ${task.year} ke "${task.projectName} — ${task.taskTitle}"`
+          );
+        }}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* 1. TOP TOOLBAR & CONTROLS (Right-aligned, matching reference image) */}
       <div className="flex flex-col sm:flex-row items-end sm:items-center justify-between gap-4">
         {/* Left: Quick Switch to Proyek SAPA Table */}

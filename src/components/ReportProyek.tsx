@@ -17,13 +17,29 @@ import {
   Tag,
   Calendar,
 } from 'lucide-react';
-import { ProjectItem } from '../types';
+import {
+  AppView,
+  JenisProyekItem,
+  ProjectItem,
+  TodoTaskItem,
+} from '../types';
 import { IndonesiaMapSvg } from './IndonesiaMapSvg';
 import { BookCover } from './BookCover';
+import { ProjectGovernanceControlPanel } from './ProjectGovernanceControlPanel';
 
 interface ReportProyekProps {
   project?: ProjectItem | null;
   onBack: () => void;
+  projects?: ProjectItem[];
+  todoTasks?: Record<string, TodoTaskItem[]>;
+  jenisProyekList?: JenisProyekItem[];
+  currentActorName?: string;
+  onBulkSaveProjects?: (updated: ProjectItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onBulkSaveJenisProyek?: (updated: JenisProyekItem[]) => void;
+  onOpenProjectDetail?: (project: ProjectItem) => void;
+  onNavigateView?: (view: AppView) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 interface SectionCollapseProps {
@@ -118,7 +134,20 @@ const CardToolbarHeader: React.FC<CardToolbarHeaderProps> = ({
   );
 };
 
-export const ReportProyek: React.FC<ReportProyekProps> = ({ project, onBack }) => {
+export const ReportProyek: React.FC<ReportProyekProps> = ({
+  project,
+  onBack,
+  projects = [],
+  todoTasks = {},
+  jenisProyekList = [],
+  currentActorName = 'Admin Laporan',
+  onBulkSaveProjects,
+  onUpdateAllProjectTodos,
+  onBulkSaveJenisProyek,
+  onOpenProjectDetail,
+  onNavigateView,
+  onShowToast,
+}) => {
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'TEAMS' | 'PROJECTS'>('OVERVIEW');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -275,6 +304,24 @@ export const ReportProyek: React.FC<ReportProyekProps> = ({ project, onBack }) =
           </div>
         </div>
       </div>
+
+      {/* Audit Kesiapan Laporan & Aksi 1-Klik */}
+      {project && (
+        <ProjectGovernanceControlPanel
+          mode="report_proyek"
+          projects={projects.length > 0 ? projects : [project]}
+          todoTasks={todoTasks}
+          jenisProyekList={jenisProyekList}
+          activeReportProject={project}
+          currentActorName={currentActorName}
+          onBulkSaveProjects={onBulkSaveProjects}
+          onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+          onBulkSaveJenisProyek={onBulkSaveJenisProyek}
+          onOpenProjectDetail={onOpenProjectDetail}
+          onNavigateView={onNavigateView}
+          onShowToast={onShowToast}
+        />
+      )}
 
       {/* Top 3 Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">

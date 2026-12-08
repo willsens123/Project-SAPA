@@ -31,6 +31,7 @@ import {
   ComplaintItem,
   CutiKaryawanItem,
   DivisiItem,
+  JenisProyekItem,
   KaryawanItem,
   ListPMItem,
   MutasiItem,
@@ -38,6 +39,7 @@ import {
   ProjectItem,
   TodoTaskItem,
 } from '../types';
+import { ProjectGovernanceControlPanel } from './ProjectGovernanceControlPanel';
 import { SalurOrder, SalurProduct } from '../salurData';
 import { DonasiOrder } from '../donasiData';
 import { TransaksiAjarItem } from '../transaksiAjarData';
@@ -67,6 +69,11 @@ interface PortalAnalitikPimpinanViewProps {
   listPMList: ListPMItem[];
   complaints: ComplaintItem[];
   salurItems: SalurProduct[];
+  jenisProyekList?: JenisProyekItem[];
+  currentActorName?: string;
+  onBulkSaveProjects?: (updated: ProjectItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onBulkSaveJenisProyek?: (updated: JenisProyekItem[]) => void;
   isDark?: boolean;
   onNavigateView: (view: AppView) => void;
   onOpenProjectTodos?: (project: ProjectItem) => void;
@@ -91,6 +98,11 @@ export const PortalAnalitikPimpinanView: React.FC<PortalAnalitikPimpinanViewProp
   listPMList,
   complaints,
   salurItems,
+  jenisProyekList = [],
+  currentActorName = 'Pimpinan YPPLN',
+  onBulkSaveProjects,
+  onUpdateAllProjectTodos,
+  onBulkSaveJenisProyek,
   isDark = false,
   onNavigateView,
   onOpenProjectTodos,
@@ -340,6 +352,30 @@ export const PortalAnalitikPimpinanView: React.FC<PortalAnalitikPimpinanViewProp
           </button>
         </div>
       </div>
+
+      {/* ================= KENDALI EKSEKUTIF PROYEK SAPA, TIMELINE & MASTER ================= */}
+      <ProjectGovernanceControlPanel
+        mode="portal_pimpinan"
+        projects={
+          divisionFilter === 'ALL'
+            ? projects
+            : projects.filter(
+                (p) =>
+                  (p.divisi || '').trim().toUpperCase() ===
+                  divisionFilter.trim().toUpperCase()
+              )
+        }
+        todoTasks={todoTasks}
+        jenisProyekList={jenisProyekList}
+        currentActorName={currentActorName}
+        onBulkSaveProjects={onBulkSaveProjects}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onBulkSaveJenisProyek={onBulkSaveJenisProyek}
+        onOpenProjectTodos={onOpenProjectTodos}
+        onOpenProjectDetail={onOpenProjectDetail}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* ================= 4 EXECUTIVE KPI CARDS ================= */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">

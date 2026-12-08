@@ -24,22 +24,38 @@ import {
   KATEGORI_HARI_KHUSUS_OPTIONS,
 } from '../hariKhususData';
 import { AddEditHariKhususModal } from './AddEditHariKhususModal';
+import { AppView, JenisNonProyekItem, ProjectItem, TodoTaskItem } from '../types';
+import { TodoCalendarControlPanel } from './TodoCalendarControlPanel';
 
 interface HariKhususCalendarTodoListViewProps {
   items: HariKhususItem[];
+  projects?: ProjectItem[];
+  projectTodos?: Record<string, TodoTaskItem[]>;
+  jenisNonProyekList?: JenisNonProyekItem[];
+  currentActorName?: string;
   onSaveItem: (item: HariKhususItem) => void;
   onDeleteItem: (id: string) => void;
   onToggleLibur: (item: HariKhususItem) => void;
+  onBulkSaveHariKhusus?: (updated: HariKhususItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
   onNavigateToCalendar: () => void;
+  onNavigateView?: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
 }
 
 export const HariKhususCalendarTodoListView: React.FC<HariKhususCalendarTodoListViewProps> = ({
   items,
+  projects = [],
+  projectTodos = {},
+  jenisNonProyekList = [],
+  currentActorName = 'Admin Hari Khusus',
   onSaveItem,
   onDeleteItem,
   onToggleLibur,
+  onBulkSaveHariKhusus,
+  onUpdateAllProjectTodos,
   onNavigateToCalendar,
+  onNavigateView,
   onShowToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -206,6 +222,19 @@ export const HariKhususCalendarTodoListView: React.FC<HariKhususCalendarTodoList
           </div>
         </div>
       </div>
+
+      <TodoCalendarControlPanel
+        mode="hari_khusus"
+        projects={projects}
+        projectTodos={projectTodos}
+        hariKhususList={items}
+        jenisNonProyekList={jenisNonProyekList}
+        currentActorName={currentActorName}
+        onBulkSaveHariKhusus={onBulkSaveHariKhusus}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Action Toolbar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">

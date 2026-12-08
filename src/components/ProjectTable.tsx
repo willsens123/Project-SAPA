@@ -20,13 +20,20 @@ import {
   X,
   ExternalLink,
 } from 'lucide-react';
-import { ProjectItem, ColumnVisibility } from '../types';
+import {
+  AppView,
+  ColumnVisibility,
+  JenisProyekItem,
+  ProjectItem,
+  TodoTaskItem,
+} from '../types';
 import { SalurOrder, SalurProduct } from '../salurData';
 import { DonasiOrder } from '../donasiData';
 import {
   calculateAllProjectsRevenue,
   ProjectRevenueProjection,
 } from '../utils/projectRevenueHelper';
+import { ProjectGovernanceControlPanel } from './ProjectGovernanceControlPanel';
 
 interface ProjectTableProps {
   projects: ProjectItem[];
@@ -41,6 +48,14 @@ interface ProjectTableProps {
   salurOrders?: SalurOrder[];
   salurProducts?: SalurProduct[];
   donasiOrders?: DonasiOrder[];
+  todoTasks?: Record<string, TodoTaskItem[]>;
+  jenisProyekList?: JenisProyekItem[];
+  currentActorName?: string;
+  onBulkSaveProjects?: (updated: ProjectItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onBulkSaveJenisProyek?: (updated: JenisProyekItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export const ProjectTable: React.FC<ProjectTableProps> = ({
@@ -56,6 +71,14 @@ export const ProjectTable: React.FC<ProjectTableProps> = ({
   salurOrders = [],
   salurProducts = [],
   donasiOrders = [],
+  todoTasks = {},
+  jenisProyekList = [],
+  currentActorName = 'Admin Proyek',
+  onBulkSaveProjects,
+  onUpdateAllProjectTodos,
+  onBulkSaveJenisProyek,
+  onNavigateView,
+  onShowToast,
 }) => {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [showSummaryCards, setShowSummaryCards] = useState<boolean>(true);
@@ -130,6 +153,21 @@ export const ProjectTable: React.FC<ProjectTableProps> = ({
 
   return (
     <div className="w-full flex flex-col gap-4 pb-8">
+      <ProjectGovernanceControlPanel
+        mode="project_table"
+        projects={projects}
+        todoTasks={todoTasks}
+        jenisProyekList={jenisProyekList}
+        currentActorName={currentActorName}
+        onBulkSaveProjects={onBulkSaveProjects}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onBulkSaveJenisProyek={onBulkSaveJenisProyek}
+        onOpenProjectTodos={onOpenTodoList}
+        onOpenProjectReport={onViewReport}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* SECTION: Ringkasan Proyeksi Pendapatan Berdasarkan Riwayat S-SALUR & D-DONASI */}
       {columnVisibility.projectedRevenue !== false && (
         <div className="w-full bg-linear-to-br from-teal-50/50 via-white to-slate-50 dark:from-teal-950/30 dark:via-slate-900 dark:to-slate-900 border border-teal-100/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs transition-all">

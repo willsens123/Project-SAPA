@@ -63,6 +63,11 @@ import {
   getAjarParticipantsByProject,
   AjarParticipant,
 } from '../transaksiAjarData';
+import { SalurCommerceControlPanel } from './SalurCommerceControlPanel';
+import {
+  POS_KASIR_PRESET_UPDATED_EVENT,
+  PosPresetAuditSnapshot,
+} from '../utils/salurCommerceAuditHelper';
 
 export interface PosKasirPresetConfig {
   proyekSapa: string;
@@ -185,6 +190,19 @@ export const PosKasirTransaksiSalur: React.FC<PosKasirTransaksiSalurProps> = ({
       console.error('Failed saving POS preset:', e);
     }
   }, [preset]);
+
+  // Listen to external 1-click preset recovery updates
+  useEffect(() => {
+    const handleExternalPreset = (evt: Event) => {
+      const detail = (evt as CustomEvent<PosPresetAuditSnapshot>).detail;
+      if (detail) {
+        setPreset((prev) => ({ ...prev, ...detail }));
+      }
+    };
+    window.addEventListener(POS_KASIR_PRESET_UPDATED_EVENT, handleExternalPreset);
+    return () =>
+      window.removeEventListener(POS_KASIR_PRESET_UPDATED_EVENT, handleExternalPreset);
+  }, []);
 
   // Setting drawer open state
   const [isSettingOpen, setIsSettingOpen] = useState(false);
@@ -709,6 +727,21 @@ export const PosKasirTransaksiSalur: React.FC<PosKasirTransaksiSalurProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Kendali Kesiapan Preset & Katalog POS Kasir */}
+      <SalurCommerceControlPanel
+        mode="pos"
+        salurOrders={salurOrders}
+        salurProducts={salurProducts}
+        projects={projects}
+        promoList={promoList}
+        posPresetOverride={preset}
+        onPosPresetHealed={(nextPreset) =>
+          setPreset((prev) => ({ ...prev, ...nextPreset }))
+        }
+        onNavigateView={onNavigateToView}
+        onShowToast={onShowToast}
+      />
 
       {/* ========================================================= */}
       {/* STICKY CONFIGURATION PANEL (SET SEKALI, LALU SISANYA AUTO) */}

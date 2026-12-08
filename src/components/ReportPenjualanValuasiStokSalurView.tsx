@@ -41,6 +41,9 @@ import {
 import { ModalSalurItem } from '../modalSalurData';
 import { getStoredStokSalurItems, StokSalurItem } from '../stokSalurData';
 import { BookCover } from './BookCover';
+import { AppView } from '../types';
+import { SalurCommerceControlPanel } from './SalurCommerceControlPanel';
+import { SALUR_COMMERCE_AUDIT_UPDATED_EVENT } from '../utils/salurCommerceAuditHelper';
 
 interface ReportPenjualanValuasiStokSalurViewProps {
   salurItems: SalurProduct[];
@@ -48,6 +51,7 @@ interface ReportPenjualanValuasiStokSalurViewProps {
   onNavigateToTransaksiSalur?: () => void;
   onNavigateToStokItemSalur?: () => void;
   onNavigateToModalItemSalur?: () => void;
+  onNavigateView?: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -70,6 +74,7 @@ export const ReportPenjualanValuasiStokSalurView: React.FC<
   onNavigateToTransaksiSalur,
   onNavigateToStokItemSalur,
   onNavigateToModalItemSalur,
+  onNavigateView,
   onShowToast,
 }) => {
   const [activeTab, setActiveTab] = useState<MainTab>('items');
@@ -117,9 +122,11 @@ export const ReportPenjualanValuasiStokSalurView: React.FC<
     };
     window.addEventListener('stok_salur_updated', refreshExternal);
     window.addEventListener('storage', refreshExternal);
+    window.addEventListener(SALUR_COMMERCE_AUDIT_UPDATED_EVENT, refreshExternal);
     return () => {
       window.removeEventListener('stok_salur_updated', refreshExternal);
       window.removeEventListener('storage', refreshExternal);
+      window.removeEventListener(SALUR_COMMERCE_AUDIT_UPDATED_EVENT, refreshExternal);
     };
   }, [salurItems]);
 
@@ -422,6 +429,15 @@ export const ReportPenjualanValuasiStokSalurView: React.FC<
           </button>
         </div>
       </div>
+
+      {/* Kendali Akurasi Batch Modal & HPP Valuasi Stok S-SALUR */}
+      <SalurCommerceControlPanel
+        mode="valuasi"
+        salurOrders={salurOrders}
+        salurProducts={salurItems}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Filters, Tabs & Valuation Parameters */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">

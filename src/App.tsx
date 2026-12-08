@@ -1100,6 +1100,11 @@ export default function App() {
     );
   };
 
+  const handleBulkSaveHariKhusus = (updated: HariKhususItem[]) => {
+    setHariKhususList(updated);
+    saveHariKhususList(updated);
+  };
+
   // Jenis Non-Proyek To-do List state & handlers
   const [jenisNonProyekList, setJenisNonProyekList] = useState<JenisNonProyekItem[]>(() => {
     return getJenisNonProyekFromStorage();
@@ -3070,6 +3075,15 @@ export default function App() {
 
   const handleBulkSaveOrganisasi = (updated: OrganisasiItem[]) => {
     setOrganisasiList(updated);
+  };
+
+  const handleBulkSaveProjects = (updatedSubsetOrAll: ProjectItem[]) => {
+    const byId = new Map(updatedSubsetOrAll.map((p) => [p.id, p]));
+    setProjects((prev) => prev.map((p) => byId.get(p.id) || p));
+  };
+
+  const handleBulkSaveJenisProyek = (updated: JenisProyekItem[]) => {
+    setJenisProyekList(updated);
   };
 
   // Pusat Notifikasi & Pengingat Harian Operasional
@@ -7077,6 +7091,7 @@ export default function App() {
               templatePMList={templatePMList}
               jenisGroupList={jenisGroupList}
               onUpdateDonasiOrders={handleUpdateDonasiOrders}
+              onUpdateSalurOrders={handleUpdateSalurOrders}
               onBulkSaveListPMItems={handleBulkSaveListPMItems}
               onAddListPMItems={handleAddListPMItems}
               cutiKaryawanList={cutiKaryawanList}
@@ -7097,6 +7112,11 @@ export default function App() {
               onBulkSaveDharmaPatron={handleBulkSaveDharmaPatron}
               onBulkSaveIdentitas={handleBulkSaveIdentitas}
               onBulkSaveOrganisasi={handleBulkSaveOrganisasi}
+              onBulkSaveProjects={handleBulkSaveProjects}
+              onBulkSaveJenisProyek={handleBulkSaveJenisProyek}
+              jenisNonProyekList={jenisNonProyekList}
+              onBulkSaveHariKhusus={handleBulkSaveHariKhusus}
+              onUpdateCoaList={handleUpdateCoaList}
             />
           )}
 
@@ -7117,6 +7137,11 @@ export default function App() {
                 listPMList={listPMList}
                 complaints={complaints}
                 salurItems={salurItems}
+                jenisProyekList={jenisProyekList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Pimpinan YPPLN')}
+                onBulkSaveProjects={handleBulkSaveProjects}
+                onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+                onBulkSaveJenisProyek={handleBulkSaveJenisProyek}
                 isDark={theme === 'dark'}
                 onNavigateView={handleNavigateView}
                 onOpenProjectTodos={(proj) => {
@@ -7252,6 +7277,14 @@ export default function App() {
                   salurOrders={salurOrders}
                   salurProducts={salurItems}
                   donasiOrders={donasiOrders}
+                  todoTasks={projectTodos}
+                  jenisProyekList={jenisProyekList}
+                  currentActorName={formatAuditActorName(authenticatedUser, 'Admin Proyek')}
+                  onBulkSaveProjects={handleBulkSaveProjects}
+                  onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+                  onBulkSaveJenisProyek={handleBulkSaveJenisProyek}
+                  onNavigateView={handleNavigateView}
+                  onShowToast={showToast}
                 />
               </div>
             </>
@@ -7266,6 +7299,8 @@ export default function App() {
                 karyawanList={karyawanList}
                 cutiList={cutiKaryawanList}
                 hariKhususList={hariKhususList}
+                jenisNonProyekList={jenisNonProyekList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin To-Do List')}
                 onToggleComplete={handleToggleTodoComplete}
                 onOpenFormTodoList={(proj) => {
                   setTodoProject(proj);
@@ -7277,6 +7312,7 @@ export default function App() {
                 }}
                 onDeleteTodoItem={handleDeleteTodoItem}
                 onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+                onNavigateView={handleNavigateView}
                 onShowToast={showToast}
               />
             </div>
@@ -7311,11 +7347,14 @@ export default function App() {
                 projects={scopedProjects}
                 projectTodos={projectTodos}
                 karyawanList={karyawanList}
+                jenisNonProyekList={jenisNonProyekList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Kalender')}
                 divisiOptions={divisiNames}
                 hariKhususList={hariKhususList}
                 onUpdateHariKhususList={(updated) => setHariKhususList(updated)}
                 onNavigateToHariKhusus={() => setCurrentView('hariKhususCalendarTodoList')}
                 onNavigateToJenisNonProyek={() => setCurrentView('jenisNonProyekTodoList')}
+                onNavigateView={handleNavigateView}
                 onOpenFormTodoList={(proj) => {
                   setTodoProject(proj || null);
                   setCurrentView('formTodoList');
@@ -7324,6 +7363,7 @@ export default function App() {
                   saveTodosForProject(projectId, tasks);
                   setProjectTodos((prev) => ({ ...prev, [projectId]: tasks }));
                 }}
+                onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
                 onShowToast={showToast}
               />
             </div>
@@ -7334,10 +7374,17 @@ export default function App() {
             <div className="mt-4 sm:mt-6">
               <HariKhususCalendarTodoListView
                 items={hariKhususList}
+                projects={scopedProjects}
+                projectTodos={projectTodos}
+                jenisNonProyekList={jenisNonProyekList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Hari Khusus')}
                 onSaveItem={handleSaveHariKhususItem}
                 onDeleteItem={handleDeleteHariKhususItem}
                 onToggleLibur={handleToggleLiburHariKhusus}
+                onBulkSaveHariKhusus={handleBulkSaveHariKhusus}
+                onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
                 onNavigateToCalendar={() => setCurrentView('calendarTodoList')}
+                onNavigateView={handleNavigateView}
                 onShowToast={showToast}
               />
             </div>
@@ -7348,8 +7395,14 @@ export default function App() {
             <div className="mt-4 sm:mt-6">
               <JenisNonProyekTodoListTable
                 items={jenisNonProyekList}
+                projects={scopedProjects}
+                projectTodos={projectTodos}
+                hariKhususList={hariKhususList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Non-Proyek')}
                 onSaveItem={handleSaveJenisNonProyekItem}
                 onDeleteItem={handleDeleteJenisNonProyekItem}
+                onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+                onNavigateView={handleNavigateView}
                 onShowToast={showToast}
               />
             </div>
@@ -7361,6 +7414,9 @@ export default function App() {
               <ProyekSapaTimelineView
                 projects={scopedProjects}
                 divisiOptions={divisiNames}
+                todoTasks={projectTodos}
+                jenisProyekList={jenisProyekList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Timeline')}
                 onNavigateView={(view) => setCurrentView(view)}
                 onAddProject={() => {
                   setEditingProject(null);
@@ -7395,6 +7451,10 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <JenisProyekTable
                 items={jenisProyekList}
+                projects={scopedProjects}
+                todoTasks={projectTodos}
+                coaList={coaList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Proyek')}
                 onAddClick={() => {
                   setEditingJenisProyek(null);
                   setIsAddJenisProyekOpen(true);
@@ -7405,6 +7465,10 @@ export default function App() {
                 }}
                 onDeleteItem={handleDeleteJenisProyek}
                 onUpdateTemplate={handleUpdateTemplateTodoList}
+                onBulkSaveJenisProyek={handleBulkSaveJenisProyek}
+                onUpdateCoaList={handleUpdateCoaList}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
               />
             </div>
           )}
@@ -7413,7 +7477,22 @@ export default function App() {
           {currentView === 'report' && (
             <div className="mt-4 sm:mt-6">
               <ReportProyek
-                project={reportingProject || scopedProjects[0]}
+                project={
+                  reportingProject
+                    ? scopedProjects.find((p) => p.id === reportingProject.id) ||
+                      reportingProject
+                    : scopedProjects[0]
+                }
+                projects={scopedProjects}
+                todoTasks={projectTodos}
+                jenisProyekList={jenisProyekList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Laporan')}
+                onBulkSaveProjects={handleBulkSaveProjects}
+                onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+                onBulkSaveJenisProyek={handleBulkSaveJenisProyek}
+                onOpenProjectDetail={(proj) => setViewingProject(proj)}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
                 onBack={() => {
                   setCurrentView('table');
                 }}
@@ -8470,6 +8549,8 @@ export default function App() {
                 onShowToast={(msg) => showToast(msg)}
                 onResiSaved={handleAutoInputOnResiSaved}
                 onNavigateToResi={() => setCurrentView('resi')}
+                onNavigateView={(view) => setCurrentView(view)}
+                salurProducts={salurItems}
                 identitasList={identitasList}
                 organisasiList={organisasiList}
                 currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
@@ -8509,6 +8590,8 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <ListPromoSalurDashboard
                 onShowToast={(msg) => showToast(msg)}
+                salurOrders={salurOrders}
+                onNavigateView={(view) => setCurrentView(view)}
                 onNavigateToForm={(promoToEdit) => {
                   setEditingPromoSalurItem(promoToEdit || null);
                   setCurrentView('formListPromoSSalur');
@@ -8959,6 +9042,7 @@ export default function App() {
                 onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
                 onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
                 onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
+                onNavigateView={(view) => setCurrentView(view)}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>
@@ -8973,6 +9057,7 @@ export default function App() {
                 onNavigateToTransaksiSalur={() => setCurrentView('transaksiSalur')}
                 onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
                 onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
+                onNavigateView={(view) => setCurrentView(view)}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>

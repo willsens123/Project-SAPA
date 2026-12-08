@@ -14,6 +14,7 @@ import {
   Scale,
   Send,
   ShieldAlert,
+  ShoppingCart,
   Sparkles,
   Truck,
   Warehouse,
@@ -22,6 +23,8 @@ import {
   AppView,
   ComplaintItem,
   DharmaPatronRutinItem,
+  JenisNonProyekItem,
+  JenisProyekItem,
   KaryawanItem,
   ListPMItem,
   LoginActivityRecord,
@@ -35,6 +38,22 @@ import {
   VolunteerAJarItem,
   VolunteerSSebarItem,
 } from '../types';
+import {
+  loadTimelineTasks,
+  saveTimelineTasks,
+} from '../timelineProyekSapaData';
+import {
+  PROJECT_GOVERNANCE_UPDATED_EVENT,
+  buildProjectGovernanceAuditDigest,
+  executeOneClickAlignTimelineDivisions,
+  executeOneClickApproveReadyWaitingProjects,
+  executeOneClickAutoScheduleTimelineTasks,
+  executeOneClickFinalizeReadyProjects,
+  executeOneClickNormalizeProjectDates,
+  executeOneClickRegisterMissingJenisProyek,
+  executeOneClickSeedProjectTodosFromTemplates,
+  executeOneClickSyncTimelineWithDoneProjects,
+} from '../utils/projectGovernanceAuditHelper';
 import { AccountItem } from '../accountData';
 import { CutiKaryawanItem } from '../cutiKaryawanData';
 import { HariKhususItem } from '../hariKhususData';
@@ -116,6 +135,33 @@ import {
 import { QuickReplyItem } from '../quickReplyData';
 import { FaqItem, TentangFaqItem } from '../faqData';
 import { PROJECT_TODOS_UPDATED_EVENT } from '../todoListData';
+import {
+  TODO_CALENDAR_AUDIT_UPDATED_EVENT,
+  buildTodoCalendarRutinAuditDigest,
+  executeOneClickAlignNonProjectCategories,
+  executeOneClickCleanOrphanPrerequisites,
+  executeOneClickGenerateDueRutinCycles,
+  executeOneClickScheduleUnscheduledPosts,
+  executeOneClickSeedMissingYearHariKhusus,
+  executeOneClickShiftHolidayTasks,
+  executeOneClickSyncParentAndMissingDeadlines,
+} from '../utils/todoCalendarRutinAuditHelper';
+import {
+  BEP_SALUR_UPDATED_EVENT,
+  POS_KASIR_PRESET_UPDATED_EVENT,
+  PROMO_SALUR_UPDATED_EVENT,
+  SALUR_COMMERCE_AUDIT_UPDATED_EVENT,
+  buildSalurCommerceAuditDigest,
+  executeOneClickCloseExpiredPromos,
+  executeOneClickConnectModalMutasi,
+  executeOneClickFillOrderItemCoa,
+  executeOneClickHealPosPreset,
+  executeOneClickInitializeModalBatchesForEstimatedSkus,
+  executeOneClickSyncMissingBepRecords,
+  executeOneClickSyncPaidOrderStockOut,
+  executeOneClickSyncPromoChannelsAndCodes,
+  executeOneClickVerifyPaidSalurOrders,
+} from '../utils/salurCommerceAuditHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -146,6 +192,7 @@ interface HomeOperationalAlertsProps {
   currentAdminName?: string;
   onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
   onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
   onBulkSaveListPMItems?: (itemsToUpdate: ListPMItem[]) => void;
   onAddListPMItems?: (newItems: ListPMItem[]) => void;
   onBulkSaveVolunteerSSebar?: (updated: VolunteerSSebarItem[]) => void;
@@ -174,6 +221,12 @@ interface HomeOperationalAlertsProps {
   onBulkSaveDharmaPatron?: (updated: DharmaPatronRutinItem[]) => void;
   onBulkSaveIdentitas?: (updated: IdentitasItem[]) => void;
   onBulkSaveOrganisasi?: (updated: OrganisasiItem[]) => void;
+  jenisProyekList?: JenisProyekItem[];
+  jenisNonProyekList?: JenisNonProyekItem[];
+  onBulkSaveProjects?: (updated: ProjectItem[]) => void;
+  onBulkSaveJenisProyek?: (updated: JenisProyekItem[]) => void;
+  onBulkSaveHariKhusus?: (updated: HariKhususItem[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
 }
 
 interface DueTodoAlertItem {
@@ -229,6 +282,7 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   currentAdminName,
   onUpdateMutasiItems,
   onUpdateDonasiOrders,
+  onUpdateSalurOrders,
   onBulkSaveListPMItems,
   onAddListPMItems: _onAddListPMItems,
   onBulkSaveVolunteerSSebar,
@@ -254,6 +308,12 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onBulkSaveDharmaPatron,
   onBulkSaveIdentitas,
   onBulkSaveOrganisasi,
+  jenisProyekList = [],
+  jenisNonProyekList = [],
+  onBulkSaveProjects,
+  onBulkSaveJenisProyek,
+  onBulkSaveHariKhusus,
+  onUpdateCoaList: _onUpdateCoaList,
 }) => {
   const [reminderTab, setReminderTab] = useState<'todo' | 'patron' | 'komplain' | 'pm'>('todo');
   const [stockThreshold, setStockThreshold] = useState<number>(LOW_STOCK_THRESHOLD);
@@ -272,11 +332,18 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(AJAR_SSEBAR_AUDIT_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(SDM_WORKLOAD_AUDIT_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(SERVICE_COMPLIANCE_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(PROJECT_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(TODO_CALENDAR_AUDIT_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(PROJECT_TODOS_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener('hari_khusus_updated', handleStokUpdated);
     window.addEventListener('sapa_aajak_updated', handleStokUpdated);
     window.addEventListener('pelimpahan_jasa_updated', handleStokUpdated);
     window.addEventListener('funneling_data_changed', handleStokUpdated);
     window.addEventListener('list_pm_updated', handleStokUpdated);
+    window.addEventListener(SALUR_COMMERCE_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(POS_KASIR_PRESET_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(PROMO_SALUR_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(BEP_SALUR_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -287,11 +354,18 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(AJAR_SSEBAR_AUDIT_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(SDM_WORKLOAD_AUDIT_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(SERVICE_COMPLIANCE_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(PROJECT_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(TODO_CALENDAR_AUDIT_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(PROJECT_TODOS_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener('hari_khusus_updated', handleStokUpdated);
       window.removeEventListener('sapa_aajak_updated', handleStokUpdated);
       window.removeEventListener('pelimpahan_jasa_updated', handleStokUpdated);
       window.removeEventListener('funneling_data_changed', handleStokUpdated);
       window.removeEventListener('list_pm_updated', handleStokUpdated);
+      window.removeEventListener(SALUR_COMMERCE_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(POS_KASIR_PRESET_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(PROMO_SALUR_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(BEP_SALUR_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -508,6 +582,33 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     ]
   );
 
+  const timelineTasksCached = useMemo(
+    () => loadTimelineTasks(),
+    [stokSyncTick]
+  );
+
+  const projectGovernanceDigest = useMemo(
+    () =>
+      buildProjectGovernanceAuditDigest({
+        projects,
+        todoTasks,
+        timelineTasks: timelineTasksCached,
+        jenisProyekList,
+      }),
+    [projects, todoTasks, timelineTasksCached, jenisProyekList, stokSyncTick]
+  );
+
+  const todoCalendarDigest = useMemo(
+    () =>
+      buildTodoCalendarRutinAuditDigest({
+        projects,
+        projectTodos: todoTasks,
+        hariKhususList: hariKhususList || [],
+        jenisNonProyekList,
+      }),
+    [projects, todoTasks, hariKhususList, jenisNonProyekList, stokSyncTick]
+  );
+
   // 3. Low Stock S-SALUR Items (Product total stock + Warehouse container stock)
   const lowStockItems = useMemo<LowStockAlertItem[]>(() => {
     const alerts: LowStockAlertItem[] = [];
@@ -600,6 +701,17 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
         salurOrders,
       }),
     [salurItems, salurOrders, stokSyncTick]
+  );
+
+  const salurCommerceDigest = useMemo(
+    () =>
+      buildSalurCommerceAuditDigest({
+        salurOrders,
+        salurProducts: salurItems,
+        mutasiItems,
+        projects,
+      }),
+    [salurOrders, salurItems, mutasiItems, projects, stokSyncTick]
   );
 
   return (
@@ -2275,6 +2387,821 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>List Blacklist</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Ringkasan Aksi Cepat Kendali Proyek SAPA, Timeline, Jenis Proyek & Portal Pimpinan */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              projectGovernanceDigest.totalIssueCount === 0
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+                : projectGovernanceDigest.criticalCount > 0
+                ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
+                : 'bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400'
+            }`}
+          >
+            <CalendarCheck2 className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Proyek SAPA, Timeline, Jenis Proyek &amp; Portal Pimpinan
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
+              <strong className="text-[#05828e] dark:text-teal-400">
+                {projectGovernanceDigest.healthScorePct}% kesehatan portofolio
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  projectGovernanceDigest.waitingReadyProjects.length > 0 ||
+                  projectGovernanceDigest.readyToCompleteProjects.length > 0
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {projectGovernanceDigest.waitingReadyProjects.length} Waiting Acc siap jalan /{' '}
+                {projectGovernanceDigest.readyToCompleteProjects.length} siap Done
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  projectGovernanceDigest.timelineIssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {projectGovernanceDigest.timelineIssueCount} temuan Timeline
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  projectGovernanceDigest.jenisProyekIssueCount > 0
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {projectGovernanceDigest.jenisProyekIssueCount} gap Master Jenis Proyek
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {projectGovernanceDigest.waitingReadyProjects.length > 0 &&
+            onBulkSaveProjects && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickApproveReadyWaitingProjects(
+                    projects,
+                    todoTasks,
+                    jenisProyekList,
+                    currentAdminName || 'Admin Proyek',
+                    onBulkSaveProjects,
+                    onUpdateAllProjectTodos
+                  );
+                  onShowToast?.(
+                    `${res.approvedCount} proyek Waiting Acc disetujui aktif.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Setujui Waiting ({projectGovernanceDigest.waitingReadyProjects.length})
+                </span>
+              </button>
+            )}
+
+          {projectGovernanceDigest.readyToCompleteProjects.length > 0 &&
+            onBulkSaveProjects && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickFinalizeReadyProjects(
+                    projects,
+                    todoTasks,
+                    currentAdminName || 'Admin Proyek',
+                    onBulkSaveProjects
+                  );
+                  onShowToast?.(
+                    `${res.finalizedCount} proyek tuntas ditutup ke status Done.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  Tutup Done ({projectGovernanceDigest.readyToCompleteProjects.length})
+                </span>
+              </button>
+            )}
+
+          {projectGovernanceDigest.projectsMissingTodos.length > 0 &&
+            onUpdateAllProjectTodos && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickSeedProjectTodosFromTemplates(
+                    projects,
+                    todoTasks,
+                    jenisProyekList,
+                    currentAdminName || 'Admin Proyek',
+                    onUpdateAllProjectTodos
+                  );
+                  onShowToast?.(
+                    `${res.createdTasksCount} tugas To-Do otomatis dibuat pada ${res.seededProjectsCount} proyek.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-[#05828e] text-[#05828e] dark:text-teal-400 hover:bg-[#05828e] hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Isi To-Do ({projectGovernanceDigest.projectsMissingTodos.length})
+                </span>
+              </button>
+            )}
+
+          {projectGovernanceDigest.projectsMissingStructuredDates.length > 0 &&
+            onBulkSaveProjects && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickNormalizeProjectDates(
+                    projects,
+                    currentAdminName || 'Admin Proyek',
+                    onBulkSaveProjects
+                  );
+                  onShowToast?.(
+                    `${res.normalizedCount} proyek dilengkapi tanggal terstruktur.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#05828e] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Normalisasi Tanggal ({projectGovernanceDigest.projectsMissingStructuredDates.length})
+                </span>
+              </button>
+            )}
+
+          {(projectGovernanceDigest.staleTasksForDoneProjects.length > 0 ||
+            projectGovernanceDigest.divisionMismatchTasks.length > 0 ||
+            projectGovernanceDigest.autoSchedulableTasks.length +
+              projectGovernanceDigest.ongoingProjectsWithoutTimeline.length >
+              0) && (
+            <button
+              type="button"
+              onClick={() => {
+                let currentTl = loadTimelineTasks();
+                const saveWrapped = (next: typeof currentTl) => {
+                  currentTl = next;
+                  saveTimelineTasks(next);
+                };
+                const r1 = executeOneClickSyncTimelineWithDoneProjects(
+                  currentTl,
+                  projects,
+                  currentAdminName || 'Admin Timeline',
+                  saveWrapped
+                );
+                const r2 = executeOneClickAlignTimelineDivisions(
+                  currentTl,
+                  projects,
+                  currentAdminName || 'Admin Timeline',
+                  saveWrapped
+                );
+                const r3 = executeOneClickAutoScheduleTimelineTasks(
+                  currentTl,
+                  projects,
+                  currentAdminName || 'Admin Timeline',
+                  saveWrapped
+                );
+                onShowToast?.(
+                  `Timeline disinkronkan: ${r1.completedCount} selesai, ${r2.alignedCount} selaras divisi, ${r3.scheduledExistingCount + r3.createdFromProjectsCount} dijadwalkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>Sinkronkan Timeline</span>
+            </button>
+          )}
+
+          {projectGovernanceDigest.unregisteredJenisProyekNames.length > 0 &&
+            onBulkSaveJenisProyek && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickRegisterMissingJenisProyek(
+                    jenisProyekList,
+                    projects,
+                    currentAdminName || 'Admin Proyek',
+                    onBulkSaveJenisProyek
+                  );
+                  onShowToast?.(
+                    `${res.addedCount} jenis proyek terpakai didaftarkan ke Master.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-amber-500 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Daftarkan Jenis ({projectGovernanceDigest.unregisteredJenisProyekNames.length})
+                </span>
+              </button>
+            )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('table')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Proyek SAPA
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('timelineProyekSapa')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Timeline
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('jenisProyek')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Jenis Proyek
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('portalPimpinan')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Portal Pimpinan</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Kendali To-Do List, Kalender, Tugas Rutin & Hari Khusus (Full-Width Quick Action Strip) */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-lg bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <ListTodo className="w-4.5 h-4.5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                Kendali To-Do List, Kalender, Tugas Rutin & Hari Khusus
+              </h3>
+              <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+                {todoCalendarDigest.totalIssueCount > 0
+                  ? `${todoCalendarDigest.totalIssueCount} temuan`
+                  : 'Sinkron'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+              <strong className="text-[#05828e] dark:text-teal-400">
+                {todoCalendarDigest.healthScorePct}% kesehatan jadwal
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  todoCalendarDigest.dueRutinCycles.length > 0
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {todoCalendarDigest.dueRutinCycles.length} siklus rutin siap terbit
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  todoCalendarDigest.holidayWeekendScheduledItems.length > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {todoCalendarDigest.holidayWeekendScheduledItems.length} bentrok libur/akhir pekan
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  todoCalendarDigest.missingHolidayYears.length > 0
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {todoCalendarDigest.missingHolidayYears.length} tahun Hari Khusus kosong
+              </strong>
+              {' · '}
+              <strong className="text-slate-600 dark:text-slate-300">
+                {todoCalendarDigest.nonProjectMetadataDrifts.length} drift Non-Proyek
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {todoCalendarDigest.dueRutinCycles.length > 0 &&
+            onUpdateAllProjectTodos && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickGenerateDueRutinCycles(
+                    projects,
+                    todoTasks,
+                    hariKhususList || [],
+                    jenisNonProyekList,
+                    currentAdminName || 'Admin Operasional',
+                    onUpdateAllProjectTodos
+                  );
+                  onShowToast?.(
+                    `${res.generatedCount} siklus tugas rutin berikutnya diterbitkan.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Terbitkan Rutin ({todoCalendarDigest.dueRutinCycles.length})</span>
+              </button>
+            )}
+
+          {todoCalendarDigest.holidayWeekendScheduledItems.length > 0 &&
+            onUpdateAllProjectTodos && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickShiftHolidayTasks(
+                    projects,
+                    todoTasks,
+                    hariKhususList || [],
+                    jenisNonProyekList,
+                    currentAdminName || 'Admin Operasional',
+                    onUpdateAllProjectTodos
+                  );
+                  onShowToast?.(
+                    `${res.shiftedCount} jadwal libur/akhir pekan digeser ke hari kerja.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Geser dari Libur ({todoCalendarDigest.holidayWeekendScheduledItems.length})
+                </span>
+              </button>
+            )}
+
+          {(todoCalendarDigest.parentCompletedSyncCandidates.length > 0 ||
+            todoCalendarDigest.missingDeadlineTodos.length > 0) &&
+            onUpdateAllProjectTodos && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickSyncParentAndMissingDeadlines(
+                    projects,
+                    todoTasks,
+                    hariKhususList || [],
+                    jenisNonProyekList,
+                    currentAdminName || 'Admin Operasional',
+                    onUpdateAllProjectTodos
+                  );
+                  onShowToast?.(
+                    `${res.syncedParents} induk selesai & ${res.filledDeadlines} tenggat dilengkapi.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  Sinkronkan Induk & Tenggat (
+                  {todoCalendarDigest.parentCompletedSyncCandidates.length +
+                    todoCalendarDigest.missingDeadlineTodos.length}
+                  )
+                </span>
+              </button>
+            )}
+
+          {todoCalendarDigest.prerequisiteIssues.length > 0 &&
+            onUpdateAllProjectTodos && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickCleanOrphanPrerequisites(
+                    projects,
+                    todoTasks,
+                    hariKhususList || [],
+                    jenisNonProyekList,
+                    currentAdminName || 'Admin Operasional',
+                    onUpdateAllProjectTodos
+                  );
+                  onShowToast?.(
+                    `${res.cleanedCount} ketergantungan prasyarat dirapikan.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-amber-500 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Rapikan Prasyarat ({todoCalendarDigest.prerequisiteIssues.length})</span>
+              </button>
+            )}
+
+          {todoCalendarDigest.unscheduledPostTasks.length > 0 &&
+            onUpdateAllProjectTodos && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickScheduleUnscheduledPosts(
+                    projects,
+                    todoTasks,
+                    hariKhususList || [],
+                    jenisNonProyekList,
+                    currentAdminName || 'Admin Operasional',
+                    onUpdateAllProjectTodos
+                  );
+                  onShowToast?.(
+                    `${res.scheduledCount} tugas Post dijadwalkan pada hari kerja.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-[#05828e] text-[#05828e] dark:text-teal-400 hover:bg-[#05828e] hover:text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Jadwalkan Post ({todoCalendarDigest.unscheduledPostTasks.length})</span>
+              </button>
+            )}
+
+          {todoCalendarDigest.missingHolidayYears.length > 0 &&
+            onBulkSaveHariKhusus && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickSeedMissingYearHariKhusus(
+                    projects,
+                    todoTasks,
+                    hariKhususList || [],
+                    jenisNonProyekList,
+                    currentAdminName || 'Admin Operasional',
+                    onBulkSaveHariKhusus
+                  );
+                  onShowToast?.(
+                    `${res.addedCount} Hari Besar Nasional untuk tahun ${res.yearsAdded.join(', ')} ditambahkan.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#05828e] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Lengkapi Hari Khusus ({todoCalendarDigest.missingHolidayYears.map((y) => y.year).join(', ')})
+                </span>
+              </button>
+            )}
+
+          {todoCalendarDigest.nonProjectMetadataDrifts.length > 0 &&
+            onUpdateAllProjectTodos && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickAlignNonProjectCategories(
+                    projects,
+                    todoTasks,
+                    hariKhususList || [],
+                    jenisNonProyekList,
+                    currentAdminName || 'Admin Operasional',
+                    onUpdateAllProjectTodos
+                  );
+                  onShowToast?.(
+                    `${res.alignedCount} kartu tugas Non-Proyek diselaraskan dengan Master.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#05828e] text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>
+                  Selaraskan Non-Proyek ({todoCalendarDigest.nonProjectMetadataDrifts.length})
+                </span>
+              </button>
+            )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('todoList')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            To-Do List
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('calendarTodoList')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Kalender
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('hariKhususCalendarTodoList')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Hari Khusus
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('jenisNonProyekTodoList')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Jenis Non-Proyek
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Niaga S-SALUR, POS Kasir, Promo & BEP Salur */}
+      <div className="xl:col-span-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+              salurCommerceDigest.totalIssueCount === 0
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400'
+                : salurCommerceDigest.criticalCount > 0
+                ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-400'
+                : 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800 text-[#05828e] dark:text-teal-400'
+            }`}
+          >
+            <ShoppingCart className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                Kendali Niaga S-SALUR, POS Kasir, Promo &amp; BEP Salur
+              </h3>
+              <span className="font-mono text-[11px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">
+                {salurCommerceDigest.totalIssueCount > 0
+                  ? `${salurCommerceDigest.totalIssueCount} temuan`
+                  : 'Sinkron'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 leading-relaxed">
+              <strong className="text-[#05828e] dark:text-teal-400">
+                {salurCommerceDigest.healthScorePct}% kesehatan niaga
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  salurCommerceDigest.transaksiIssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {salurCommerceDigest.transaksiIssueCount} celah Transaksi/COA
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  salurCommerceDigest.posIssueCount > 0
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {salurCommerceDigest.posIssueCount} preset POS
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  salurCommerceDigest.promoIssueCount > 0
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {salurCommerceDigest.promoIssueCount} siklus Promo
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  salurCommerceDigest.bepIssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {salurCommerceDigest.bepIssueCount} gap BEP &amp; Modal
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {salurCommerceDigest.paidMissingStockOutOrders.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickSyncPaidOrderStockOut(
+                  salurOrders,
+                  currentAdminName || 'Admin S-SALUR'
+                );
+                onShowToast?.(
+                  `${res.syncedCount} pesanan Paid dicatat potong stok keluar.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>
+                Catat Stock-Out ({salurCommerceDigest.paidMissingStockOutOrders.length})
+              </span>
+            </button>
+          )}
+
+          {salurCommerceDigest.unverifiedPaidCandidates.length > 0 &&
+            onUpdateSalurOrders && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickVerifyPaidSalurOrders(
+                    salurOrders,
+                    mutasiItems,
+                    currentAdminName || 'Admin S-SALUR',
+                    onUpdateSalurOrders,
+                    onUpdateMutasiItems
+                  );
+                  onShowToast?.(
+                    `${res.verifiedCount} pesanan diverifikasi Paid (${res.mutasiLinkedCount} mutasi tertaut).`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  Verifikasi Paid ({salurCommerceDigest.unverifiedPaidCandidates.length})
+                </span>
+              </button>
+            )}
+
+          {salurCommerceDigest.ordersMissingCoa.length > 0 &&
+            onUpdateSalurOrders && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickFillOrderItemCoa(
+                    salurOrders,
+                    salurItems,
+                    currentAdminName || 'Admin S-SALUR',
+                    onUpdateSalurOrders
+                  );
+                  onShowToast?.(
+                    `${res.updatedLineCount} item di ${res.updatedOrderCount} pesanan dilengkapi akun COA.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-[#05828e] text-[#05828e] dark:text-teal-400 hover:bg-[#05828e] hover:text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Lengkapi COA ({salurCommerceDigest.ordersMissingCoa.length})
+              </button>
+            )}
+
+          {salurCommerceDigest.posIssueCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickHealPosPreset(
+                  projects,
+                  undefined,
+                  currentAdminName || 'Kasir Salur'
+                );
+                onShowToast?.(
+                  res.healedFields.length > 0
+                    ? `Preset POS dipulihkan: ${res.healedFields.join(', ')}.`
+                    : 'Preset POS sudah dalam kondisi sehat.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Pulihkan POS ({salurCommerceDigest.posIssueCount})
+            </button>
+          )}
+
+          {salurCommerceDigest.expiredOngoingPromos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickCloseExpiredPromos(
+                  undefined,
+                  currentAdminName || 'Admin Promo'
+                );
+                onShowToast?.(
+                  `${res.closedCount} promo kedaluwarsa ditutup menjadi Berakhir.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Tutup Promo ({salurCommerceDigest.expiredOngoingPromos.length})
+            </button>
+          )}
+
+          {salurCommerceDigest.channelSyncGapPromos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickSyncPromoChannelsAndCodes(
+                  undefined,
+                  currentAdminName || 'Admin Promo'
+                );
+                onShowToast?.(
+                  `${res.syncedCount} promo diselaraskan daftar kanal & kode.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-amber-500 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Selaraskan Promo ({salurCommerceDigest.channelSyncGapPromos.length})
+            </button>
+          )}
+
+          {salurCommerceDigest.missingBepProducts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickSyncMissingBepRecords(
+                  salurOrders,
+                  salurItems,
+                  currentAdminName || 'Admin Keuangan'
+                );
+                onShowToast?.(
+                  `${res.addedCount} item berbayar ditambahkan ke Report BEP.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-[#05828e] text-[#05828e] dark:text-teal-400 hover:bg-[#05828e] hover:text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Sinkron BEP ({salurCommerceDigest.missingBepProducts.length})
+            </button>
+          )}
+
+          {salurCommerceDigest.connectableModalMutasiCandidates.some((c) =>
+            Boolean(c.matchedMutasi)
+          ) && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickConnectModalMutasi(
+                  mutasiItems,
+                  currentAdminName || 'Admin Keuangan'
+                );
+                onShowToast?.(
+                  `${res.linkedCount} mutasi debit royalti ditautkan ke Modal Item.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Tautkan Modal (
+              {
+                salurCommerceDigest.connectableModalMutasiCandidates.filter((c) =>
+                  Boolean(c.matchedMutasi)
+                ).length
+              }
+              )
+            </button>
+          )}
+
+          {salurCommerceDigest.estimatedValuationSkus.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickInitializeModalBatchesForEstimatedSkus(
+                  salurOrders,
+                  salurItems,
+                  currentAdminName || 'Admin Keuangan'
+                );
+                onShowToast?.(
+                  `${res.initializedCount} SKU fisik dibuatkan batch Modal untuk valuasi HPP.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#05828e] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Batch Valuasi ({salurCommerceDigest.estimatedValuationSkus.length})
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('transaksiSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Transaksi
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('posKasirTransaksiSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            POS Kasir
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('listPromoSSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Promo
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('reportBepSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Report BEP
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('reportPenjualanValuasiSalur')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Valuasi Stok</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

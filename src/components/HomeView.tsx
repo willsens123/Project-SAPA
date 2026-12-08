@@ -85,7 +85,7 @@ import {
 import { CoaAccount } from '../accountingData';
 import { KebutuhanPengeluaranItem } from '../kebutuhanPengeluaranData';
 import { PosPengeluaranGroup } from '../posPengeluaranData';
-import { JenisProyekItem, LoginActivityRecord, TemplatePMItem } from '../types';
+import { JenisNonProyekItem, JenisProyekItem, LoginActivityRecord, TemplatePMItem } from '../types';
 import { JenisGroupFunnelingItem } from '../funnelingData';
 import { AccountItem } from '../accountData';
 import { CutiKaryawanItem } from '../cutiKaryawanData';
@@ -156,6 +156,7 @@ interface HomeViewProps {
   templatePMList?: TemplatePMItem[];
   jenisGroupList?: JenisGroupFunnelingItem[];
   onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
   onBulkSaveListPMItems?: (itemsToUpdate: ListPMItem[]) => void;
   onAddListPMItems?: (newItems: ListPMItem[]) => void;
   cutiKaryawanList?: CutiKaryawanItem[];
@@ -176,6 +177,11 @@ interface HomeViewProps {
   onBulkSaveDharmaPatron?: (updated: DharmaPatronRutinItem[]) => void;
   onBulkSaveIdentitas?: (updated: IdentitasItem[]) => void;
   onBulkSaveOrganisasi?: (updated: OrganisasiItem[]) => void;
+  onBulkSaveProjects?: (updated: ProjectItem[]) => void;
+  onBulkSaveJenisProyek?: (updated: JenisProyekItem[]) => void;
+  jenisNonProyekList?: JenisNonProyekItem[];
+  onBulkSaveHariKhusus?: (updated: HariKhususItem[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
   isDivisionProjectScoped?: boolean;
 }
 
@@ -280,6 +286,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   templatePMList = [],
   jenisGroupList,
   onUpdateDonasiOrders,
+  onUpdateSalurOrders,
   onBulkSaveListPMItems,
   onAddListPMItems,
   cutiKaryawanList = [],
@@ -300,6 +307,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onBulkSaveDharmaPatron,
   onBulkSaveIdentitas,
   onBulkSaveOrganisasi,
+  onBulkSaveProjects,
+  onBulkSaveJenisProyek,
+  jenisNonProyekList = [],
+  onBulkSaveHariKhusus,
+  onUpdateCoaList,
   isDivisionProjectScoped = false,
 }) => {
   // Modal states
@@ -1086,6 +1098,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         currentAdminName={currentAdminName || currentUser?.namaLengkap || currentUser?.namaPanggilan}
         onUpdateMutasiItems={onUpdateMutasiItems}
         onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onUpdateSalurOrders={onUpdateSalurOrders}
         onBulkSaveListPMItems={onBulkSaveListPMItems}
         onAddListPMItems={onAddListPMItems}
         onBulkSaveVolunteerSSebar={onBulkSaveVolunteerSSebar}
@@ -1111,6 +1124,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onBulkSaveDharmaPatron={onBulkSaveDharmaPatron}
         onBulkSaveIdentitas={onBulkSaveIdentitas}
         onBulkSaveOrganisasi={onBulkSaveOrganisasi}
+        jenisProyekList={jenisProyekList}
+        jenisNonProyekList={jenisNonProyekList}
+        onBulkSaveProjects={onBulkSaveProjects}
+        onBulkSaveJenisProyek={onBulkSaveJenisProyek}
+        onBulkSaveHariKhusus={onBulkSaveHariKhusus}
+        onUpdateCoaList={onUpdateCoaList}
       />
 
       {/* ============================================================== */}

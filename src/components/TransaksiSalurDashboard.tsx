@@ -23,8 +23,9 @@ import {
   MessageCircle,
   ArrowUpRight,
 } from 'lucide-react';
-import { SalurOrder, SalurOrderItem } from '../salurData';
+import { SalurOrder, SalurOrderItem, SalurProduct } from '../salurData';
 import {
+  AppView,
   ComplaintItem,
   MutasiItem,
   RekeningItem,
@@ -33,6 +34,7 @@ import {
   ListPMItem,
   WhatsappDispatchLog,
 } from '../types';
+import { SalurCommerceControlPanel } from './SalurCommerceControlPanel';
 import { loadResiItems } from '../resiData';
 import { buildResiLogisticsDigest } from '../utils/resiLogisticsSlaHelper';
 import { IdentitasItem } from '../identitasData';
@@ -65,6 +67,8 @@ interface TransaksiSalurDashboardProps {
   onShowToast?: (msg: string) => void;
   onResiSaved?: (order: SalurOrder, resi: string) => void;
   onNavigateToResi?: () => void;
+  onNavigateView?: (view: AppView) => void;
+  salurProducts?: SalurProduct[];
   identitasList?: IdentitasItem[];
   organisasiList?: OrganisasiItem[];
   currentActorName?: string;
@@ -83,6 +87,8 @@ export const TransaksiSalurDashboard: React.FC<TransaksiSalurDashboardProps> = (
   onShowToast = (_msg: string) => {},
   onResiSaved,
   onNavigateToResi,
+  onNavigateView,
+  salurProducts,
   identitasList = [],
   organisasiList = [],
   currentActorName,
@@ -569,6 +575,19 @@ export const TransaksiSalurDashboard: React.FC<TransaksiSalurDashboardProps> = (
           )}
         </div>
       </div>
+
+      {/* Kendali Integritas Transaksi, Stock-Out & COA S-SALUR */}
+      <SalurCommerceControlPanel
+        mode="transaksi"
+        salurOrders={orders}
+        salurProducts={salurProducts}
+        mutasiItems={mutasiItems}
+        currentActorName={currentActorName || 'Admin S-SALUR'}
+        onUpdateOrders={onUpdateOrders}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Card: Daftar Pesanan */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col p-4 sm:p-6">

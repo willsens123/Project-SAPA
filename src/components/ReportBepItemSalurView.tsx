@@ -56,6 +56,13 @@ import {
   createOneClickReprintCard,
   ONGOING_SALUR_UPDATED_EVENT,
 } from '../utils/printProcurementProjectionHelper';
+import { SalurCommerceControlPanel } from './SalurCommerceControlPanel';
+import {
+  BEP_SALUR_UPDATED_EVENT,
+  SALUR_COMMERCE_AUDIT_UPDATED_EVENT,
+  loadStoredBepRecordsSafe,
+} from '../utils/salurCommerceAuditHelper';
+import { AppView } from '../types';
 
 interface ReportBepItemSalurViewProps {
   salurOrders?: SalurOrder[];
@@ -64,6 +71,7 @@ interface ReportBepItemSalurViewProps {
   onNavigateToModalItemSalur?: () => void;
   onNavigateToStokItemSalur?: () => void;
   onNavigateToOngoingCreateItem?: () => void;
+  onNavigateView?: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -74,6 +82,7 @@ export const ReportBepItemSalurView: React.FC<ReportBepItemSalurViewProps> = ({
   onNavigateToModalItemSalur,
   onNavigateToStokItemSalur,
   onNavigateToOngoingCreateItem,
+  onNavigateView,
   onShowToast = (_msg?: string) => {},
 }) => {
   // Main Tab: 'table' or 'diagram'
@@ -137,14 +146,21 @@ export const ReportBepItemSalurView: React.FC<ReportBepItemSalurViewProps> = ({
   const [bepProcurementTick, setBepProcurementTick] = useState(0);
 
   React.useEffect(() => {
-    const bump = () => setBepProcurementTick((p) => p + 1);
+    const bump = () => {
+      setRecords(loadStoredBepRecordsSafe());
+      setBepProcurementTick((p) => p + 1);
+    };
     window.addEventListener('stok_salur_updated', bump);
     window.addEventListener('stock_in_out_updated', bump);
     window.addEventListener(ONGOING_SALUR_UPDATED_EVENT, bump);
+    window.addEventListener(BEP_SALUR_UPDATED_EVENT, bump);
+    window.addEventListener(SALUR_COMMERCE_AUDIT_UPDATED_EVENT, bump);
     return () => {
       window.removeEventListener('stok_salur_updated', bump);
       window.removeEventListener('stock_in_out_updated', bump);
       window.removeEventListener(ONGOING_SALUR_UPDATED_EVENT, bump);
+      window.removeEventListener(BEP_SALUR_UPDATED_EVENT, bump);
+      window.removeEventListener(SALUR_COMMERCE_AUDIT_UPDATED_EVENT, bump);
     };
   }, []);
 
@@ -584,6 +600,16 @@ export const ReportBepItemSalurView: React.FC<ReportBepItemSalurViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Kendali Kelengkapan Ledger BEP & Mutasi Modal Royalti */}
+      <SalurCommerceControlPanel
+        mode="bep"
+        salurOrders={salurOrders}
+        bepRecordsOverride={records}
+        onBepRecordsUpdated={(updatedRecords) => setRecords(updatedRecords)}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* TAB 1: TABLE VIEW (Strict 1:1 match to user screenshot with Date Filter on top right) */}
       {activeTab === 'table' && (

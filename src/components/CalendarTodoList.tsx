@@ -43,12 +43,13 @@ import {
   FolderKanban,
   MapPin,
 } from 'lucide-react';
-import { ProjectItem, TodoTaskItem, TodoSubTaskItem, KaryawanItem, PrerequisiteSubTaskCondition } from '../types';
+import { AppView, JenisNonProyekItem, ProjectItem, TodoTaskItem, TodoSubTaskItem, KaryawanItem, PrerequisiteSubTaskCondition } from '../types';
 import { SapaTimelineTask, loadTimelineTasks, saveTimelineTasks } from '../timelineProyekSapaData';
 import { TimelineYangSudahDisetSection } from './TimelineYangSudahDisetSection';
 import { KegiatanVsTimelineView } from './KegiatanVsTimelineView';
 import { OngoingCreateItemSalurView } from './OngoingCreateItemSalurView';
 import { PapanTrelloView } from './PapanTrelloView';
+import { TodoCalendarControlPanel } from './TodoCalendarControlPanel';
 import { getOngoingItemSalurFromStorage, OngoingItemSalurCard } from '../ongoingItemSalurData';
 import {
   HariKhususItem,
@@ -62,8 +63,11 @@ interface CalendarTodoListProps {
   projects: ProjectItem[];
   projectTodos: Record<string, TodoTaskItem[]>;
   karyawanList: KaryawanItem[];
+  jenisNonProyekList?: JenisNonProyekItem[];
+  currentActorName?: string;
   onOpenFormTodoList?: (project?: ProjectItem) => void;
   onUpdateTasks?: (projectId: string, tasks: TodoTaskItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
   onShowToast?: (msg: string) => void;
   divisiOptions?: string[];
   hariKhususList?: HariKhususItem[];
@@ -71,6 +75,7 @@ interface CalendarTodoListProps {
   onNavigateToHariKhusus?: () => void;
   onNavigateToJenisNonProyek?: () => void;
   onNavigateToHome?: () => void;
+  onNavigateView?: (view: AppView) => void;
   initialDate?: string | null;
 }
 
@@ -238,8 +243,11 @@ export const CalendarTodoList: React.FC<CalendarTodoListProps> = ({
   projects,
   projectTodos,
   karyawanList,
+  jenisNonProyekList = [],
+  currentActorName = 'Admin Kalender',
   onOpenFormTodoList,
   onUpdateTasks,
+  onUpdateAllProjectTodos,
   onShowToast,
   divisiOptions,
   hariKhususList: propHariKhususList,
@@ -247,6 +255,7 @@ export const CalendarTodoList: React.FC<CalendarTodoListProps> = ({
   onNavigateToHariKhusus,
   onNavigateToJenisNonProyek,
   onNavigateToHome,
+  onNavigateView,
   initialDate,
 }) => {
   const availableCalendarDivisi =
@@ -3465,6 +3474,38 @@ export const CalendarTodoList: React.FC<CalendarTodoListProps> = ({
           </div>
         )}
         </div>
+
+        <TodoCalendarControlPanel
+          mode="calendar"
+          projects={projects}
+          projectTodos={projectTodos}
+          hariKhususList={internalHariKhususList}
+          jenisNonProyekList={jenisNonProyekList}
+          currentActorName={currentActorName}
+          onUpdateAllProjectTodos={(nextMap) => {
+            if (onUpdateAllProjectTodos) {
+              onUpdateAllProjectTodos(nextMap);
+              return;
+            }
+            if (onUpdateTasks) {
+              Object.entries(nextMap).forEach(([pid, tasks]) => {
+                if (projectTodos[pid] !== tasks) {
+                  onUpdateTasks(pid, tasks);
+                }
+              });
+            }
+          }}
+          onJumpToCalendarDate={(dateIso) => {
+            const parts = dateIso.split('-').map(Number);
+            if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+              setCurrentYear(parts[0]);
+              setCurrentMonth(parts[1] - 1);
+              setActiveTab('kegiatan');
+            }
+          }}
+          onNavigateView={onNavigateView}
+          onShowToast={onShowToast}
+        />
 
         {/* Month & Year Selector Row (Only on Kegiatan & Post tabs) */}
         {(activeTab === 'kegiatan' || activeTab === 'post') && (

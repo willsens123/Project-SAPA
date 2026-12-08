@@ -15,9 +15,10 @@ import {
 } from 'lucide-react';
 import { CutiKaryawanItem } from '../cutiKaryawanData';
 import { HariKhususItem } from '../hariKhususData';
-import { ProjectItem, TodoTaskItem, KaryawanItem } from '../types';
+import { ProjectItem, TodoTaskItem, KaryawanItem, AppView, JenisNonProyekItem } from '../types';
 import { getPapanTrelloCardsFromStorage } from '../papanTrelloData';
 import { SdmWorkloadControlPanel } from './SdmWorkloadControlPanel';
+import { TodoCalendarControlPanel } from './TodoCalendarControlPanel';
 
 interface TodoListDashboardProps {
   projects: ProjectItem[];
@@ -25,11 +26,14 @@ interface TodoListDashboardProps {
   karyawanList: KaryawanItem[];
   cutiList?: CutiKaryawanItem[];
   hariKhususList?: HariKhususItem[];
+  jenisNonProyekList?: JenisNonProyekItem[];
+  currentActorName?: string;
   onToggleComplete: (projectId: string, taskId: string, subTaskId: string | null) => void;
   onOpenFormTodoList: (project: ProjectItem) => void;
   onAddNewTodo: () => void;
   onDeleteTodoItem?: (projectId: string, taskId: string, subTaskId: string | null) => void;
   onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onNavigateView?: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -63,11 +67,14 @@ export const TodoListDashboard: React.FC<TodoListDashboardProps> = ({
   karyawanList,
   cutiList = [],
   hariKhususList,
+  jenisNonProyekList = [],
+  currentActorName = 'Admin To-Do List',
   onToggleComplete,
   onOpenFormTodoList,
   onAddNewTodo,
   onDeleteTodoItem,
   onUpdateAllProjectTodos,
+  onNavigateView,
   onShowToast,
 }) => {
   const [activeTab, setActiveTab] = useState<TodoTab>('upcoming');
@@ -763,6 +770,18 @@ export const TodoListDashboard: React.FC<TodoListDashboardProps> = ({
         projects={projects}
         projectTodos={projectTodos}
         onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onShowToast={onShowToast}
+      />
+
+      <TodoCalendarControlPanel
+        mode="todo"
+        projects={projects}
+        projectTodos={projectTodos}
+        hariKhususList={hariKhususList || []}
+        jenisNonProyekList={jenisNonProyekList}
+        currentActorName={currentActorName}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onNavigateView={onNavigateView}
         onShowToast={onShowToast}
       />
 
