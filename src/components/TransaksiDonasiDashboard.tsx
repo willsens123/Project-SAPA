@@ -41,6 +41,10 @@ import {
   generateKodeTransaksi,
   getUrutanTransaksiPerTahun,
 } from '../utils/kodeTransaksiHelper';
+import { CoaAccount } from '../accountingData';
+import { PosPemasukanGroup } from '../posPemasukanData';
+import { ViaTransaksiDonasiItem } from '../viaDonasiData';
+import { DonasiAllocationPelimpahanControlPanel } from './DonasiAllocationPelimpahanControlPanel';
 
 interface TransaksiDonasiDashboardProps {
   orders: DonasiOrder[];
@@ -57,6 +61,10 @@ interface TransaksiDonasiDashboardProps {
   dharmaPatronList?: DharmaPatronRutinItem[];
   onLogWhatsappToListPM?: (item: ListPMItem) => void;
   onNavigateView?: (view: AppView) => void;
+  coaList?: CoaAccount[];
+  posPemasukanList?: PosPemasukanGroup[];
+  viaDonasiList?: ViaTransaksiDonasiItem[];
+  onUpdateViaDonasiList?: (updated: ViaTransaksiDonasiItem[]) => void;
 }
 
 export const TransaksiDonasiDashboard: React.FC<TransaksiDonasiDashboardProps> = ({
@@ -74,6 +82,10 @@ export const TransaksiDonasiDashboard: React.FC<TransaksiDonasiDashboardProps> =
   dharmaPatronList = [],
   onLogWhatsappToListPM,
   onNavigateView,
+  coaList = [],
+  posPemasukanList = [],
+  viaDonasiList,
+  onUpdateViaDonasiList,
 }) => {
   const [activeTab, setActiveTab] = useState<'Semua' | 'Belum Bayar' | 'Belum Konek Mutasi'>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
@@ -512,6 +524,24 @@ export const TransaksiDonasiDashboard: React.FC<TransaksiDonasiDashboardProps> =
         currentActorName={currentActorName}
         onUpdateDonasiOrders={onUpdateOrders}
         onTriggerKwitansiWa={(ord) => handleOpenWaKwitansiModal(ord, undefined, true)}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
+      {/* Panel Kendali Transaksi D-DONASI, COA/Pos & Mutasi CR */}
+      <DonasiAllocationPelimpahanControlPanel
+        mode="transaksi"
+        donasiOrders={orders}
+        mutasiItems={mutasiItems}
+        identitasList={identitasList}
+        coaList={coaList}
+        posPemasukanList={posPemasukanList}
+        viaDonasiList={viaDonasiList}
+        currentActorName={currentActorName}
+        onUpdateDonasiOrders={onUpdateOrders}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onUpdateViaDonasiList={onUpdateViaDonasiList}
+        onOpenConnectMutasiForOrder={handleOpenConnectMutasiModal}
         onNavigateView={onNavigateView}
         onShowToast={onShowToast}
       />

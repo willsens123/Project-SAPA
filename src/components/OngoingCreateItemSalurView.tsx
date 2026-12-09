@@ -51,6 +51,7 @@ import { ProjectItem, TodoTaskItem, KaryawanItem } from '../types';
 import { PapanTrelloView } from './PapanTrelloView';
 import { SalurOrder, SalurProduct } from '../salurData';
 import { PrintProcurementProjectionPanel } from './PrintProcurementProjectionPanel';
+import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
 import { ONGOING_SALUR_UPDATED_EVENT } from '../utils/printProcurementProjectionHelper';
 
 interface OngoingCreateItemSalurViewProps {
@@ -66,6 +67,9 @@ interface OngoingCreateItemSalurViewProps {
   onShowToast?: (msg: string) => void;
   onNavigateToItemSalur?: () => void;
   onNavigateToStokItemSalur?: () => void;
+  onNavigateToModalItemSalur?: () => void;
+  onNavigateToStockInOutSalur?: () => void;
+  onNavigateToNamaPercetakan?: () => void;
   salurItems?: SalurProduct[];
   salurOrders?: SalurOrder[];
   forcedTab?: 'kanban' | 'list' | 'tracker';
@@ -87,6 +91,9 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
   onShowToast = (_msg: string) => {},
   onNavigateToItemSalur,
   onNavigateToStokItemSalur,
+  onNavigateToModalItemSalur,
+  onNavigateToStockInOutSalur,
+  onNavigateToNamaPercetakan,
   salurItems,
   salurOrders,
   forcedTab,
@@ -1345,6 +1352,20 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
           );
         }}
         onRefreshParentData={() => setCards(getOngoingItemSalurFromStorage())}
+      />
+
+      {/* Jembatan Cetak Ulang Selesai ke Modal Item & Audit Percetakan */}
+      <InventoryModalPrintControlPanel
+        mode="cetak"
+        salurItems={salurItems}
+        salurOrders={salurOrders}
+        ongoingCards={cards}
+        onShowToast={onShowToast}
+        onRefreshParentData={() => setCards(getOngoingItemSalurFromStorage())}
+        onNavigateToStok={onNavigateToStokItemSalur}
+        onNavigateToModal={onNavigateToModalItemSalur}
+        onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onNavigateToPercetakan={onNavigateToNamaPercetakan}
       />
 
       {/* 3. MAIN VIEW: Papan Trello (Kanban) */}

@@ -332,7 +332,7 @@ function getAjarMutasiConnection(
 }
 
 function getMutasiRemainingBalance(mutasi: MutasiItem): number {
-  const base = Math.abs(mutasi.nominal || 0);
+  const base = Math.abs(mutasi.amount || 0);
   const used = (mutasi.linkedTransactions || []).reduce(
     (sum, l) => sum + Math.abs(l.nominalAkhir || 0),
     0
@@ -354,12 +354,12 @@ function findBestMutasiCandidateForAjar(
   let bestScore = 0;
 
   for (const m of mutasiItems) {
-    if (m.dbCr !== 'CR') continue;
+    if (m.type !== 'CR') continue;
     const remaining = getMutasiRemainingBalance(m);
     if (remaining < targetAmount - 1000) continue;
 
     let score = 0;
-    const mutAmount = Math.abs(m.nominal || 0);
+    const mutAmount = Math.abs(m.amount || 0);
     if (Math.abs(mutAmount - targetAmount) < 1) {
       score += 65;
     } else if (Math.abs(remaining - targetAmount) < 1) {
@@ -370,7 +370,7 @@ function findBestMutasiCandidateForAjar(
       continue;
     }
 
-    const mIso = parseFinancialDateToIso(m.tanggal);
+    const mIso = parseFinancialDateToIso(m.date);
     if (txIso && mIso) {
       const dayDiff = Math.abs(diffDaysBetweenIso(mIso, txIso));
       if (dayDiff === 0) score += 25;
@@ -378,7 +378,7 @@ function findBestMutasiCandidateForAjar(
       else if (dayDiff <= 7) score += 10;
     }
 
-    const desc = `${m.keterangan || ''} ${m.catatan || ''}`.toLowerCase();
+    const desc = `${m.keteranganBank || ''} ${m.catatan || ''}`.toLowerCase();
     if (orderCodeNorm && desc.includes(orderCodeNorm)) score += 20;
     const nameTokens = customerNorm
       .replace(/^\d+\s*/, '')
@@ -591,7 +591,7 @@ export function buildAjarSSebarAuditDigest(params: {
         bestMutasiCandidate: candidate.mutasi,
         candidateScore: candidate.score,
         reason: candidate.mutasi
-          ? `Transaksi Paid tanpa kode mutasi · kandidat mutasi Rp${Math.round(Math.abs(candidate.mutasi.nominal || 0)).toLocaleString('id-ID')} (${candidate.mutasi.tanggal}) siap dicocokkan`
+          ? `Transaksi Paid tanpa kode mutasi · kandidat mutasi Rp${Math.round(Math.abs(candidate.mutasi.amount || 0)).toLocaleString('id-ID')} (${candidate.mutasi.date}) siap dicocokkan`
           : `Transaksi Paid (Rp${Math.round(targetAmount).toLocaleString('id-ID')}) belum terhubung ke mutasi bank`,
       });
     } else if (!isPaidBadge && targetAmount > 0) {
@@ -621,7 +621,7 @@ export function buildAjarSSebarAuditDigest(params: {
         (codeGuess && id.codeId === codeGuess) ||
         (nameGuess && id.namaLengkap.toLowerCase().trim() === nameGuess)
     );
-    if (!matchedId || !matchedId.nomorHp || matchedId.nomorHp.trim() === '' || matchedId.nomorHp.trim() === '-') {
+    if (!matchedId || !matchedId.nomorHandPhone || matchedId.nomorHandPhone.trim() === '' || matchedId.nomorHandPhone.trim() === '-') {
       ajarIncompleteContactCount++;
       ajarTxIssues.push({
         tx,
@@ -970,7 +970,7 @@ export function executeOneClickAutoConnectAjarMutasi(
       nominalAkhir: Math.abs(targetAmount),
       sourceType: 'ajar',
       sourceId: tx.id,
-      label: `A-AJAR · ${tx.customerId || tx.eventName}`,
+      keterangan: `A-AJAR · ${tx.customerId || tx.eventName}`,
       createdAt: new Date().toISOString(),
     });
   });
@@ -1045,9 +1045,8 @@ export function executeOneClickSyncAjarPaidFromMutasi(
           {
             id: `sp-ajar-${Date.now()}`,
             nominal: targetAmount,
-            rekening: matchedMutasi?.rekeningBank || 'Mutasi Bank Terverifikasi',
-            tanggalPembayaran: matchedMutasi?.tanggal || tx.date,
-            catatan: `Sinkron otomatis dari Mutasi Bank (${matchedMutasi?.kode || 'CR'})`,
+            rekening: matchedMutasi?.bankAccount || 'Mutasi Bank Terverifikasi',
+            tanggalPembayaran: matchedMutasi?.date || tx.date,
           },
         ];
 
@@ -1229,8 +1228,8 @@ export function executeOneClickSyncVolunteersWithIdentitas(
     const nextIdentitasId = vol.identitasId || matched.id;
     const nextNoHp =
       !vol.noHp || vol.noHp.trim() === '' || vol.noHp.trim() === '-'
-        ? matched.nomorHp && matched.nomorHp !== '-'
-          ? matched.nomorHp
+        ? matched.nomorHandPhone && matched.nomorHandPhone !== '-'
+          ? matched.nomorHandPhone
           : vol.noHp
         : vol.noHp;
     const nextEmail =

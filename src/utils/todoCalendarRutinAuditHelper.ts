@@ -957,7 +957,7 @@ export function executeOneClickGenerateDueRutinCycles(
   if (generatedCount > 0) {
     onUpdateAllProjectTodos(nextMap);
     dispatchAuditEvent({
-      module: 'TO-DO',
+      module: 'PROYEK',
       recordId: `RUTIN-${Date.now()}`,
       recordTitle: `${generatedCount} Siklus Tugas Rutin`,
       actionType: 'Tambah',
@@ -1061,7 +1061,7 @@ export function executeOneClickSyncParentAndMissingDeadlines(
   if (syncedParents > 0 || filledDeadlines > 0) {
     onUpdateAllProjectTodos(nextMap);
     dispatchAuditEvent({
-      module: 'TO-DO',
+      module: 'PROYEK',
       recordId: `SYNC-TODO-${Date.now()}`,
       recordTitle: `${syncedParents} Induk + ${filledDeadlines} Tenggat`,
       actionType: 'Ubah',
@@ -1148,7 +1148,7 @@ export function executeOneClickShiftHolidayTasks(
   if (shiftedCount > 0) {
     onUpdateAllProjectTodos(nextMap);
     dispatchAuditEvent({
-      module: 'TO-DO',
+      module: 'PROYEK',
       recordId: `SHIFT-LIBUR-${Date.now()}`,
       recordTitle: `${shiftedCount} Jadwal To-Do`,
       actionType: 'Ubah',
@@ -1235,7 +1235,7 @@ export function executeOneClickCleanOrphanPrerequisites(
   if (cleanedCount > 0) {
     onUpdateAllProjectTodos(nextMap);
     dispatchAuditEvent({
-      module: 'TO-DO',
+      module: 'PROYEK',
       recordId: `PREREQ-${Date.now()}`,
       recordTitle: `${cleanedCount} Ketergantungan Tugas`,
       actionType: 'Ubah',
@@ -1300,7 +1300,7 @@ export function executeOneClickScheduleUnscheduledPosts(
   if (scheduledCount > 0) {
     onUpdateAllProjectTodos(nextMap);
     dispatchAuditEvent({
-      module: 'TO-DO',
+      module: 'PROYEK',
       recordId: `POST-SCHED-${Date.now()}`,
       recordTitle: `${scheduledCount} Tugas Post Media`,
       actionType: 'Ubah',
@@ -1358,7 +1358,7 @@ export function executeOneClickSeedMissingYearHariKhusus(
     );
     onBulkSaveHariKhusus(nextList);
     dispatchAuditEvent({
-      module: 'TO-DO',
+      module: 'PROYEK',
       recordId: `HK-YEAR-${Date.now()}`,
       recordTitle: `${additions.length} Hari Besar (${yearsAdded.join(', ')})`,
       actionType: 'Tambah',
@@ -1424,7 +1424,7 @@ export function executeOneClickNormalizeHariKhususDuplicatesAndLibur(
     );
     onBulkSaveHariKhusus(nextList);
     dispatchAuditEvent({
-      module: 'TO-DO',
+      module: 'PROYEK',
       recordId: `HK-NORM-${Date.now()}`,
       recordTitle: `${fixedLiburCount} Status Libur · ${mergedDuplicatesCount} Duplikat`,
       actionType: 'Ubah',
@@ -1508,7 +1508,7 @@ export function executeOneClickAlignNonProjectCategories(
   if (alignedCount > 0) {
     onUpdateAllProjectTodos(nextMap);
     dispatchAuditEvent({
-      module: 'TO-DO',
+      module: 'PROYEK',
       recordId: `JNP-ALIGN-${Date.now()}`,
       recordTitle: `${alignedCount} Kartu Tugas Non-Proyek`,
       actionType: 'Ubah',
@@ -1592,7 +1592,7 @@ export function executeOneClickSeedEmptyNonProjectDrafts(
   if (seededCategoriesCount > 0) {
     onUpdateAllProjectTodos(nextMap);
     dispatchAuditEvent({
-      module: 'TO-DO',
+      module: 'PROYEK',
       recordId: `JNP-SEED-${Date.now()}`,
       recordTitle: `${seededCategoriesCount} Kategori Jenis Non-Proyek`,
       actionType: 'Tambah',

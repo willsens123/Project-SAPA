@@ -85,13 +85,26 @@ import {
 import { CoaAccount } from '../accountingData';
 import { KebutuhanPengeluaranItem } from '../kebutuhanPengeluaranData';
 import { PosPengeluaranGroup } from '../posPengeluaranData';
-import { JenisNonProyekItem, JenisProyekItem, LoginActivityRecord, TemplatePMItem } from '../types';
+import {
+  DuplicatePair,
+  JenisNonProyekItem,
+  JenisPanggilanItem,
+  JenisProyekItem,
+  LoginActivityRecord,
+  MengenalYpplnItem,
+  MergeSessionRecord,
+  PekerjaanItem,
+  TemplatePMItem,
+  TriyanaItem,
+} from '../types';
 import { JenisGroupFunnelingItem } from '../funnelingData';
 import { AccountItem } from '../accountData';
 import { CutiKaryawanItem } from '../cutiKaryawanData';
 import { HariKhususItem } from '../hariKhususData';
 import { QuickReplyItem } from '../quickReplyData';
 import { FaqItem, TentangFaqItem } from '../faqData';
+import { SubJenisItemDonasiItem } from '../subJenisDonasiData';
+import { ViaTransaksiDonasiItem } from '../viaDonasiData';
 
 interface PersonalNote {
   id: string;
@@ -183,6 +196,22 @@ interface HomeViewProps {
   onBulkSaveHariKhusus?: (updated: HariKhususItem[]) => void;
   onUpdateCoaList?: (updated: CoaAccount[]) => void;
   isDivisionProjectScoped?: boolean;
+  onUpdateSalurItems?: (updated: SalurProduct[]) => void;
+  subJenisDonasiList?: SubJenisItemDonasiItem[];
+  onUpdateSubJenisDonasi?: (updated: SubJenisItemDonasiItem[]) => void;
+  viaDonasiList?: ViaTransaksiDonasiItem[];
+  onUpdateViaDonasiList?: (updated: ViaTransaksiDonasiItem[]) => void;
+  duplicatePairs?: DuplicatePair[];
+  mergeSessionRecords?: MergeSessionRecord[];
+  onMergePairsBatch?: (pairs: DuplicatePair[]) => void;
+  jenisPanggilanList?: JenisPanggilanItem[];
+  triyanaList?: TriyanaItem[];
+  pekerjaanList?: PekerjaanItem[];
+  mengenalYpplnList?: MengenalYpplnItem[];
+  onUpdateJenisPanggilan?: (updated: JenisPanggilanItem[]) => void;
+  onUpdateTriyana?: (updated: TriyanaItem[]) => void;
+  onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
+  onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
 }
 
 const MONTH_NAMES = [
@@ -313,6 +342,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onBulkSaveHariKhusus,
   onUpdateCoaList,
   isDivisionProjectScoped = false,
+  onUpdateSalurItems,
+  subJenisDonasiList,
+  onUpdateSubJenisDonasi,
+  viaDonasiList,
+  onUpdateViaDonasiList,
+  duplicatePairs,
+  mergeSessionRecords,
+  onMergePairsBatch,
+  jenisPanggilanList,
+  triyanaList,
+  pekerjaanList,
+  mengenalYpplnList,
+  onUpdateJenisPanggilan,
+  onUpdateTriyana,
+  onUpdatePekerjaan,
+  onUpdateMengenalYppln,
 }) => {
   // Modal states
   const [isChangeUserOpen, setIsChangeUserOpen] = useState(false);
@@ -1130,6 +1175,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onBulkSaveJenisProyek={onBulkSaveJenisProyek}
         onBulkSaveHariKhusus={onBulkSaveHariKhusus}
         onUpdateCoaList={onUpdateCoaList}
+        posPemasukanList={posPemasukanList}
+        onUpdateSalurItems={onUpdateSalurItems}
+        subJenisDonasiList={subJenisDonasiList}
+        onUpdateSubJenisDonasi={onUpdateSubJenisDonasi}
+        viaDonasiList={viaDonasiList}
+        onUpdateViaDonasiList={onUpdateViaDonasiList}
+        duplicatePairs={duplicatePairs}
+        mergeSessionRecords={mergeSessionRecords}
+        onMergePairsBatch={onMergePairsBatch}
+        jenisPanggilanList={jenisPanggilanList}
+        triyanaList={triyanaList}
+        pekerjaanList={pekerjaanList}
+        mengenalYpplnList={mengenalYpplnList}
+        onUpdateJenisPanggilan={onUpdateJenisPanggilan}
+        onUpdateTriyana={onUpdateTriyana}
+        onUpdatePekerjaan={onUpdatePekerjaan}
+        onUpdateMengenalYppln={onUpdateMengenalYppln}
       />
 
       {/* ============================================================== */}

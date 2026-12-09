@@ -40,9 +40,16 @@ import {
   getSubJenisDonasiFromStorage,
   saveSubJenisDonasiToStorage,
 } from '../subJenisDonasiData';
-import { TemplatePMItem } from '../types';
+import { AppView, TemplatePMItem } from '../types';
 import { loadTemplatePM } from '../templatePMData';
 import { ModalCreateTandaTerimaDonasi } from './ModalCreateTandaTerimaDonasi';
+import { PosPemasukanGroup } from '../posPemasukanData';
+import { DonasiOrder } from '../donasiData';
+import { DonasiAllocationPelimpahanControlPanel } from './DonasiAllocationPelimpahanControlPanel';
+import {
+  DONASI_ALLOCATION_AUDIT_UPDATED_EVENT,
+  loadStoredItemDonasiEvents,
+} from '../utils/donasiAllocationPelimpahanAuditHelper';
 
 interface ItemDonasiViewProps {
   onShowToast?: (msg: string) => void;
@@ -52,6 +59,10 @@ interface ItemDonasiViewProps {
   onUpdateSubJenisList?: (items: SubJenisItemDonasiItem[]) => void;
   onNavigateToFormTemplatePM?: (initialData?: Partial<TemplatePMItem>) => void;
   onNavigateToAlokasiSalur?: (evt: ItemDonasiEvent, child?: ItemDonasiChild) => void;
+  posPemasukanList?: PosPemasukanGroup[];
+  donasiOrders?: DonasiOrder[];
+  currentActorName?: string;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const ItemDonasiView: React.FC<ItemDonasiViewProps> = ({
@@ -62,6 +73,10 @@ export const ItemDonasiView: React.FC<ItemDonasiViewProps> = ({
   onUpdateSubJenisList,
   onNavigateToFormTemplatePM,
   onNavigateToAlokasiSalur,
+  posPemasukanList = [],
+  donasiOrders,
+  currentActorName,
+  onNavigateView,
 }) => {
   // Persistence via localStorage
   const [events, setEvents] = useState<ItemDonasiEvent[]>(() => {
@@ -93,6 +108,17 @@ export const ItemDonasiView: React.FC<ItemDonasiViewProps> = ({
       setSubJenisItems(subJenisList);
     }
   }, [subJenisList]);
+
+  useEffect(() => {
+    const handleAuditSync = () => {
+      setEvents(loadStoredItemDonasiEvents());
+      setSubJenisItems(getSubJenisDonasiFromStorage());
+    };
+    window.addEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, handleAuditSync);
+    return () => {
+      window.removeEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, handleAuditSync);
+    };
+  }, []);
 
   // Carousel ref and selected sub-jenis filter state
   const carouselContainerRef = useRef<HTMLDivElement>(null);
@@ -571,6 +597,24 @@ export const ItemDonasiView: React.FC<ItemDonasiViewProps> = ({
           <span>Add</span>
         </button>
       </div>
+
+      {/* Panel Kendali Program D-DONASI, Pemetaan Template & Sub-Jenis */}
+      <DonasiAllocationPelimpahanControlPanel
+        mode="item"
+        donasiOrders={donasiOrders}
+        itemDonasiEvents={events}
+        subJenisDonasiList={subJenisItems}
+        posPemasukanList={posPemasukanList}
+        templatePMList={templatePMList}
+        currentActorName={currentActorName}
+        onUpdateSubJenisDonasi={(updated) => {
+          setSubJenisItems(updated);
+          onUpdateSubJenisList?.(updated);
+        }}
+        onOpenAlokasiForProgram={(evt) => onNavigateToAlokasiSalur?.(evt)}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Horizontal Stats Cards with Carousel Nav displaying all Sub-Jenis D-DONASI with real-time ongoing counts */}
       <div className="flex items-center gap-2 sm:gap-3 mb-6">

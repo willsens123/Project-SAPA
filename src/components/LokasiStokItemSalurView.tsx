@@ -22,15 +22,23 @@ import {
   deleteLokasiStokSalur,
   getStoredGudangSalurData,
 } from '../stokSalurData';
+import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
+import { INVENTORY_MODAL_AUDIT_UPDATED_EVENT } from '../utils/inventoryModalPrintAuditHelper';
 
 interface LokasiStokItemSalurViewProps {
   onShowToast: (message: string) => void;
   onNavigateToStokItemSalur?: (selectedGudang?: string) => void;
+  onNavigateToStockInOutSalur?: () => void;
+  onNavigateToModalItemSalur?: () => void;
+  onNavigateToOngoingCreateItem?: () => void;
 }
 
 export const LokasiStokItemSalurView: React.FC<LokasiStokItemSalurViewProps> = ({
   onShowToast,
   onNavigateToStokItemSalur,
+  onNavigateToStockInOutSalur,
+  onNavigateToModalItemSalur,
+  onNavigateToOngoingCreateItem,
 }) => {
   const [locations, setLocations] = useState<LokasiStokItemSalur[]>(() =>
     getStoredLokasiStokSalur()
@@ -66,11 +74,15 @@ export const LokasiStokItemSalurView: React.FC<LokasiStokItemSalurViewProps> = (
     setLocations(getStoredLokasiStokSalur());
   };
 
-  // Refresh automatically when cloud sync updates Stok S-SALUR storage
+  // Refresh automatically when cloud sync or audit panel updates Stok S-SALUR storage
   React.useEffect(() => {
     const handleCloudUpdate = () => setLocations(getStoredLokasiStokSalur());
     window.addEventListener('stok_salur_updated', handleCloudUpdate);
-    return () => window.removeEventListener('stok_salur_updated', handleCloudUpdate);
+    window.addEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, handleCloudUpdate);
+    return () => {
+      window.removeEventListener('stok_salur_updated', handleCloudUpdate);
+      window.removeEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, handleCloudUpdate);
+    };
   }, []);
 
   // Open modal for adding
@@ -320,6 +332,18 @@ export const LokasiStokItemSalurView: React.FC<LokasiStokItemSalurViewProps> = (
           </button>
         </div>
       </div>
+
+      {/* Kendali Master Lokasi & Integritas Gudang */}
+      <InventoryModalPrintControlPanel
+        mode="lokasi"
+        lokasiList={locations}
+        onShowToast={onShowToast}
+        onRefreshParentData={reloadData}
+        onNavigateToStok={() => onNavigateToStokItemSalur?.()}
+        onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onNavigateToModal={onNavigateToModalItemSalur}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
+      />
 
       {/* Main Table Container: Clean White Card matching image.png */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-6 overflow-x-auto">

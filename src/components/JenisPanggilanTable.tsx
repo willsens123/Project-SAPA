@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
 import { EyeOff, Search, SlidersHorizontal, Plus, MoreVertical, X, Edit2, Trash2, Check } from 'lucide-react';
-import { JenisPanggilanItem } from '../types';
+import { IdentitasItem } from '../identitasData';
+import {
+  AppView,
+  JenisPanggilanItem,
+  MengenalYpplnItem,
+  OrganisasiItem,
+  PekerjaanItem,
+  TriyanaItem,
+} from '../types';
+import { MasterIdentitasOrgControlPanel } from './MasterIdentitasOrgControlPanel';
 
 interface JenisPanggilanTableProps {
   items: JenisPanggilanItem[];
@@ -8,6 +17,18 @@ interface JenisPanggilanTableProps {
   onEditItem: (item: JenisPanggilanItem) => void;
   onDeleteItem: (id: string) => void;
   onSaveItem?: (item: JenisPanggilanItem) => void;
+  identitasList?: IdentitasItem[];
+  organisasiList?: OrganisasiItem[];
+  triyanaList?: TriyanaItem[];
+  pekerjaanList?: PekerjaanItem[];
+  mengenalYpplnList?: MengenalYpplnItem[];
+  currentActorName?: string;
+  onUpdateJenisPanggilan?: (updated: JenisPanggilanItem[]) => void;
+  onUpdateTriyana?: (updated: TriyanaItem[]) => void;
+  onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
+  onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export const JenisPanggilanTable: React.FC<JenisPanggilanTableProps> = ({
@@ -15,6 +36,18 @@ export const JenisPanggilanTable: React.FC<JenisPanggilanTableProps> = ({
   onAddClick,
   onEditItem,
   onDeleteItem,
+  identitasList = [],
+  organisasiList = [],
+  triyanaList = [],
+  pekerjaanList = [],
+  mengenalYpplnList = [],
+  currentActorName = 'Admin Referensi',
+  onUpdateJenisPanggilan,
+  onUpdateTriyana,
+  onUpdatePekerjaan,
+  onUpdateMengenalYppln,
+  onNavigateView,
+  onShowToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -112,6 +145,24 @@ export const JenisPanggilanTable: React.FC<JenisPanggilanTableProps> = ({
           <span>Add</span>
         </button>
       </div>
+
+      {/* Kendali Master Identitas, Duplikat, Merge & Organisasi */}
+      <MasterIdentitasOrgControlPanel
+        mode="jenis_panggilan"
+        identitasList={identitasList}
+        organisasiList={organisasiList}
+        jenisPanggilanList={items}
+        triyanaList={triyanaList}
+        pekerjaanList={pekerjaanList}
+        mengenalYpplnList={mengenalYpplnList}
+        currentActorName={currentActorName}
+        onUpdateJenisPanggilan={onUpdateJenisPanggilan}
+        onUpdateTriyana={onUpdateTriyana}
+        onUpdatePekerjaan={onUpdatePekerjaan}
+        onUpdateMengenalYppln={onUpdateMengenalYppln}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Table Container */}
       <div className="bg-white rounded-xl border border-slate-100 shadow-xs overflow-x-auto">

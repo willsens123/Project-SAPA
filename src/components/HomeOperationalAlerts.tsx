@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  FileSpreadsheet,
+  GitMerge,
   HeartHandshake,
   ListTodo,
   MessageCircle,
@@ -23,18 +25,24 @@ import {
   AppView,
   ComplaintItem,
   DharmaPatronRutinItem,
+  DuplicatePair,
   JenisNonProyekItem,
+  JenisPanggilanItem,
   JenisProyekItem,
   KaryawanItem,
   ListPMItem,
   LoginActivityRecord,
+  MengenalYpplnItem,
+  MergeSessionRecord,
   MutasiItem,
   OrganisasiItem,
   PatronWhatsappBillingLog,
+  PekerjaanItem,
   ProjectItem,
   RekeningItem,
   TemplatePMItem,
   TodoTaskItem,
+  TriyanaItem,
   VolunteerAJarItem,
   VolunteerSSebarItem,
 } from '../types';
@@ -162,6 +170,38 @@ import {
   executeOneClickSyncPromoChannelsAndCodes,
   executeOneClickVerifyPaidSalurOrders,
 } from '../utils/salurCommerceAuditHelper';
+import {
+  INVENTORY_MODAL_AUDIT_UPDATED_EVENT,
+  MODAL_SALUR_UPDATED_EVENT,
+  buildInventoryModalPrintAuditDigest,
+  executeOneClickAutoLinkModalMutasi,
+  executeOneClickMergeDuplicateStokItems,
+  executeOneClickNormalizeLocationsAndLogs,
+  executeOneClickRecordDonePrintToModal,
+  executeOneClickSyncModalStockAndTotals,
+  executeOneClickSyncStokHeaderAndGudang,
+} from '../utils/inventoryModalPrintAuditHelper';
+import { PosPemasukanGroup } from '../posPemasukanData';
+import { SubJenisItemDonasiItem } from '../subJenisDonasiData';
+import { ViaTransaksiDonasiItem } from '../viaDonasiData';
+import {
+  DONASI_ALLOCATION_AUDIT_UPDATED_EVENT,
+  buildDonasiAllocationPelimpahanDigest,
+  executeOneClickAssignSubJenisDonasiPos,
+  executeOneClickAutoLinkDonasiMutasi,
+  executeOneClickCleanPelimpahanDuplicatesAndBadges,
+  executeOneClickFillDonasiCoaAndPos,
+  executeOneClickFinalizeAndLinkAlokasi,
+  executeOneClickMapMissingDonasiTemplates,
+} from '../utils/donasiAllocationPelimpahanAuditHelper';
+import {
+  MASTER_IDENTITAS_ORG_UPDATED_EVENT,
+  buildMasterIdentitasOrgDigest,
+  executeOneClickLinkAndSyncOrganisasiPic,
+  executeOneClickNormalizeIdentitasContactsAndRegions,
+  executeOneClickSyncMissingMasterReferences,
+  executeOneClickSyncPostMergeOrganisasiAndCodes,
+} from '../utils/masterIdentitasOrgAuditHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -227,6 +267,23 @@ interface HomeOperationalAlertsProps {
   onBulkSaveJenisProyek?: (updated: JenisProyekItem[]) => void;
   onBulkSaveHariKhusus?: (updated: HariKhususItem[]) => void;
   onUpdateCoaList?: (updated: CoaAccount[]) => void;
+  posPemasukanList?: PosPemasukanGroup[];
+  onUpdateSalurItems?: (updated: SalurProduct[]) => void;
+  subJenisDonasiList?: SubJenisItemDonasiItem[];
+  onUpdateSubJenisDonasi?: (updated: SubJenisItemDonasiItem[]) => void;
+  viaDonasiList?: ViaTransaksiDonasiItem[];
+  onUpdateViaDonasiList?: (updated: ViaTransaksiDonasiItem[]) => void;
+  duplicatePairs?: DuplicatePair[];
+  mergeSessionRecords?: MergeSessionRecord[];
+  onMergePairsBatch?: (pairs: DuplicatePair[]) => void;
+  jenisPanggilanList?: JenisPanggilanItem[];
+  triyanaList?: TriyanaItem[];
+  pekerjaanList?: PekerjaanItem[];
+  mengenalYpplnList?: MengenalYpplnItem[];
+  onUpdateJenisPanggilan?: (updated: JenisPanggilanItem[]) => void;
+  onUpdateTriyana?: (updated: TriyanaItem[]) => void;
+  onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
+  onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
 }
 
 interface DueTodoAlertItem {
@@ -314,6 +371,23 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onBulkSaveJenisProyek,
   onBulkSaveHariKhusus,
   onUpdateCoaList: _onUpdateCoaList,
+  posPemasukanList = [],
+  onUpdateSalurItems,
+  subJenisDonasiList,
+  onUpdateSubJenisDonasi,
+  viaDonasiList,
+  onUpdateViaDonasiList: _onUpdateViaDonasiList,
+  duplicatePairs = [],
+  mergeSessionRecords = [],
+  onMergePairsBatch,
+  jenisPanggilanList = [],
+  triyanaList = [],
+  pekerjaanList = [],
+  mengenalYpplnList = [],
+  onUpdateJenisPanggilan,
+  onUpdateTriyana,
+  onUpdatePekerjaan,
+  onUpdateMengenalYppln,
 }) => {
   const [reminderTab, setReminderTab] = useState<'todo' | 'patron' | 'komplain' | 'pm'>('todo');
   const [stockThreshold, setStockThreshold] = useState<number>(LOW_STOCK_THRESHOLD);
@@ -344,6 +418,12 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(POS_KASIR_PRESET_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(PROMO_SALUR_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(BEP_SALUR_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(MODAL_SALUR_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(MASTER_IDENTITAS_ORG_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener('identitas-updated', handleStokUpdated);
+    window.addEventListener('organisasi-updated', handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -366,6 +446,12 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(POS_KASIR_PRESET_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(PROMO_SALUR_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(BEP_SALUR_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(MODAL_SALUR_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(MASTER_IDENTITAS_ORG_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener('identitas-updated', handleStokUpdated);
+      window.removeEventListener('organisasi-updated', handleStokUpdated);
     };
   }, []);
 
@@ -712,6 +798,78 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
         projects,
       }),
     [salurOrders, salurItems, mutasiItems, projects, stokSyncTick]
+  );
+
+  const inventoryModalDigest = useMemo(
+    () =>
+      buildInventoryModalPrintAuditDigest({
+        salurProducts: salurItems,
+        salurOrders,
+        mutasiItems,
+      }),
+    [salurItems, salurOrders, mutasiItems, stokSyncTick]
+  );
+
+  const donasiAllocationDigest = useMemo(
+    () =>
+      buildDonasiAllocationPelimpahanDigest({
+        donasiOrders,
+        mutasiItems,
+        salurOrders,
+        salurProducts: salurItems,
+        identitasList,
+        coaList: coaList || [],
+        posPemasukanList,
+        templatePMList: _templatePMList,
+        subJenisDonasiList,
+        viaDonasiList,
+      }),
+    [
+      donasiOrders,
+      mutasiItems,
+      salurOrders,
+      salurItems,
+      identitasList,
+      coaList,
+      posPemasukanList,
+      _templatePMList,
+      subJenisDonasiList,
+      viaDonasiList,
+      stokSyncTick,
+    ]
+  );
+
+  const masterIdentitasOrgDigest = useMemo(
+    () =>
+      buildMasterIdentitasOrgDigest({
+        identitasList,
+        duplicatePairs,
+        organisasiList,
+        mergeSessionRecords,
+        jenisPanggilanList,
+        triyanaList,
+        pekerjaanList,
+        mengenalYpplnList,
+        listPMList: listPMItems,
+        donasiOrders,
+        salurOrders,
+        dharmaPatronList,
+      }),
+    [
+      identitasList,
+      duplicatePairs,
+      organisasiList,
+      mergeSessionRecords,
+      jenisPanggilanList,
+      triyanaList,
+      pekerjaanList,
+      mengenalYpplnList,
+      listPMItems,
+      donasiOrders,
+      salurOrders,
+      dharmaPatronList,
+      stokSyncTick,
+    ]
   );
 
   return (
@@ -1507,6 +1665,201 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
         </div>
       </div>
 
+      {/* FULL-WIDTH STRIP: Kendali Gudang S-SALUR, Stock In/Out, Modal & Cetak Ulang */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <Package className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Gudang S-SALUR, Stock In/Out, Modal &amp; Cetak Ulang
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong
+                className={
+                  inventoryModalDigest.totalAllIssues > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-[#05828e] dark:text-teal-400'
+                }
+              >
+                {inventoryModalDigest.totalAllIssues} temuan gudang-modal-cetak
+              </strong>
+              <span aria-hidden="true">·</span>
+              <span>
+                {inventoryModalDigest.duplicateStokGroups.length} duplikat /{' '}
+                {inventoryModalDigest.headerContainerDrifts.length} selisih kontainer
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {inventoryModalDigest.stockIoAnomalies.length} log Stock In/Out
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {inventoryModalDigest.modalMutasiCandidates.length} mutasi Modal siap taut
+              </span>
+              {inventoryModalDigest.doneMissingModals.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <strong className="text-rose-600 dark:text-rose-400">
+                    {inventoryModalDigest.doneMissingModals.length} cetak selesai belum di Modal
+                  </strong>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {inventoryModalDigest.duplicateStokGroups.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickMergeDuplicateStokItems(
+                  salurItems,
+                  currentAdminName || 'Admin Gudang'
+                );
+                setStokSyncTick((p) => p + 1);
+                onShowToast?.(
+                  `${res.removedDuplicateRows} baris stok duplikat digabung ke ${res.mergedGroupsCount} item utama.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Gabung Duplikat ({inventoryModalDigest.duplicateStokGroups.length})
+            </button>
+          )}
+          {inventoryModalDigest.headerContainerDrifts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickSyncStokHeaderAndGudang(
+                  salurItems,
+                  currentAdminName || 'Admin Gudang'
+                );
+                setStokSyncTick((p) => p + 1);
+                onShowToast?.(
+                  `${res.syncedStokItemsCount} header stok & ${res.syncedGudangCount} gudang disinkronkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-[#05828e] text-[#05828e] dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/40 text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Sinkron Gudang ({inventoryModalDigest.headerContainerDrifts.length})
+            </button>
+          )}
+          {(inventoryModalDigest.normalizeableLocationCount > 0 ||
+            inventoryModalDigest.unregisteredLocationCount > 0 ||
+            inventoryModalDigest.fixableStockIoCount > 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickNormalizeLocationsAndLogs(
+                  salurItems,
+                  currentAdminName || 'Admin Gudang'
+                );
+                setStokSyncTick((p) => p + 1);
+                onShowToast?.(
+                  `${res.normalizedCount} lokasi/log dirapikan & ${res.registeredLocationsCount} lokasi baru didaftarkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Rapikan Lokasi &amp; Log
+            </button>
+          )}
+          {inventoryModalDigest.modalMutasiCandidates.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickAutoLinkModalMutasi(
+                  inventoryModalDigest.modalMutasiCandidates,
+                  mutasiItems,
+                  onUpdateMutasiItems,
+                  currentAdminName || 'Admin Finance'
+                );
+                setStokSyncTick((p) => p + 1);
+                onShowToast?.(
+                  `${res.linkedCount} grup Modal berhasil ditautkan ke Mutasi Debit.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Tautkan Mutasi Modal ({inventoryModalDigest.modalMutasiCandidates.length})
+            </button>
+          )}
+          {inventoryModalDigest.doneMissingModals.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickRecordDonePrintToModal(
+                  inventoryModalDigest.doneMissingModals,
+                  salurItems,
+                  currentAdminName || 'Admin PNB'
+                );
+                setStokSyncTick((p) => p + 1);
+                onShowToast?.(
+                  `${res.recordedCount} hasil cetak selesai dicatat ke Modal Item.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              Catat Cetak ke Modal ({inventoryModalDigest.doneMissingModals.length})
+            </button>
+          )}
+          {(inventoryModalDigest.modalStockDrifts.length > 0 ||
+            inventoryModalDigest.modalVariantDrifts.length > 0) &&
+            inventoryModalDigest.modalMutasiCandidates.length === 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickSyncModalStockAndTotals(
+                    salurItems,
+                    salurOrders,
+                    mutasiItems,
+                    currentAdminName || 'Admin Modal'
+                  );
+                  setStokSyncTick((p) => p + 1);
+                  onShowToast?.(
+                    `${res.syncedStockCount} stok Modal & ${res.recalculatedCount} varian diselaraskan.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[#05828e] dark:text-teal-400 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Sinkron Modal
+              </button>
+            )}
+          <button
+            type="button"
+            onClick={() => onNavigateView('lokasiStokItemSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Lokasi Stok
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('stockInOutSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Stock In/Out
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('modalItemSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Modal Item
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('namaPercetakanStockSalur')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <span>Percetakan</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
       {/* FULL-WIDTH STRIP: Ringkasan Aksi Cepat Rekonsiliasi Mutasi, Audit Selisih & Jurnal Akuntansi */}
       <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -1773,6 +2126,216 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>Funneling &amp; PM</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Transaksi D-DONASI, Alokasi & Pelimpahan Jasa */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <FileSpreadsheet className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Transaksi D-DONASI, Alokasi &amp; Pelimpahan Jasa
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong
+                className={
+                  donasiAllocationDigest.ordersMissingCoa.length > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {donasiAllocationDigest.ordersMissingCoa.length} COA kosong
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  donasiAllocationDigest.mutasiCrCandidates.length > 0
+                    ? 'text-[#05828e] dark:text-teal-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {donasiAllocationDigest.mutasiCrCandidates.length} mutasi CR siap
+              </strong>
+              <span aria-hidden="true">·</span>
+              <span>
+                {donasiAllocationDigest.unmappedTemplatePrograms.length} tanpa template ·{' '}
+                {donasiAllocationDigest.subJenisMissingPos.length} sub-jenis Pos
+              </span>
+              <span aria-hidden="true">·</span>
+              <strong className="text-teal-700 dark:text-teal-300">
+                Rp{donasiAllocationDigest.totalIdleBalanceNominal.toLocaleString('id-ID')} siap alokasi
+              </strong>
+              <span aria-hidden="true">·</span>
+              <span>
+                {donasiAllocationDigest.pelimpahanDuplicateGroups.length +
+                  donasiAllocationDigest.pelimpahanBadgeMismatches.length}{' '}
+                seremoni perlu rapi
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {donasiAllocationDigest.ordersMissingCoa.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickFillDonasiCoaAndPos(
+                  donasiOrders,
+                  coaList || [],
+                  posPemasukanList,
+                  onUpdateDonasiOrders,
+                  currentAdminName || 'Admin Donasi'
+                );
+                onShowToast?.(
+                  res.updatedOrdersCount > 0
+                    ? `${res.updatedOrdersCount} transaksi (${res.updatedItemsCount} item) dilengkapi COA & Pos Pemasukan.`
+                    : 'Seluruh item D-DONASI sudah memiliki COA & Pos Pemasukan.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Lengkapi COA ({donasiAllocationDigest.ordersMissingCoa.length})</span>
+            </button>
+          )}
+          {donasiAllocationDigest.mutasiCrCandidates.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickAutoLinkDonasiMutasi(
+                  donasiAllocationDigest.mutasiCrCandidates,
+                  mutasiItems,
+                  onUpdateMutasiItems,
+                  currentAdminName || 'Admin Donasi'
+                );
+                onShowToast?.(
+                  res.linkedCount > 0
+                    ? `${res.linkedCount} transaksi D-DONASI berhasil ditautkan ke Mutasi Kredit.`
+                    : 'Belum ada kandidat Mutasi Kredit baru untuk ditautkan.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>Taut Mutasi CR ({donasiAllocationDigest.mutasiCrCandidates.length})</span>
+            </button>
+          )}
+          {donasiAllocationDigest.unmappedTemplatePrograms.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickMapMissingDonasiTemplates(
+                  donasiAllocationDigest.unmappedTemplatePrograms,
+                  currentAdminName || 'Admin Donasi'
+                );
+                onShowToast?.(
+                  res.mappedCount > 0
+                    ? `${res.mappedCount} program D-DONASI dipetakan ke Template Tanda Terima.`
+                    : 'Seluruh program D-DONASI sudah terhubung template.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>Petakan Template ({donasiAllocationDigest.unmappedTemplatePrograms.length})</span>
+            </button>
+          )}
+          {donasiAllocationDigest.subJenisMissingPos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickAssignSubJenisDonasiPos(
+                  subJenisDonasiList || [],
+                  posPemasukanList,
+                  onUpdateSubJenisDonasi,
+                  currentAdminName || 'Admin Donasi'
+                );
+                onShowToast?.(
+                  res.updatedCount > 0
+                    ? `${res.updatedCount} sub-jenis D-DONASI dilengkapi Pos Pemasukannya.`
+                    : 'Semua sub-jenis D-DONASI sudah memiliki Pos Pemasukan.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-800 text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>Isi Pos Sub-Jenis ({donasiAllocationDigest.subJenisMissingPos.length})</span>
+            </button>
+          )}
+          {donasiAllocationDigest.draftOrMissingOrderAlokasiCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickFinalizeAndLinkAlokasi(
+                  donasiAllocationDigest.alokasiIntegrityIssues,
+                  salurOrders,
+                  onUpdateSalurOrders,
+                  salurItems,
+                  onUpdateSalurItems,
+                  currentAdminName || 'Admin Donasi'
+                );
+                onShowToast?.(
+                  res.finalizedCount > 0
+                    ? `${res.finalizedCount} riwayat alokasi difinalisasi & ${res.createdSalurOrderCount} order S-SALUR dibuat.`
+                    : 'Seluruh riwayat alokasi sudah terhubung ke S-SALUR.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>Finalisasi Alokasi ({donasiAllocationDigest.draftOrMissingOrderAlokasiCount})</span>
+            </button>
+          )}
+          {(donasiAllocationDigest.pelimpahanDuplicateGroups.length > 0 ||
+            donasiAllocationDigest.pelimpahanBadgeMismatches.length > 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickCleanPelimpahanDuplicatesAndBadges(
+                  donasiOrders,
+                  onUpdateDonasiOrders,
+                  currentAdminName || 'Admin Donasi'
+                );
+                onShowToast?.(
+                  res.cleanedOrdersCount + res.cleanedReportGroupsCount > 0
+                    ? `Dibersihkan: ${res.cleanedOrdersCount} order & ${res.cleanedReportGroupsCount} grup report pelimpahan.`
+                    : 'Daftar nama pelimpahan jasa & badge sudah rapi.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>Rapikan Seremoni</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onNavigateView('itemDonasi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Item D-DONASI
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('alokasiDonasiSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Alokasi S-SALUR
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('reportNamaPelimpahanJasaDonasi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Pelimpahan
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('transaksiDonasi')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Transaksi D-DONASI</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -2387,6 +2950,217 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>List Blacklist</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Ringkasan Aksi Cepat Kendali Master Identitas, Duplikat, Merge & Organisasi */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              masterIdentitasOrgDigest.totalAllIssues === 0
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
+                : masterIdentitasOrgDigest.exactOrHighConfidencePairs.length > 0 ||
+                  masterIdentitasOrgDigest.postMergeOrphanRefs.length > 0
+                ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'
+                : 'bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400'
+            }`}
+          >
+            <GitMerge className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Master Identitas, Duplikat, Merge &amp; Organisasi
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5">
+              <strong
+                className={
+                  masterIdentitasOrgDigest.identitasContactIssues.length > 0
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {masterIdentitasOrgDigest.identitasContactIssues.length} profil kontak/wilayah
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  masterIdentitasOrgDigest.pillar2IssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {masterIdentitasOrgDigest.exactOrHighConfidencePairs.length} eksak /{' '}
+                {masterIdentitasOrgDigest.fuzzyReviewPairs.length} tinjauan duplikat
+              </strong>
+              {' · '}
+              <strong
+                className={
+                  masterIdentitasOrgDigest.organisasiPicIssues.length > 0
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {masterIdentitasOrgDigest.organisasiPicIssues.length} org PIC/data
+              </strong>
+              {' · '}
+              <span>
+                {masterIdentitasOrgDigest.missingReferenceValues.length} ref CRM belum terdaftar
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {masterIdentitasOrgDigest.identitasContactIssues.length > 0 && onBulkSaveIdentitas && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickNormalizeIdentitasContactsAndRegions(
+                  identitasList,
+                  onBulkSaveIdentitas,
+                  { listPMList: listPMItems, donasiOrders, salurOrders, dharmaPatronList },
+                  currentAdminName || 'Admin Identitas'
+                );
+                onShowToast?.(
+                  res.updatedCount > 0
+                    ? `${res.updatedCount} profil Identitas (${res.updatedFieldsCount} atribut) berhasil dinormalisasi.`
+                    : 'Seluruh profil Identitas sudah lengkap dan standar.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Normalisasi Kontak ({masterIdentitasOrgDigest.identitasContactIssues.length})
+            </button>
+          )}
+
+          {masterIdentitasOrgDigest.exactOrHighConfidencePairs.length > 0 && onMergePairsBatch && (
+            <button
+              type="button"
+              onClick={() => {
+                onMergePairsBatch(masterIdentitasOrgDigest.exactOrHighConfidencePairs);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Auto-Merge Eksak ({masterIdentitasOrgDigest.exactOrHighConfidencePairs.length})
+            </button>
+          )}
+
+          {masterIdentitasOrgDigest.postMergeOrphanRefs.length > 0 &&
+            (onBulkSaveOrganisasi || onBulkSaveIdentitas) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickSyncPostMergeOrganisasiAndCodes(
+                    organisasiList,
+                    identitasList,
+                    mergeSessionRecords,
+                    onBulkSaveOrganisasi,
+                    onBulkSaveIdentitas,
+                    currentAdminName || 'Admin Identitas'
+                  );
+                  onShowToast?.(
+                    res.fixedOrgCount + res.fixedCodeCount > 0
+                      ? `Dipulihkan: ${res.fixedOrgCount} PIC organisasi pasca-merge & ${res.fixedCodeCount} Code ID ganda.`
+                      : 'Tidak ada referensi usang atau Code ID ganda.'
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-rose-500 text-rose-700 dark:text-rose-300 hover:bg-rose-600 hover:text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Pulihkan Pasca-Merge ({masterIdentitasOrgDigest.postMergeOrphanRefs.length})
+              </button>
+            )}
+
+          {masterIdentitasOrgDigest.organisasiPicIssues.length > 0 &&
+            (onBulkSaveOrganisasi || onBulkSaveIdentitas) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickLinkAndSyncOrganisasiPic(
+                    organisasiList,
+                    identitasList,
+                    onBulkSaveOrganisasi,
+                    onBulkSaveIdentitas,
+                    currentAdminName || 'Admin Organisasi'
+                  );
+                  onShowToast?.(
+                    res.updatedOrgCount + res.updatedIdentitasCount > 0
+                      ? `${res.updatedOrgCount} organisasi & ${res.updatedIdentitasCount} profil Identitas disinkronkan.`
+                      : 'Seluruh Organisasi sudah terhubung ke PIC Identitas yang valid.'
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg border border-[#05828e] text-[#05828e] dark:text-teal-400 hover:bg-[#05828e] hover:text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Tautkan PIC Org ({masterIdentitasOrgDigest.organisasiPicIssues.length})
+              </button>
+            )}
+
+          {(masterIdentitasOrgDigest.missingReferenceValues.length > 0 ||
+            masterIdentitasOrgDigest.hasMissingPrimaryJenisPanggilan ||
+            masterIdentitasOrgDigest.duplicateMasterEntriesCount > 0) && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickSyncMissingMasterReferences({
+                  missingValues: masterIdentitasOrgDigest.missingReferenceValues,
+                  jenisPanggilanList,
+                  triyanaList,
+                  pekerjaanList,
+                  mengenalYpplnList,
+                  onUpdateJenisPanggilan,
+                  onUpdateTriyana,
+                  onUpdatePekerjaan,
+                  onUpdateMengenalYppln,
+                  actorName: currentAdminName || 'Admin Referensi',
+                });
+                onShowToast?.(
+                  res.addedCount + res.dedupedCount > 0 || res.primarySet
+                    ? `${res.addedCount} referensi baru didaftarkan & ${res.dedupedCount} duplikat dibersihkan.`
+                    : 'Seluruh tabel Master Referensi sudah sinkron.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-amber-500 text-amber-700 dark:text-amber-300 hover:bg-amber-600 hover:text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Sinkron Referensi ({masterIdentitasOrgDigest.pillar4IssueCount})
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('identitas')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Identitas
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('mergeDuplicates')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Merge Duplikat
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('organisasi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Organisasi
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('jenisPanggilan')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Ref. Panggilan
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('pekerjaan')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Ref. Pekerjaan</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

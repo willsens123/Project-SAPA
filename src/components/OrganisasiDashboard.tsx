@@ -19,9 +19,16 @@ import {
 } from 'lucide-react';
 import { DonasiOrder } from '../donasiData';
 import {
+  AppView,
   DharmaPatronRutinItem,
+  DuplicatePair,
+  JenisPanggilanItem,
   ListPMItem,
+  MengenalYpplnItem,
+  MergeSessionRecord,
   OrganisasiItem,
+  PekerjaanItem,
+  TriyanaItem,
   WhatsappDispatchLog,
 } from '../types';
 import { IdentitasItem } from '../identitasData';
@@ -31,6 +38,7 @@ import {
   resolveLastContactedForOrganisasi,
 } from '../utils/lastContactedHelper';
 import { FunnelingActionBar } from './FunnelingActionBar';
+import { MasterIdentitasOrgControlPanel } from './MasterIdentitasOrgControlPanel';
 import {
   CustomerDirectTargetInput,
   ModalKirimWhatsappOtomatis,
@@ -65,6 +73,20 @@ interface OrganisasiDashboardProps {
     targets: { id: string; nama: string; nomorHp?: string; codeId?: string; identitasId?: string; }[]
   ) => void;
   onToggleStarItem?: (id: string) => void;
+  duplicatePairs?: DuplicatePair[];
+  mergeSessionRecords?: MergeSessionRecord[];
+  jenisPanggilanList?: JenisPanggilanItem[];
+  triyanaList?: TriyanaItem[];
+  pekerjaanList?: PekerjaanItem[];
+  mengenalYpplnList?: MengenalYpplnItem[];
+  onBulkSaveIdentitas?: (updated: IdentitasItem[]) => void;
+  onBulkSaveOrganisasi?: (updated: OrganisasiItem[]) => void;
+  onUpdateJenisPanggilan?: (updated: JenisPanggilanItem[]) => void;
+  onUpdateTriyana?: (updated: TriyanaItem[]) => void;
+  onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
+  onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
+  onMergePairsBatch?: (pairs: DuplicatePair[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const OrganisasiDashboard: React.FC<OrganisasiDashboardProps> = ({
@@ -85,6 +107,20 @@ export const OrganisasiDashboard: React.FC<OrganisasiDashboardProps> = ({
   onTambahKeGroupFunnelingExisting,
   onKirimPM,
   onToggleStarItem,
+  duplicatePairs = [],
+  mergeSessionRecords = [],
+  jenisPanggilanList = [],
+  triyanaList = [],
+  pekerjaanList = [],
+  mengenalYpplnList = [],
+  onBulkSaveIdentitas,
+  onBulkSaveOrganisasi,
+  onUpdateJenisPanggilan,
+  onUpdateTriyana,
+  onUpdatePekerjaan,
+  onUpdateMengenalYppln,
+  onMergePairsBatch,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -597,6 +633,34 @@ export const OrganisasiDashboard: React.FC<OrganisasiDashboardProps> = ({
         </button>
         </div>
       </div>
+
+      {/* Kendali Master Identitas, Duplikat, Merge & Organisasi */}
+      <MasterIdentitasOrgControlPanel
+        mode="organisasi"
+        identitasList={identitasList}
+        duplicatePairs={duplicatePairs}
+        organisasiList={items}
+        mergeSessionRecords={mergeSessionRecords}
+        jenisPanggilanList={jenisPanggilanList}
+        triyanaList={triyanaList}
+        pekerjaanList={pekerjaanList}
+        mengenalYpplnList={mengenalYpplnList}
+        listPMList={listPMList}
+        donasiOrders={donasiOrders}
+        salurOrders={salurOrders}
+        dharmaPatronList={dharmaPatronList}
+        currentActorName={currentActorName}
+        onBulkSaveIdentitas={onBulkSaveIdentitas}
+        onBulkSaveOrganisasi={onBulkSaveOrganisasi}
+        onUpdateJenisPanggilan={onUpdateJenisPanggilan}
+        onUpdateTriyana={onUpdateTriyana}
+        onUpdatePekerjaan={onUpdatePekerjaan}
+        onUpdateMengenalYppln={onUpdateMengenalYppln}
+        onMergePairsBatch={onMergePairsBatch}
+        onEditOrganisasi={onEditItem}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Table Container */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">

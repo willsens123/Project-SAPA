@@ -26,11 +26,19 @@ import { DonasiOrder } from '../donasiData';
 import { IdentitasItem } from '../identitasData';
 import { SalurOrder } from '../salurData';
 import {
+  AppView,
   IdentitasChangeLog,
   CentralAuditLogEntry,
   SuspiciousAuditFlag,
   ListPMItem,
   DharmaPatronRutinItem,
+  DuplicatePair,
+  JenisPanggilanItem,
+  MengenalYpplnItem,
+  MergeSessionRecord,
+  OrganisasiItem,
+  PekerjaanItem,
+  TriyanaItem,
   WhatsappDispatchLog,
 } from '../types';
 import {
@@ -39,6 +47,7 @@ import {
 } from '../utils/lastContactedHelper';
 import { FunnelingActionBar } from './FunnelingActionBar';
 import { IdentitasAuditDetailModal } from './IdentitasAuditDetailModal';
+import { MasterIdentitasOrgControlPanel } from './MasterIdentitasOrgControlPanel';
 import { ModalKirimWhatsappOtomatis } from './ModalKirimWhatsappOtomatis';
 import { ModalRiwayatKontakCustomer } from './ModalRiwayatKontakCustomer';
 
@@ -73,6 +82,21 @@ interface IdentitasDashboardProps {
     targets: { id: string; nama: string; nomorHp?: string; codeId?: string; identitasId?: string; }[]
   ) => void;
   onToggleStarItem?: (id: string) => void;
+  duplicatePairs?: DuplicatePair[];
+  organisasiList?: OrganisasiItem[];
+  mergeSessionRecords?: MergeSessionRecord[];
+  jenisPanggilanList?: JenisPanggilanItem[];
+  triyanaList?: TriyanaItem[];
+  pekerjaanList?: PekerjaanItem[];
+  mengenalYpplnList?: MengenalYpplnItem[];
+  onBulkSaveIdentitas?: (updated: IdentitasItem[]) => void;
+  onBulkSaveOrganisasi?: (updated: OrganisasiItem[]) => void;
+  onUpdateJenisPanggilan?: (updated: JenisPanggilanItem[]) => void;
+  onUpdateTriyana?: (updated: TriyanaItem[]) => void;
+  onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
+  onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
+  onMergePairsBatch?: (pairs: DuplicatePair[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const IdentitasDashboard: React.FC<IdentitasDashboardProps> = ({
@@ -97,6 +121,21 @@ export const IdentitasDashboard: React.FC<IdentitasDashboardProps> = ({
   onTambahKeGroupFunnelingExisting,
   onKirimPM,
   onToggleStarItem,
+  duplicatePairs = [],
+  organisasiList = [],
+  mergeSessionRecords = [],
+  jenisPanggilanList = [],
+  triyanaList = [],
+  pekerjaanList = [],
+  mengenalYpplnList = [],
+  onBulkSaveIdentitas,
+  onBulkSaveOrganisasi,
+  onUpdateJenisPanggilan,
+  onUpdateTriyana,
+  onUpdatePekerjaan,
+  onUpdateMengenalYppln,
+  onMergePairsBatch,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -504,6 +543,34 @@ export const IdentitasDashboard: React.FC<IdentitasDashboardProps> = ({
         </button>
         </div>
       </div>
+
+      {/* Kendali Master Identitas, Duplikat, Merge & Organisasi */}
+      <MasterIdentitasOrgControlPanel
+        mode="identitas"
+        identitasList={items}
+        duplicatePairs={duplicatePairs}
+        organisasiList={organisasiList}
+        mergeSessionRecords={mergeSessionRecords}
+        jenisPanggilanList={jenisPanggilanList}
+        triyanaList={triyanaList}
+        pekerjaanList={pekerjaanList}
+        mengenalYpplnList={mengenalYpplnList}
+        listPMList={listPMList}
+        donasiOrders={donasiOrders}
+        salurOrders={salurOrders}
+        dharmaPatronList={dharmaPatronList}
+        currentActorName={currentActorName}
+        onBulkSaveIdentitas={onBulkSaveIdentitas}
+        onBulkSaveOrganisasi={onBulkSaveOrganisasi}
+        onUpdateJenisPanggilan={onUpdateJenisPanggilan}
+        onUpdateTriyana={onUpdateTriyana}
+        onUpdatePekerjaan={onUpdatePekerjaan}
+        onUpdateMengenalYppln={onUpdateMengenalYppln}
+        onMergePairsBatch={onMergePairsBatch}
+        onEditIdentitas={onEditItem}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Table Container */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden">

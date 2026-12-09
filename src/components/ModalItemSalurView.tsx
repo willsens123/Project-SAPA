@@ -34,6 +34,12 @@ import {
 } from '../modalSalurData';
 import { MutasiItem } from '../types';
 import { ModalTambahkanMutasiModalSalur } from './ModalTambahkanMutasiModalSalur';
+import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
+import {
+  INVENTORY_MODAL_AUDIT_UPDATED_EVENT,
+  MODAL_SALUR_UPDATED_EVENT,
+  loadStoredModalSalurItems,
+} from '../utils/inventoryModalPrintAuditHelper';
 
 interface MutasiBadgeWithTooltipProps {
   codes: string[];
@@ -165,6 +171,10 @@ interface ModalItemSalurViewProps {
   onNavigateToMutasi?: (bankAccount: string, query?: string) => void;
   onNavigateToItemSalur?: (productId?: string) => void;
   onNavigateToReportBepSalur?: () => void;
+  onNavigateToStokItemSalur?: () => void;
+  onNavigateToLokasiStokSalur?: () => void;
+  onNavigateToStockInOutSalur?: () => void;
+  onNavigateToOngoingCreateItem?: () => void;
   onShowToast?: (msg: string) => void;
 }
 
@@ -176,6 +186,10 @@ export const ModalItemSalurView: React.FC<ModalItemSalurViewProps> = ({
   onNavigateToMutasi,
   onNavigateToItemSalur,
   onNavigateToReportBepSalur,
+  onNavigateToStokItemSalur,
+  onNavigateToLokasiStokSalur,
+  onNavigateToStockInOutSalur,
+  onNavigateToOngoingCreateItem,
   onShowToast = (_msg: string) => {},
 }) => {
   // Master modal items list backed by localStorage
@@ -190,6 +204,18 @@ export const ModalItemSalurView: React.FC<ModalItemSalurViewProps> = ({
     }
     return INITIAL_MODAL_SALUR_ITEMS;
   });
+
+  React.useEffect(() => {
+    const syncFromStorage = () => setModalItems(loadStoredModalSalurItems());
+    window.addEventListener(MODAL_SALUR_UPDATED_EVENT, syncFromStorage);
+    window.addEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, syncFromStorage);
+    window.addEventListener('storage', syncFromStorage);
+    return () => {
+      window.removeEventListener(MODAL_SALUR_UPDATED_EVENT, syncFromStorage);
+      window.removeEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, syncFromStorage);
+      window.removeEventListener('storage', syncFromStorage);
+    };
+  }, []);
 
   // Real-time synchronization with Transaksi S-SALUR
   // Rule:
@@ -612,6 +638,23 @@ export const ModalItemSalurView: React.FC<ModalItemSalurViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Kendali Modal Item, Varian Royalti & Rekonsiliasi Mutasi Debit */}
+      <InventoryModalPrintControlPanel
+        mode="modal"
+        salurItems={propsSalurItems}
+        salurOrders={salurOrders}
+        modalItems={syncedModalItems}
+        mutasiItems={mutasiItems}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onShowToast={onShowToast}
+        onRefreshParentData={() => setModalItems(loadStoredModalSalurItems())}
+        onOpenAttachMutasiForModalItem={handleOpenTambahkanMutasi}
+        onNavigateToStok={onNavigateToStokItemSalur}
+        onNavigateToLokasi={onNavigateToLokasiStokSalur}
+        onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
+      />
 
       {/* Main Table Card matching image.png */}
       <div className="bg-white rounded-3xl p-4 sm:p-6 shadow-xs border border-slate-100/90 overflow-hidden">

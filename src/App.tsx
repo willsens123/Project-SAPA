@@ -442,6 +442,7 @@ import {
   getSubJenisDonasiFromStorage,
   saveSubJenisDonasiToStorage,
 } from './subJenisDonasiData';
+import { loadStoredItemDonasiEvents } from './utils/donasiAllocationPelimpahanAuditHelper';
 import {
   INITIAL_VIA_TRANSAKSI_DONASI,
   INITIAL_JENIS_VIA_DONASI,
@@ -7117,6 +7118,25 @@ export default function App() {
               jenisNonProyekList={jenisNonProyekList}
               onBulkSaveHariKhusus={handleBulkSaveHariKhusus}
               onUpdateCoaList={handleUpdateCoaList}
+              onUpdateSalurItems={setSalurItems}
+              subJenisDonasiList={subJenisDonasiList}
+              onUpdateSubJenisDonasi={(updated) => {
+                setSubJenisDonasiList(updated);
+                saveSubJenisDonasiToStorage(updated);
+              }}
+              viaDonasiList={viaDonasiList}
+              onUpdateViaDonasiList={setViaDonasiList}
+              duplicatePairs={duplicatePairs}
+              mergeSessionRecords={mergeSessionRecords}
+              onMergePairsBatch={handleMergeAll}
+              jenisPanggilanList={jenisPanggilanList}
+              triyanaList={triyanaList}
+              pekerjaanList={pekerjaanList}
+              mengenalYpplnList={mengenalYpplnList}
+              onUpdateJenisPanggilan={setJenisPanggilanList}
+              onUpdateTriyana={setTriyanaList}
+              onUpdatePekerjaan={setPekerjaanList}
+              onUpdateMengenalYppln={setMengenalYpplnList}
             />
           )}
 
@@ -9005,6 +9025,12 @@ export default function App() {
                 onShowToast={(msg) => showToast(msg)}
                 onNavigateToItemSalur={() => setCurrentView('itemSalur')}
                 onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
+                onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
+                onNavigateToStockInOutSalur={() => setCurrentView('stockInOutSalur')}
+                onNavigateToNamaPercetakan={() => {
+                  setPreviousStockView('stockInOutSalur');
+                  setCurrentView('namaPercetakanStockSalur');
+                }}
               />
             </div>
           )}
@@ -9028,6 +9054,10 @@ export default function App() {
                 onNavigateToReportBepSalur={() => {
                   setCurrentView('reportBepSalur');
                 }}
+                onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
+                onNavigateToLokasiStokSalur={() => setCurrentView('lokasiStokItemSalur')}
+                onNavigateToStockInOutSalur={() => setCurrentView('stockInOutSalur')}
+                onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>
@@ -9094,6 +9124,9 @@ export default function App() {
                   setActiveStokSalurGudangFilter(selectedGudang);
                   setCurrentView('stokItemSalur');
                 }}
+                onNavigateToStockInOutSalur={() => setCurrentView('stockInOutSalur')}
+                onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
+                onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
               />
             </div>
           )}
@@ -9114,6 +9147,8 @@ export default function App() {
                   setPreviousStockView('stockInOutSalur');
                   setCurrentView('namaPercetakanStockSalur');
                 }}
+                onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
+                onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
                 onNavigateToFormStockInOutSalur={() => {
                   setSelectedFormPercetakan('');
                   setPreviousStockView('stockInOutSalur');
@@ -9148,6 +9183,9 @@ export default function App() {
                   setPreviousStockView('namaPercetakanStockSalur');
                   setCurrentView('formStockInOutSalur');
                 }}
+                onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
+                onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
+                onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
               />
             </div>
           )}
@@ -9184,6 +9222,10 @@ export default function App() {
                 dharmaPatronList={dharmaPatronList}
                 onLogWhatsappToListPM={handleLogWhatsappToListPM}
                 onNavigateView={handleNavigateView}
+                coaList={coaList}
+                posPemasukanList={posPemasukanList}
+                viaDonasiList={viaDonasiList}
+                onUpdateViaDonasiList={setViaDonasiList}
               />
             </div>
           )}
@@ -9478,6 +9520,15 @@ export default function App() {
                 onShowToast={(msg) => showToast(msg)}
                 onAddClick={() => setCurrentView('formItemDonasi')}
                 templatePMList={templatePMList}
+                subJenisList={subJenisDonasiList}
+                onUpdateSubJenisList={(updated) => {
+                  setSubJenisDonasiList(updated);
+                  saveSubJenisDonasiToStorage(updated);
+                }}
+                posPemasukanList={posPemasukanList}
+                donasiOrders={donasiOrders}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Donasi')}
+                onNavigateView={handleNavigateView}
                 onNavigateToFormTemplatePM={(initialData) => {
                   setEditingTemplatePMItem(initialData as any);
                   setCurrentView('formTemplatePM');
@@ -9496,11 +9547,16 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <AlokasiDonasiSalurView
                 itemDonasi={selectedItemDonasiForAlokasi || INITIAL_ITEM_DONASI_EVENTS[0]}
-                allItemDonasiEvents={INITIAL_ITEM_DONASI_EVENTS}
+                allItemDonasiEvents={loadStoredItemDonasiEvents()}
                 selectedChild={selectedChildForAlokasi}
                 salurItems={salurItems}
                 identitasList={identitasList}
                 existingSalurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Donasi')}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateSalurProducts={setSalurItems}
+                onNavigateView={handleNavigateView}
                 onSaveAlokasi={(newSalurOrder) => {
                   // 1. Add directly to Transaksi S-SALUR
                   setSalurOrders((prev) => [newSalurOrder, ...prev]);
@@ -9541,6 +9597,14 @@ export default function App() {
                   setCurrentView('formTemplatePM');
                 }}
                 onShowToast={(msg) => showToast(msg)}
+                donasiOrders={donasiOrders}
+                subJenisDonasiList={subJenisDonasiList}
+                posPemasukanList={posPemasukanList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Donasi')}
+                onUpdateSubJenisDonasi={(updated) => {
+                  setSubJenisDonasiList(updated);
+                  saveSubJenisDonasiToStorage(updated);
+                }}
               />
             </div>
           )}
@@ -9786,6 +9850,15 @@ export default function App() {
                 }}
                 onDeleteItem={handleDeleteSubJenisDonasi}
                 onShowToast={(msg) => showToast(msg)}
+                donasiOrders={donasiOrders}
+                posPemasukanList={posPemasukanList}
+                templatePMList={templatePMList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Donasi')}
+                onUpdateSubJenisDonasi={(updated) => {
+                  setSubJenisDonasiList(updated);
+                  saveSubJenisDonasiToStorage(updated);
+                }}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -9826,6 +9899,21 @@ export default function App() {
                 onCreateGroupFunneling={(ids) => handleNavigateToCreateGroupFunneling(ids, 'identitas')}
                 onTambahKeGroupFunnelingExisting={handleOpenTambahKeGroupFunnelingExisting}
                 onToggleStarItem={handleToggleStarIdentitas}
+                duplicatePairs={duplicatePairs}
+                organisasiList={organisasiList}
+                mergeSessionRecords={mergeSessionRecords}
+                jenisPanggilanList={jenisPanggilanList}
+                triyanaList={triyanaList}
+                pekerjaanList={pekerjaanList}
+                mengenalYpplnList={mengenalYpplnList}
+                onBulkSaveIdentitas={handleBulkSaveIdentitas}
+                onBulkSaveOrganisasi={handleBulkSaveOrganisasi}
+                onUpdateJenisPanggilan={setJenisPanggilanList}
+                onUpdateTriyana={setTriyanaList}
+                onUpdatePekerjaan={setPekerjaanList}
+                onUpdateMengenalYppln={setMengenalYpplnList}
+                onMergePairsBatch={handleMergeAll}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -10101,6 +10189,23 @@ export default function App() {
                   setEditingIdentitas(item);
                   setCurrentView('editIdentitas');
                 }}
+                identitasList={identitasList}
+                organisasiList={organisasiList}
+                jenisPanggilanList={jenisPanggilanList}
+                triyanaList={triyanaList}
+                pekerjaanList={pekerjaanList}
+                mengenalYpplnList={mengenalYpplnList}
+                listPMList={listPMList}
+                donasiOrders={donasiOrders}
+                salurOrders={salurOrders}
+                dharmaPatronList={dharmaPatronList}
+                onBulkSaveIdentitas={handleBulkSaveIdentitas}
+                onBulkSaveOrganisasi={handleBulkSaveOrganisasi}
+                onUpdateJenisPanggilan={setJenisPanggilanList}
+                onUpdateTriyana={setTriyanaList}
+                onUpdatePekerjaan={setPekerjaanList}
+                onUpdateMengenalYppln={setMengenalYpplnList}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -10138,6 +10243,20 @@ export default function App() {
                 onCreateGroupFunneling={(ids) => handleNavigateToCreateGroupFunneling(ids, 'organisasi')}
                 onTambahKeGroupFunnelingExisting={handleOpenTambahKeGroupFunnelingExisting}
                 onToggleStarItem={handleToggleStarOrganisasi}
+                duplicatePairs={duplicatePairs}
+                mergeSessionRecords={mergeSessionRecords}
+                jenisPanggilanList={jenisPanggilanList}
+                triyanaList={triyanaList}
+                pekerjaanList={pekerjaanList}
+                mengenalYpplnList={mengenalYpplnList}
+                onBulkSaveIdentitas={handleBulkSaveIdentitas}
+                onBulkSaveOrganisasi={handleBulkSaveOrganisasi}
+                onUpdateJenisPanggilan={setJenisPanggilanList}
+                onUpdateTriyana={setTriyanaList}
+                onUpdatePekerjaan={setPekerjaanList}
+                onUpdateMengenalYppln={setMengenalYpplnList}
+                onMergePairsBatch={handleMergeAll}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -10210,6 +10329,18 @@ export default function App() {
                   setIsAddJenisPanggilanOpen(true);
                 }}
                 onDeleteItem={handleDeleteJenisPanggilan}
+                identitasList={identitasList}
+                organisasiList={organisasiList}
+                triyanaList={triyanaList}
+                pekerjaanList={pekerjaanList}
+                mengenalYpplnList={mengenalYpplnList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Referensi')}
+                onUpdateJenisPanggilan={setJenisPanggilanList}
+                onUpdateTriyana={setTriyanaList}
+                onUpdatePekerjaan={setPekerjaanList}
+                onUpdateMengenalYppln={setMengenalYpplnList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
               />
             </div>
           )}
@@ -10228,6 +10359,18 @@ export default function App() {
                   setIsAddTriyanaOpen(true);
                 }}
                 onDeleteItem={handleDeleteTriyana}
+                identitasList={identitasList}
+                organisasiList={organisasiList}
+                jenisPanggilanList={jenisPanggilanList}
+                pekerjaanList={pekerjaanList}
+                mengenalYpplnList={mengenalYpplnList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Referensi')}
+                onUpdateJenisPanggilan={setJenisPanggilanList}
+                onUpdateTriyana={setTriyanaList}
+                onUpdatePekerjaan={setPekerjaanList}
+                onUpdateMengenalYppln={setMengenalYpplnList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
               />
             </div>
           )}
@@ -10246,6 +10389,18 @@ export default function App() {
                   setIsAddPekerjaanOpen(true);
                 }}
                 onDeleteItem={handleDeletePekerjaan}
+                identitasList={identitasList}
+                organisasiList={organisasiList}
+                jenisPanggilanList={jenisPanggilanList}
+                triyanaList={triyanaList}
+                mengenalYpplnList={mengenalYpplnList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Referensi')}
+                onUpdateJenisPanggilan={setJenisPanggilanList}
+                onUpdateTriyana={setTriyanaList}
+                onUpdatePekerjaan={setPekerjaanList}
+                onUpdateMengenalYppln={setMengenalYpplnList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
               />
             </div>
           )}
@@ -10264,6 +10419,18 @@ export default function App() {
                   setIsAddMengenalYpplnOpen(true);
                 }}
                 onDeleteItem={handleDeleteMengenalYppln}
+                identitasList={identitasList}
+                organisasiList={organisasiList}
+                jenisPanggilanList={jenisPanggilanList}
+                triyanaList={triyanaList}
+                pekerjaanList={pekerjaanList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Referensi')}
+                onUpdateJenisPanggilan={setJenisPanggilanList}
+                onUpdateTriyana={setTriyanaList}
+                onUpdatePekerjaan={setPekerjaanList}
+                onUpdateMengenalYppln={setMengenalYpplnList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
               />
             </div>
           )}

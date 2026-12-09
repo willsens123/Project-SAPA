@@ -25,15 +25,23 @@ import {
   updatePercetakanSalur,
   deletePercetakanSalur,
 } from '../percetakanSalurData';
+import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
+import { INVENTORY_MODAL_AUDIT_UPDATED_EVENT } from '../utils/inventoryModalPrintAuditHelper';
 
 interface NamaPercetakanStockSalurViewProps {
   onShowToast: (message: string) => void;
   onNavigateToFormStockInOutSalur?: (selectedPercetakan?: string) => void;
+  onNavigateToStokItemSalur?: () => void;
+  onNavigateToModalItemSalur?: () => void;
+  onNavigateToOngoingCreateItem?: () => void;
 }
 
 export const NamaPercetakanStockSalurView: React.FC<NamaPercetakanStockSalurViewProps> = ({
   onShowToast,
   onNavigateToFormStockInOutSalur,
+  onNavigateToStokItemSalur,
+  onNavigateToModalItemSalur,
+  onNavigateToOngoingCreateItem,
 }) => {
   const [records, setRecords] = useState<PercetakanSalurItem[]>(() =>
     getStoredPercetakanSalur()
@@ -70,6 +78,12 @@ export const NamaPercetakanStockSalurView: React.FC<NamaPercetakanStockSalurView
   const reloadData = () => {
     setRecords(getStoredPercetakanSalur());
   };
+
+  React.useEffect(() => {
+    window.addEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, reloadData);
+    return () =>
+      window.removeEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, reloadData);
+  }, []);
 
   const handleOpenAdd = () => {
     setEditingRecord(null);
@@ -314,6 +328,17 @@ export const NamaPercetakanStockSalurView: React.FC<NamaPercetakanStockSalurView
           </button>
         </div>
       </div>
+
+      {/* Kendali Vendor Percetakan & Kesiapan Cetak Ulang */}
+      <InventoryModalPrintControlPanel
+        mode="percetakan"
+        percetakanList={records}
+        onShowToast={onShowToast}
+        onRefreshParentData={reloadData}
+        onNavigateToStok={onNavigateToStokItemSalur}
+        onNavigateToModal={onNavigateToModalItemSalur}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
+      />
 
       {/* Main Table */}
       <div className="w-full bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">

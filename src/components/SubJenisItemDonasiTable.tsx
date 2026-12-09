@@ -10,6 +10,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { SubJenisItemDonasiItem } from '../subJenisDonasiData';
+import { AppView, TemplatePMItem } from '../types';
+import { DonasiOrder } from '../donasiData';
+import { PosPemasukanGroup } from '../posPemasukanData';
+import { DonasiAllocationPelimpahanControlPanel } from './DonasiAllocationPelimpahanControlPanel';
 
 interface SubJenisItemDonasiTableProps {
   items: SubJenisItemDonasiItem[];
@@ -17,6 +21,12 @@ interface SubJenisItemDonasiTableProps {
   onEditItem: (item: SubJenisItemDonasiItem) => void;
   onDeleteItem: (id: string) => void;
   onShowToast?: (msg: string) => void;
+  donasiOrders?: DonasiOrder[];
+  posPemasukanList?: PosPemasukanGroup[];
+  templatePMList?: TemplatePMItem[];
+  currentActorName?: string;
+  onUpdateSubJenisDonasi?: (updated: SubJenisItemDonasiItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const SubJenisItemDonasiTable: React.FC<SubJenisItemDonasiTableProps> = ({
@@ -25,6 +35,12 @@ export const SubJenisItemDonasiTable: React.FC<SubJenisItemDonasiTableProps> = (
   onEditItem,
   onDeleteItem,
   onShowToast = (_msg: string) => {},
+  donasiOrders,
+  posPemasukanList = [],
+  templatePMList,
+  currentActorName,
+  onUpdateSubJenisDonasi,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -122,7 +138,20 @@ export const SubJenisItemDonasiTable: React.FC<SubJenisItemDonasiTableProps> = (
           </button>
         </div>
 
-      {/* Main Table Container matching exact Image design */}
+      {/* Panel Kendali Sub-Jenis Item D-DONASI, Pos Pemasukan & Template */}
+      <DonasiAllocationPelimpahanControlPanel
+        mode="sub_jenis"
+        donasiOrders={donasiOrders}
+        subJenisDonasiList={items}
+        posPemasukanList={posPemasukanList}
+        templatePMList={templatePMList}
+        currentActorName={currentActorName}
+        onUpdateSubJenisDonasi={onUpdateSubJenisDonasi}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
+      {/* Main Table Container matching Image design */}
       <div className="bg-white rounded-3xl border border-slate-100 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">

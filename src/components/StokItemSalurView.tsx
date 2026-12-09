@@ -49,6 +49,7 @@ import {
   SUB_JENIS_ITEM_SALUR_STORAGE_KEY,
 } from '../salurMasterData';
 import { PrintProcurementProjectionPanel } from './PrintProcurementProjectionPanel';
+import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
 
 interface StokItemSalurViewProps {
   onShowToast: (message: string) => void;
@@ -1452,6 +1453,23 @@ export const StokItemSalurView: React.FC<StokItemSalurViewProps> = ({
         onShowToast={onShowToast}
         onNavigateToOngoing={onNavigateToOngoingCreateItem}
         onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onRefreshParentData={() => {
+          setItems(getStoredStokSalurItems(salurItems));
+          setGudangList(getStoredGudangSalurData());
+        }}
+      />
+
+      <InventoryModalPrintControlPanel
+        mode="stok"
+        salurItems={salurItems}
+        salurOrders={salurOrders}
+        stokItems={items}
+        gudangList={gudangList}
+        onShowToast={onShowToast}
+        onNavigateToLokasi={onNavigateToLokasiStokSalur}
+        onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onNavigateToModal={onNavigateToModalItemSalur}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
         onRefreshParentData={() => {
           setItems(getStoredStokSalurItems(salurItems));
           setGudangList(getStoredGudangSalurData());

@@ -16,9 +16,23 @@ import {
   FileDown,
   FileText,
 } from 'lucide-react';
+import { DonasiOrder } from '../donasiData';
 import { IdentitasItem } from '../identitasData';
-import { DuplicatePair, MergeSessionRecord } from '../types';
+import { SalurOrder } from '../salurData';
+import {
+  AppView,
+  DharmaPatronRutinItem,
+  DuplicatePair,
+  JenisPanggilanItem,
+  ListPMItem,
+  MengenalYpplnItem,
+  MergeSessionRecord,
+  OrganisasiItem,
+  PekerjaanItem,
+  TriyanaItem,
+} from '../types';
 import { generateMergeSummaryPdf } from '../utils/exportMergeSummaryPdf';
+import { MasterIdentitasOrgControlPanel } from './MasterIdentitasOrgControlPanel';
 
 interface MergeDuplicatesViewProps {
   pairs: DuplicatePair[];
@@ -46,6 +60,23 @@ interface MergeDuplicatesViewProps {
   onMergeAll: (targetPairs?: DuplicatePair[]) => void;
   onDismissPair: (pairId: string) => void;
   onEditItem: (item: IdentitasItem) => void;
+  identitasList?: IdentitasItem[];
+  organisasiList?: OrganisasiItem[];
+  jenisPanggilanList?: JenisPanggilanItem[];
+  triyanaList?: TriyanaItem[];
+  pekerjaanList?: PekerjaanItem[];
+  mengenalYpplnList?: MengenalYpplnItem[];
+  listPMList?: ListPMItem[];
+  donasiOrders?: DonasiOrder[];
+  salurOrders?: SalurOrder[];
+  dharmaPatronList?: DharmaPatronRutinItem[];
+  onBulkSaveIdentitas?: (updated: IdentitasItem[]) => void;
+  onBulkSaveOrganisasi?: (updated: OrganisasiItem[]) => void;
+  onUpdateJenisPanggilan?: (updated: JenisPanggilanItem[]) => void;
+  onUpdateTriyana?: (updated: TriyanaItem[]) => void;
+  onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
+  onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 type FilterMode = 'all' | 'fuzzy' | 'exact';
@@ -128,6 +159,23 @@ export const MergeDuplicatesView: React.FC<MergeDuplicatesViewProps> = ({
   onMergeAll,
   onDismissPair,
   onEditItem,
+  identitasList = [],
+  organisasiList = [],
+  jenisPanggilanList = [],
+  triyanaList = [],
+  pekerjaanList = [],
+  mengenalYpplnList = [],
+  listPMList = [],
+  donasiOrders = [],
+  salurOrders = [],
+  dharmaPatronList = [],
+  onBulkSaveIdentitas,
+  onBulkSaveOrganisasi,
+  onUpdateJenisPanggilan,
+  onUpdateTriyana,
+  onUpdatePekerjaan,
+  onUpdateMengenalYppln,
+  onNavigateView,
 }) => {
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -457,6 +505,34 @@ export const MergeDuplicatesView: React.FC<MergeDuplicatesViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Kendali Master Identitas, Duplikat, Merge & Organisasi */}
+      <MasterIdentitasOrgControlPanel
+        mode="merge"
+        identitasList={identitasList}
+        duplicatePairs={pairs}
+        organisasiList={organisasiList}
+        mergeSessionRecords={sessionRecords}
+        jenisPanggilanList={jenisPanggilanList}
+        triyanaList={triyanaList}
+        pekerjaanList={pekerjaanList}
+        mengenalYpplnList={mengenalYpplnList}
+        listPMList={listPMList}
+        donasiOrders={donasiOrders}
+        salurOrders={salurOrders}
+        dharmaPatronList={dharmaPatronList}
+        currentActorName={adminName}
+        onBulkSaveIdentitas={onBulkSaveIdentitas}
+        onBulkSaveOrganisasi={onBulkSaveOrganisasi}
+        onUpdateJenisPanggilan={onUpdateJenisPanggilan}
+        onUpdateTriyana={onUpdateTriyana}
+        onUpdatePekerjaan={onUpdatePekerjaan}
+        onUpdateMengenalYppln={onUpdateMengenalYppln}
+        onMergePairsBatch={onMergeAll}
+        onEditIdentitas={onEditItem}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Ringkasan Hasil Merge (Sesi Aktif) + Unduh PDF Resmi Admin */}
       <div

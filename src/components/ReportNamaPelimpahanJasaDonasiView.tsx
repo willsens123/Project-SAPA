@@ -47,6 +47,8 @@ import { DownloadPelimpahanJasaReportView } from './DownloadPelimpahanJasaReport
 import { ModalUbahLogoItemDonasiPelimpahan } from './ModalUbahLogoItemDonasiPelimpahan';
 import { DonorPmFunnelingControlPanel } from './DonorPmFunnelingControlPanel';
 import { DONOR_PM_FUNNELING_UPDATED_EVENT } from '../utils/donorPmFunnelingAuditHelper';
+import { DonasiAllocationPelimpahanControlPanel } from './DonasiAllocationPelimpahanControlPanel';
+import { DONASI_ALLOCATION_AUDIT_UPDATED_EVENT } from '../utils/donasiAllocationPelimpahanAuditHelper';
 
 interface ReportNamaPelimpahanJasaDonasiViewProps {
   donasiOrders?: DonasiOrder[];
@@ -187,9 +189,11 @@ export const ReportNamaPelimpahanJasaDonasiView: React.FC<ReportNamaPelimpahanJa
       );
     };
     window.addEventListener(DONOR_PM_FUNNELING_UPDATED_EVENT, refreshFromStorage);
+    window.addEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, refreshFromStorage);
     window.addEventListener('pelimpahan_jasa_updated', refreshFromStorage);
     return () => {
       window.removeEventListener(DONOR_PM_FUNNELING_UPDATED_EVENT, refreshFromStorage);
+      window.removeEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, refreshFromStorage);
       window.removeEventListener('pelimpahan_jasa_updated', refreshFromStorage);
     };
   }, []);
@@ -690,6 +694,16 @@ export const ReportNamaPelimpahanJasaDonasiView: React.FC<ReportNamaPelimpahanJa
           mode="donasi"
           donasiOrders={donasiOrders}
           pelimpahanReportItems={syncedItems}
+          currentActorName={currentActorName}
+          onUpdateDonasiOrders={onUpdateDonasiOrders}
+          onNavigateView={onNavigateView}
+          onShowToast={onShowToast}
+        />
+
+        {/* Panel Kendali Duplikasi Nama, Badge Seremoni & Counter Pelimpahan Jasa */}
+        <DonasiAllocationPelimpahanControlPanel
+          mode="pelimpahan"
+          donasiOrders={donasiOrders}
           currentActorName={currentActorName}
           onUpdateDonasiOrders={onUpdateDonasiOrders}
           onNavigateView={onNavigateView}

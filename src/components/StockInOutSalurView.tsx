@@ -26,6 +26,8 @@ import {
   getStoredGudangSalurData,
   getStoredJenisPerubahanSalur,
 } from '../stokSalurData';
+import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
+import { INVENTORY_MODAL_AUDIT_UPDATED_EVENT } from '../utils/inventoryModalPrintAuditHelper';
 
 interface StockInOutSalurViewProps {
   onShowToast: (message: string) => void;
@@ -34,6 +36,8 @@ interface StockInOutSalurViewProps {
   onNavigateToJenisPerubahanSalur?: () => void;
   onNavigateToNamaPercetakan?: () => void;
   onNavigateToFormStockInOutSalur?: () => void;
+  onNavigateToModalItemSalur?: () => void;
+  onNavigateToOngoingCreateItem?: () => void;
   initialJenisPerubahanFilter?: string;
 }
 
@@ -44,6 +48,8 @@ export const StockInOutSalurView: React.FC<StockInOutSalurViewProps> = ({
   onNavigateToJenisPerubahanSalur,
   onNavigateToNamaPercetakan,
   onNavigateToFormStockInOutSalur,
+  onNavigateToModalItemSalur,
+  onNavigateToOngoingCreateItem,
   initialJenisPerubahanFilter,
 }) => {
   const [records, setRecords] = useState<StockInOutSalurRecord[]>(() =>
@@ -96,10 +102,12 @@ export const StockInOutSalurView: React.FC<StockInOutSalurViewProps> = ({
     const handleUpdate = () => reloadData();
     window.addEventListener('stock_in_out_updated', handleUpdate);
     window.addEventListener('stok_salur_updated', handleUpdate);
+    window.addEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, handleUpdate);
     window.addEventListener('storage', handleUpdate);
     return () => {
       window.removeEventListener('stock_in_out_updated', handleUpdate);
       window.removeEventListener('stok_salur_updated', handleUpdate);
+      window.removeEventListener(INVENTORY_MODAL_AUDIT_UPDATED_EVENT, handleUpdate);
       window.removeEventListener('storage', handleUpdate);
     };
   }, []);
@@ -425,6 +433,19 @@ export const StockInOutSalurView: React.FC<StockInOutSalurViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Kendali Audit Stock In/Out & Keselarasan Lokasi */}
+      <InventoryModalPrintControlPanel
+        mode="stock_io"
+        stockIoRecords={records}
+        onShowToast={onShowToast}
+        onRefreshParentData={reloadData}
+        onNavigateToStok={() => onNavigateToStokItemSalur?.()}
+        onNavigateToLokasi={onNavigateToLokasiStokSalur}
+        onNavigateToModal={onNavigateToModalItemSalur}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
+        onNavigateToPercetakan={onNavigateToNamaPercetakan}
+      />
 
       {/* Main Table Container matching image.png */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-6 overflow-x-auto">

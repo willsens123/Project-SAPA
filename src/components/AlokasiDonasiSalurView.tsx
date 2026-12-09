@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -33,6 +33,10 @@ import {
   loadAlokasiDonasiSalurHistory,
   saveAlokasiDonasiSalurHistory,
 } from '../alokasiDonasiSalurData';
+import { AppView } from '../types';
+import { DonasiOrder } from '../donasiData';
+import { DonasiAllocationPelimpahanControlPanel } from './DonasiAllocationPelimpahanControlPanel';
+import { DONASI_ALLOCATION_AUDIT_UPDATED_EVENT } from '../utils/donasiAllocationPelimpahanAuditHelper';
 
 interface AlokasiDonasiSalurViewProps {
   itemDonasi: ItemDonasiEvent;
@@ -45,6 +49,11 @@ interface AlokasiDonasiSalurViewProps {
   onCancel: () => void;
   onNavigateToTransaksiSalur: () => void;
   onShowToast: (msg: string) => void;
+  donasiOrders?: DonasiOrder[];
+  currentActorName?: string;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onUpdateSalurProducts?: (updated: SalurProduct[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const AlokasiDonasiSalurView: React.FC<AlokasiDonasiSalurViewProps> = ({
@@ -58,6 +67,11 @@ export const AlokasiDonasiSalurView: React.FC<AlokasiDonasiSalurViewProps> = ({
   onCancel,
   onNavigateToTransaksiSalur,
   onShowToast,
+  donasiOrders,
+  currentActorName,
+  onUpdateSalurOrders,
+  onUpdateSalurProducts,
+  onNavigateView,
 }) => {
   // Currently selected item donasi event
   const [selectedEvent, setSelectedEvent] = useState<ItemDonasiEvent>(initialItemDonasi);
@@ -66,6 +80,14 @@ export const AlokasiDonasiSalurView: React.FC<AlokasiDonasiSalurViewProps> = ({
   const [history, setHistory] = useState<AlokasiDonasiSalurRecord[]>(() => {
     return loadAlokasiDonasiSalurHistory();
   });
+
+  useEffect(() => {
+    const syncHistory = () => setHistory(loadAlokasiDonasiSalurHistory());
+    window.addEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, syncHistory);
+    return () => {
+      window.removeEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, syncHistory);
+    };
+  }, []);
 
   // Base Pemasukan Donasi for this event (can be customized or calculated)
   const [pemasukanDonasi, setPemasukanDonasi] = useState<number>(() => {
@@ -427,6 +449,22 @@ export const AlokasiDonasiSalurView: React.FC<AlokasiDonasiSalurViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Panel Kendali Alokasi D-DONASI → S-SALUR */}
+      <DonasiAllocationPelimpahanControlPanel
+        mode="alokasi"
+        donasiOrders={donasiOrders}
+        itemDonasiEvents={allItemDonasiEvents}
+        salurOrders={existingSalurOrders}
+        salurProducts={salurItems}
+        identitasList={identitasList}
+        currentActorName={currentActorName}
+        onUpdateSalurOrders={onUpdateSalurOrders}
+        onUpdateSalurProducts={onUpdateSalurProducts}
+        onOpenAlokasiForProgram={(evt) => setSelectedEvent(evt)}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* 4 Financial Metric Cards: Pemasukan + Pengeluaran + Sisa Saldo + Alokasi Ini */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

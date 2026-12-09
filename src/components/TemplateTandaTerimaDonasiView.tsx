@@ -24,6 +24,15 @@ import {
 import { TemplatePMItem, ProjectItem, AppView } from '../types';
 import { ItemDonasiEvent, INITIAL_ITEM_DONASI_EVENTS } from '../itemDonasiData';
 import { loadTemplatePM } from '../templatePMData';
+import { DonasiOrder } from '../donasiData';
+import { SubJenisItemDonasiItem } from '../subJenisDonasiData';
+import { PosPemasukanGroup } from '../posPemasukanData';
+import { DonasiAllocationPelimpahanControlPanel } from './DonasiAllocationPelimpahanControlPanel';
+import {
+  DONASI_ALLOCATION_AUDIT_UPDATED_EVENT,
+  loadStoredItemDonasiEvents,
+  loadStoredTemplateMappings,
+} from '../utils/donasiAllocationPelimpahanAuditHelper';
 
 export interface ProyekTemplateMapping {
   id: string;
@@ -43,6 +52,11 @@ interface TemplateTandaTerimaDonasiViewProps {
   onNavigateView?: (view: AppView) => void;
   onNavigateToFormTemplatePM?: (initialData?: Partial<TemplatePMItem>) => void;
   onShowToast?: (msg: string) => void;
+  donasiOrders?: DonasiOrder[];
+  subJenisDonasiList?: SubJenisItemDonasiItem[];
+  posPemasukanList?: PosPemasukanGroup[];
+  currentActorName?: string;
+  onUpdateSubJenisDonasi?: (updated: SubJenisItemDonasiItem[]) => void;
 }
 
 export const TemplateTandaTerimaDonasiView: React.FC<TemplateTandaTerimaDonasiViewProps> = ({
@@ -51,6 +65,11 @@ export const TemplateTandaTerimaDonasiView: React.FC<TemplateTandaTerimaDonasiVi
   onNavigateView,
   onNavigateToFormTemplatePM,
   onShowToast = (_msg: string) => {},
+  donasiOrders,
+  subJenisDonasiList,
+  posPemasukanList = [],
+  currentActorName,
+  onUpdateSubJenisDonasi,
 }) => {
   // Load templates
   const templatePMList = useMemo(() => {
@@ -162,6 +181,17 @@ export const TemplateTandaTerimaDonasiView: React.FC<TemplateTandaTerimaDonasiVi
       console.warn(e);
     }
   };
+
+  useEffect(() => {
+    const syncTemplates = () => {
+      setDonasiEvents(loadStoredItemDonasiEvents());
+      setMappings(loadStoredTemplateMappings());
+    };
+    window.addEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, syncTemplates);
+    return () => {
+      window.removeEventListener(DONASI_ALLOCATION_AUDIT_UPDATED_EVENT, syncTemplates);
+    };
+  }, []);
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -372,6 +402,20 @@ export const TemplateTandaTerimaDonasiView: React.FC<TemplateTandaTerimaDonasiVi
           </button>
         </div>
       </div>
+
+      {/* Panel Kendali Pemetaan Template Tanda Terima & Program Donasi */}
+      <DonasiAllocationPelimpahanControlPanel
+        mode="template"
+        donasiOrders={donasiOrders}
+        itemDonasiEvents={donasiEvents}
+        subJenisDonasiList={subJenisDonasiList}
+        posPemasukanList={posPemasukanList}
+        templatePMList={templatePMList}
+        currentActorName={currentActorName}
+        onUpdateSubJenisDonasi={onUpdateSubJenisDonasi}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Summary KPI Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

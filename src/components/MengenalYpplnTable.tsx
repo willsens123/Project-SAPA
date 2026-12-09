@@ -1,12 +1,33 @@
 import React, { useState } from 'react';
 import { EyeOff, Search, SlidersHorizontal, Plus, MoreVertical, X, Edit2, Trash2 } from 'lucide-react';
-import { MengenalYpplnItem } from '../types';
+import { IdentitasItem } from '../identitasData';
+import {
+  AppView,
+  JenisPanggilanItem,
+  MengenalYpplnItem,
+  OrganisasiItem,
+  PekerjaanItem,
+  TriyanaItem,
+} from '../types';
+import { MasterIdentitasOrgControlPanel } from './MasterIdentitasOrgControlPanel';
 
 interface MengenalYpplnTableProps {
   items: MengenalYpplnItem[];
   onAddClick: () => void;
   onEditItem: (item: MengenalYpplnItem) => void;
   onDeleteItem: (id: string) => void;
+  identitasList?: IdentitasItem[];
+  organisasiList?: OrganisasiItem[];
+  jenisPanggilanList?: JenisPanggilanItem[];
+  triyanaList?: TriyanaItem[];
+  pekerjaanList?: PekerjaanItem[];
+  currentActorName?: string;
+  onUpdateJenisPanggilan?: (updated: JenisPanggilanItem[]) => void;
+  onUpdateTriyana?: (updated: TriyanaItem[]) => void;
+  onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
+  onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export const MengenalYpplnTable: React.FC<MengenalYpplnTableProps> = ({
@@ -14,6 +35,18 @@ export const MengenalYpplnTable: React.FC<MengenalYpplnTableProps> = ({
   onAddClick,
   onEditItem,
   onDeleteItem,
+  identitasList = [],
+  organisasiList = [],
+  jenisPanggilanList = [],
+  triyanaList = [],
+  pekerjaanList = [],
+  currentActorName = 'Admin Referensi',
+  onUpdateJenisPanggilan,
+  onUpdateTriyana,
+  onUpdatePekerjaan,
+  onUpdateMengenalYppln,
+  onNavigateView,
+  onShowToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -110,6 +143,24 @@ export const MengenalYpplnTable: React.FC<MengenalYpplnTableProps> = ({
           <span>Add</span>
         </button>
       </div>
+
+      {/* Kendali Master Identitas, Duplikat, Merge & Organisasi */}
+      <MasterIdentitasOrgControlPanel
+        mode="mengenal_yppln"
+        identitasList={identitasList}
+        organisasiList={organisasiList}
+        jenisPanggilanList={jenisPanggilanList}
+        triyanaList={triyanaList}
+        pekerjaanList={pekerjaanList}
+        mengenalYpplnList={items}
+        currentActorName={currentActorName}
+        onUpdateJenisPanggilan={onUpdateJenisPanggilan}
+        onUpdateTriyana={onUpdateTriyana}
+        onUpdatePekerjaan={onUpdatePekerjaan}
+        onUpdateMengenalYppln={onUpdateMengenalYppln}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Table Container */}
       <div className="bg-white rounded-xl border border-slate-100 shadow-xs overflow-x-auto">

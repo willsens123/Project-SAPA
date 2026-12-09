@@ -1,12 +1,33 @@
 import React, { useState } from 'react';
 import { EyeOff, Search, SlidersHorizontal, Plus, MoreVertical, X, Edit2, Trash2 } from 'lucide-react';
-import { TriyanaItem } from '../types';
+import { IdentitasItem } from '../identitasData';
+import {
+  AppView,
+  JenisPanggilanItem,
+  MengenalYpplnItem,
+  OrganisasiItem,
+  PekerjaanItem,
+  TriyanaItem,
+} from '../types';
+import { MasterIdentitasOrgControlPanel } from './MasterIdentitasOrgControlPanel';
 
 interface TriyanaTableProps {
   items: TriyanaItem[];
   onAddClick: () => void;
   onEditItem: (item: TriyanaItem) => void;
   onDeleteItem: (id: string) => void;
+  identitasList?: IdentitasItem[];
+  organisasiList?: OrganisasiItem[];
+  jenisPanggilanList?: JenisPanggilanItem[];
+  pekerjaanList?: PekerjaanItem[];
+  mengenalYpplnList?: MengenalYpplnItem[];
+  currentActorName?: string;
+  onUpdateJenisPanggilan?: (updated: JenisPanggilanItem[]) => void;
+  onUpdateTriyana?: (updated: TriyanaItem[]) => void;
+  onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
+  onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export const TriyanaTable: React.FC<TriyanaTableProps> = ({
@@ -14,6 +35,18 @@ export const TriyanaTable: React.FC<TriyanaTableProps> = ({
   onAddClick,
   onEditItem,
   onDeleteItem,
+  identitasList = [],
+  organisasiList = [],
+  jenisPanggilanList = [],
+  pekerjaanList = [],
+  mengenalYpplnList = [],
+  currentActorName = 'Admin Referensi',
+  onUpdateJenisPanggilan,
+  onUpdateTriyana,
+  onUpdatePekerjaan,
+  onUpdateMengenalYppln,
+  onNavigateView,
+  onShowToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -110,6 +143,24 @@ export const TriyanaTable: React.FC<TriyanaTableProps> = ({
           <span>Add</span>
         </button>
       </div>
+
+      {/* Kendali Master Identitas, Duplikat, Merge & Organisasi */}
+      <MasterIdentitasOrgControlPanel
+        mode="triyana"
+        identitasList={identitasList}
+        organisasiList={organisasiList}
+        jenisPanggilanList={jenisPanggilanList}
+        triyanaList={items}
+        pekerjaanList={pekerjaanList}
+        mengenalYpplnList={mengenalYpplnList}
+        currentActorName={currentActorName}
+        onUpdateJenisPanggilan={onUpdateJenisPanggilan}
+        onUpdateTriyana={onUpdateTriyana}
+        onUpdatePekerjaan={onUpdatePekerjaan}
+        onUpdateMengenalYppln={onUpdateMengenalYppln}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Main Table Container */}
       <div className="bg-white rounded-xl border border-slate-100 shadow-xs overflow-x-auto">
