@@ -105,6 +105,7 @@ import { QuickReplyItem } from '../quickReplyData';
 import { FaqItem, TentangFaqItem } from '../faqData';
 import { SubJenisItemDonasiItem } from '../subJenisDonasiData';
 import { ViaTransaksiDonasiItem } from '../viaDonasiData';
+import { AgenResiItem } from '../agenResiData';
 
 interface PersonalNote {
   id: string;
@@ -212,6 +213,8 @@ interface HomeViewProps {
   onUpdateTriyana?: (updated: TriyanaItem[]) => void;
   onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
   onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
+  agenResiList?: AgenResiItem[];
+  onUpdateAgenResiList?: (updated: AgenResiItem[]) => void;
 }
 
 const MONTH_NAMES = [
@@ -358,6 +361,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onUpdateTriyana,
   onUpdatePekerjaan,
   onUpdateMengenalYppln,
+  agenResiList,
+  onUpdateAgenResiList,
 }) => {
   // Modal states
   const [isChangeUserOpen, setIsChangeUserOpen] = useState(false);
@@ -1192,6 +1197,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onUpdateTriyana={onUpdateTriyana}
         onUpdatePekerjaan={onUpdatePekerjaan}
         onUpdateMengenalYppln={onUpdateMengenalYppln}
+        agenResiList={agenResiList}
+        onUpdateAgenResiList={onUpdateAgenResiList}
       />
 
       {/* ============================================================== */}

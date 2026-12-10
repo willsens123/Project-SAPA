@@ -13,6 +13,7 @@ import {
   ListTodo,
   MessageCircle,
   Package,
+  RefreshCw,
   Scale,
   Send,
   ShieldAlert,
@@ -68,9 +69,22 @@ import { HariKhususItem } from '../hariKhususData';
 import { IdentitasItem } from '../identitasData';
 import { DonasiOrder } from '../donasiData';
 import { SalurOrder, SalurProduct } from '../salurData';
-import { loadResiItems } from '../resiData';
-import { buildResiLogisticsDigest } from '../utils/resiLogisticsSlaHelper';
-import { getStoredStokSalurItems } from '../stokSalurData';
+import { AgenResiItem, loadAgenResiItems } from '../agenResiData';
+import { loadResiItems, saveResiItems } from '../resiData';
+import { loadTemplatePM } from '../templatePMData';
+import {
+  RESI_LOGISTICS_RETENTION_UPDATED_EVENT,
+  UnlinkedResiCandidateMatch,
+  buildLinkedResiAndOrderSync,
+  buildResiLogisticsDigest,
+  executeOneClickRunAutoPmBacklogAndFixRules,
+  executeOneClickSyncAndRegisterAgenResi,
+  executeOneClickSyncCustomerSalurReport,
+} from '../utils/resiLogisticsSlaHelper';
+import {
+  getStoredStokSalurItems,
+  syncStockInOutFromSalurOrder,
+} from '../stokSalurData';
 import {
   buildPrintProcurementDigest,
   createOneClickReprintCard,
@@ -284,6 +298,8 @@ interface HomeOperationalAlertsProps {
   onUpdateTriyana?: (updated: TriyanaItem[]) => void;
   onUpdatePekerjaan?: (updated: PekerjaanItem[]) => void;
   onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
+  agenResiList?: AgenResiItem[];
+  onUpdateAgenResiList?: (updated: AgenResiItem[]) => void;
 }
 
 interface DueTodoAlertItem {
@@ -341,7 +357,7 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onUpdateDonasiOrders,
   onUpdateSalurOrders,
   onBulkSaveListPMItems,
-  onAddListPMItems: _onAddListPMItems,
+  onAddListPMItems,
   onBulkSaveVolunteerSSebar,
   onBulkSaveVolunteerAJar,
   onBulkUpdateCutis,
@@ -388,6 +404,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onUpdateTriyana,
   onUpdatePekerjaan,
   onUpdateMengenalYppln,
+  agenResiList = [],
+  onUpdateAgenResiList,
 }) => {
   const [reminderTab, setReminderTab] = useState<'todo' | 'patron' | 'komplain' | 'pm'>('todo');
   const [stockThreshold, setStockThreshold] = useState<number>(LOW_STOCK_THRESHOLD);
@@ -424,6 +442,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(MASTER_IDENTITAS_ORG_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener('identitas-updated', handleStokUpdated);
     window.addEventListener('organisasi-updated', handleStokUpdated);
+    window.addEventListener('sapa_agen_resi_updated', handleStokUpdated);
+    window.addEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -452,6 +472,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(MASTER_IDENTITAS_ORG_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener('identitas-updated', handleStokUpdated);
       window.removeEventListener('organisasi-updated', handleStokUpdated);
+      window.removeEventListener('sapa_agen_resi_updated', handleStokUpdated);
+      window.removeEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -769,16 +791,140 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     [lowStockItems]
   );
 
+  const resolvedAgens = useMemo(
+    () => (agenResiList.length > 0 ? agenResiList : loadAgenResiItems()),
+    [agenResiList, stokSyncTick]
+  );
+
   const resiLogisticsDigest = useMemo(
     () =>
       buildResiLogisticsDigest({
         resiList: loadResiItems(),
         salurOrders,
         mutasiItems,
+        agenResiList: resolvedAgens,
         complaints,
+        identitasList,
+        organisasiList,
+        listPMList: listPMItems,
+        templatePMList: _templatePMList,
       }),
-    [salurOrders, mutasiItems, complaints, stokSyncTick]
+    [
+      salurOrders,
+      mutasiItems,
+      resolvedAgens,
+      complaints,
+      identitasList,
+      organisasiList,
+      listPMItems,
+      _templatePMList,
+      stokSyncTick,
+    ]
   );
+
+  const handleQuickLinkHighConfResi = () => {
+    const validMatches = resiLogisticsDigest.highConfMatches.filter(
+      (m) => m.candidateOrder && m.isHighConfidence
+    );
+    if (validMatches.length === 0) return;
+
+    const currentResiList = loadResiItems();
+    const resiUpdateMap = new Map<string, UnlinkedResiCandidateMatch>();
+    validMatches.forEach((item) => {
+      resiUpdateMap.set(item.resi.id, item);
+    });
+
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const now = new Date();
+    const todayFormatted = `${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+    const orderUpdateMap = new Map<string, SalurOrder>();
+
+    const nextResiList = currentResiList.map((r) => {
+      const match = resiUpdateMap.get(r.id);
+      if (!match || !match.candidateOrder) return r;
+      const { updatedResi, updatedOrder } = buildLinkedResiAndOrderSync(
+        r,
+        match.candidateOrder
+      );
+      orderUpdateMap.set(updatedOrder.id, updatedOrder);
+      const effPrintDate =
+        updatedOrder.printDate || updatedOrder.printStatusBadge?.text || todayFormatted;
+      syncStockInOutFromSalurOrder(updatedOrder, r.resi, effPrintDate);
+      return updatedResi;
+    });
+
+    saveResiItems(nextResiList);
+    if (onUpdateSalurOrders && salurOrders.length > 0 && orderUpdateMap.size > 0) {
+      onUpdateSalurOrders(
+        salurOrders.map((o) => orderUpdateMap.get(o.id) || o)
+      );
+    }
+
+    dispatchAuditEvent({
+      module: 'S-SALUR',
+      recordId: `${validMatches.length} RESI`,
+      recordTitle: 'Tautkan Resi Mengambang 1-Klik dari Beranda',
+      actionType: 'Pengiriman',
+      field: 'Tautan Resi ↔ Order S-SALUR',
+      oldValue: `${validMatches.length} resi tanpa kode transaksi`,
+      newValue: `${validMatches.length} resi ditautkan & status Sudah Dikirim`,
+      alasan: 'Eksekusi ringkasan aksi cepat Beranda',
+      author: currentAdminName || 'Admin Logistik',
+    });
+
+    setStokSyncTick((prev) => prev + 1);
+    onShowToast?.(`${validMatches.length} resi mengambang berhasil ditautkan ke order S-SALUR`);
+  };
+
+  const handleQuickSyncAgenResi = () => {
+    const res = executeOneClickSyncAndRegisterAgenResi({
+      agenResiList: resolvedAgens,
+      unregisteredDropPoints: resiLogisticsDigest.unregisteredDropPoints,
+      linkIssues: resiLogisticsDigest.agenResiLinkIssues,
+      organisasiList,
+      identitasList,
+      actorName: currentAdminName || 'Admin Logistik',
+    });
+    if (res.createdCount === 0 && res.fixedCount === 0) {
+      onShowToast?.('Seluruh drop point dan tautan Organisasi/PIC Agen Resi sudah sinkron');
+      return;
+    }
+    onUpdateAgenResiList?.(res.updatedAgenList);
+    setStokSyncTick((prev) => prev + 1);
+    onShowToast?.(
+      `${res.createdCount} drop point terdaftar & ${res.fixedCount} tautan Agen Resi diperbaiki`
+    );
+  };
+
+  const handleQuickRunAutoPmBacklog = () => {
+    const tpls = _templatePMList.length > 0 ? _templatePMList : loadTemplatePM();
+    const res = executeOneClickRunAutoPmBacklogAndFixRules({
+      backlogItems: resiLogisticsDigest.autoPmBacklogItems,
+      ruleIssues: resiLogisticsDigest.autoPmRuleIssues,
+      templatePMList: tpls,
+      actorName: currentAdminName || 'Admin Auto PM',
+    });
+    if (res.generatedPMItems.length > 0) {
+      onAddListPMItems?.(res.generatedPMItems);
+    }
+    setStokSyncTick((prev) => prev + 1);
+    onShowToast?.(
+      `Backlog Auto PM selesai: ${res.generatedPMItems.length} item List PM dibuat & ${res.fixedRuleCount} aturan diperbaiki`
+    );
+  };
+
+  const handleQuickSyncCustomerSalur = () => {
+    const res = executeOneClickSyncCustomerSalurReport({
+      unsyncedOrders: resiLogisticsDigest.unsyncedCustomerOrders,
+      identityLinkGaps: resiLogisticsDigest.customerIdentityLinkGaps,
+      identitasList,
+      actorName: currentAdminName || 'Admin S-SALUR',
+    });
+    setStokSyncTick((prev) => prev + 1);
+    onShowToast?.(
+      `Customer S-SALUR tersinkron: ${res.syncedOrderCount} order, ${res.createdCustomerCount} customer baru, ${res.linkedIdentityCount} ID Identitas tertaut`
+    );
+  };
 
   const printProcurementDigest = useMemo(
     () =>
@@ -1514,19 +1660,19 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
         </div>
       </div>
 
-      {/* FULL-WIDTH STRIP: Ringkasan Aksi Cepat Logistik & Resi S-SALUR */}
-      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+      {/* FULL-WIDTH STRIP: Ringkasan Aksi Cepat Resi, Agen Resi, Auto PM & Customer S-SALUR */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
           <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
             <Truck className="w-4.5 h-4.5" />
           </div>
           <div className="min-w-0">
             <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
-              Kendali Logistik Pengiriman Resi &amp; SLA S-SALUR
+              Kendali Logistik Resi, Agen Resi, Auto PM &amp; Report Customer S-SALUR
             </h3>
-            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <strong className="text-[#05828e] dark:text-teal-400">
-                {resiLogisticsDigest.pendingResiCount} order lunas menunggu resi
+                {resiLogisticsDigest.pendingResiCount} tunggu resi
               </strong>
               {resiLogisticsDigest.slaBreachCount > 0 && (
                 <>
@@ -1539,12 +1685,42 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
               <span aria-hidden="true">·</span>
               <span>{resiLogisticsDigest.unlinkedResiCount} resi mengambang</span>
               <span aria-hidden="true">·</span>
-              <span>{resiLogisticsDigest.pendingWaCount} antrean resi WA</span>
-              {resiLogisticsDigest.openShippingComplaints.length > 0 && (
+              <span>{resiLogisticsDigest.pendingWaCount} antrean WA</span>
+              <span aria-hidden="true">·</span>
+              <span
+                className={
+                  resiLogisticsDigest.pillar2IssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                    : ''
+                }
+              >
+                {resiLogisticsDigest.pillar2IssueCount} drop point/PIC agen
+              </span>
+              <span aria-hidden="true">·</span>
+              <span
+                className={
+                  resiLogisticsDigest.pillar3IssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400 font-semibold'
+                    : ''
+                }
+              >
+                {resiLogisticsDigest.pillar3IssueCount} backlog/aturan Auto PM
+              </span>
+              <span aria-hidden="true">·</span>
+              <span
+                className={
+                  resiLogisticsDigest.pillar4IssueCount > 0
+                    ? 'text-[#05828e] dark:text-teal-400 font-semibold'
+                    : ''
+                }
+              >
+                {resiLogisticsDigest.pillar4IssueCount} delta Customer S-SALUR
+              </span>
+              {resiLogisticsDigest.totalAllLogisticsIssues === 0 && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <strong className="text-amber-600 dark:text-amber-400">
-                    {resiLogisticsDigest.openShippingComplaints.length} komplain kirim
+                  <strong className="text-emerald-600 dark:text-emerald-400">
+                    Semua pilar sinkron
                   </strong>
                 </>
               )}
@@ -1553,20 +1729,77 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => onNavigateView('transaksiSalur')}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            Cek Transaksi S-SALUR
-          </button>
+          {resiLogisticsDigest.highConfLinkCount > 0 && (
+            <button
+              type="button"
+              onClick={handleQuickLinkHighConfResi}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <GitMerge className="w-3.5 h-3.5" />
+              <span>Tautkan {resiLogisticsDigest.highConfLinkCount} Resi</span>
+            </button>
+          )}
+          {resiLogisticsDigest.pillar2IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={handleQuickSyncAgenResi}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Sinkron {resiLogisticsDigest.pillar2IssueCount} Agen</span>
+            </button>
+          )}
+          {resiLogisticsDigest.pillar3IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={handleQuickRunAutoPmBacklog}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>Jalankan {resiLogisticsDigest.pillar3IssueCount} Auto PM</span>
+            </button>
+          )}
+          {resiLogisticsDigest.pillar4IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={handleQuickSyncCustomerSalur}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Sinkron {resiLogisticsDigest.pillar4IssueCount} Customer</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onNavigateView('resi')}
-            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <span>Buka Kendali Resi</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>Resi</span>
+            <ArrowUpRight className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('agenResi')}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Agen Resi</span>
+            <ArrowUpRight className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('autoInputListPMKhususSalur')}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Auto PM</span>
+            <ArrowUpRight className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('reportCustomerSalur')}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Customer S-SALUR</span>
+            <ArrowUpRight className="w-3 h-3" />
           </button>
         </div>
       </div>

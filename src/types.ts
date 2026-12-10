@@ -644,6 +644,7 @@ export interface AlamatOrgItem {
   kelurahan: string;
   kecamatan: string;
   kotaKabupaten: string;
+  provinsi?: string;
   kodePos: string;
   notePengiriman: string;
   isPrimary: boolean;

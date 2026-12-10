@@ -7137,6 +7137,11 @@ export default function App() {
               onUpdateTriyana={setTriyanaList}
               onUpdatePekerjaan={setPekerjaanList}
               onUpdateMengenalYppln={setMengenalYpplnList}
+              agenResiList={agenResiList}
+              onUpdateAgenResiList={(updated) => {
+                setAgenResiList(updated);
+                saveAgenResiItems(updated);
+              }}
             />
           )}
 
@@ -7525,14 +7530,20 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <ReportCustomerSalurDashboard
                 identitasList={identitasList}
+                organisasiList={organisasiList}
                 listPMList={listPMList}
+                templatePMList={templatePMList}
                 donasiOrders={donasiOrders}
                 salurOrders={salurOrders}
+                mutasiItems={mutasiItems}
+                complaints={complaints}
+                agenResiList={agenResiList}
                 dharmaPatronList={dharmaPatronList}
                 currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
                 onContactDispatchCompleted={handleCustomerWhatsappDispatchCompleted}
                 onShowToast={(msg) => showToast(msg)}
                 onNavigateToTransaksiSalur={() => setCurrentView('transaksiSalur')}
+                onNavigateView={(v) => setCurrentView(v)}
                 onKirimPM={handleKirimPMToForm}
                 onCreateGroupFunneling={(ids) => handleNavigateToCreateGroupFunneling(ids, 'reportCustomerSalur')}
                 onTambahKeGroupFunnelingExisting={handleOpenTambahKeGroupFunnelingExisting}
@@ -8441,9 +8452,17 @@ export default function App() {
               <AutoInputListPMSalurView
                 templatePMList={templatePMList}
                 salurOrders={salurOrders}
+                listPMList={listPMList}
+                identitasList={identitasList}
+                organisasiList={organisasiList}
+                agenResiList={agenResiList}
+                mutasiItems={mutasiItems}
+                complaints={complaints}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Auto PM')}
                 onAddListPMItems={handleAddListPMItems}
                 onShowToast={(msg) => showToast(msg)}
                 onNavigateToListPM={() => setCurrentView('listPM')}
+                onNavigateView={(v) => setCurrentView(v)}
               />
             </div>
           )}
@@ -8657,13 +8676,21 @@ export default function App() {
                 mutasiItems={mutasiItems}
                 complaints={complaints}
                 agenResiList={agenResiList}
+                listPMList={listPMList}
+                templatePMList={templatePMList}
                 onShowToast={(msg) => showToast(msg)}
                 onNavigateToTransaksiSalur={() => setCurrentView('transaksiSalur')}
                 onNavigateToComplaint={() => setCurrentView('complaint')}
+                onNavigateView={(v) => setCurrentView(v)}
                 identitasList={identitasList}
                 organisasiList={organisasiList}
                 currentActorName={formatAuditActorName(authenticatedUser, 'Admin Logistik')}
                 onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateAgenResiList={(updated) => {
+                  setAgenResiList(updated);
+                  saveAgenResiItems(updated);
+                }}
+                onAddListPMItems={handleAddListPMItems}
                 onResiSaved={handleAutoInputOnResiSaved}
                 onLogWhatsappToListPM={handleLogWhatsappToListPM}
               />
@@ -8677,11 +8704,18 @@ export default function App() {
                 items={agenResiList}
                 organisasiList={organisasiList}
                 identitasList={identitasList}
+                salurOrders={salurOrders}
+                mutasiItems={mutasiItems}
+                complaints={complaints}
+                listPMList={listPMList}
+                templatePMList={templatePMList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Logistik')}
                 onUpdateItems={(updated) => {
                   setAgenResiList(updated);
                   saveAgenResiItems(updated);
                 }}
                 onShowToast={(msg) => showToast(msg)}
+                onNavigateView={(v) => setCurrentView(v)}
               />
             </div>
           )}

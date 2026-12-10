@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   EyeOff,
   Search,
@@ -9,32 +9,118 @@ import {
   Trash2,
   X,
   Truck,
-  Building2,
-  User,
 } from 'lucide-react';
 import { AgenResiItem } from '../agenResiData';
-import { OrganisasiItem } from '../types';
+import {
+  AppView,
+  ComplaintItem,
+  ListPMItem,
+  MutasiItem,
+  OrganisasiItem,
+  TemplatePMItem,
+} from '../types';
 import { IdentitasItem } from '../identitasData';
+import { SalurOrder } from '../salurData';
+import { loadResiItems } from '../resiData';
 import { ModalAddEditAgenResi } from './ModalAddEditAgenResi';
+import { ResiLogisticsControlPanel } from './ResiLogisticsControlPanel';
+import {
+  RESI_LOGISTICS_RETENTION_UPDATED_EVENT,
+  buildResiLogisticsDigest,
+  executeOneClickSyncAndRegisterAgenResi,
+} from '../utils/resiLogisticsSlaHelper';
 
 interface AgenResiDashboardProps {
   items: AgenResiItem[];
   organisasiList: OrganisasiItem[];
   identitasList: IdentitasItem[];
+  salurOrders?: SalurOrder[];
+  mutasiItems?: MutasiItem[];
+  complaints?: ComplaintItem[];
+  listPMList?: ListPMItem[];
+  templatePMList?: TemplatePMItem[];
+  currentActorName?: string;
   onUpdateItems: (updated: AgenResiItem[]) => void;
   onShowToast: (msg: string) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const AgenResiDashboard: React.FC<AgenResiDashboardProps> = ({
   items,
   organisasiList,
   identitasList,
+  salurOrders = [],
+  mutasiItems = [],
+  complaints = [],
+  listPMList = [],
+  templatePMList = [],
+  currentActorName = 'Admin Logistik',
   onUpdateItems,
   onShowToast,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [syncTick, setSyncTick] = useState(0);
+
+  useEffect(() => {
+    const handleSync = () => setSyncTick((t) => t + 1);
+    window.addEventListener('sapa_resi_updated', handleSync);
+    window.addEventListener('sapa_agen_resi_updated', handleSync);
+    window.addEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleSync);
+    return () => {
+      window.removeEventListener('sapa_resi_updated', handleSync);
+      window.removeEventListener('sapa_agen_resi_updated', handleSync);
+      window.removeEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleSync);
+    };
+  }, []);
+
+  const logisticsDigest = useMemo(
+    () =>
+      buildResiLogisticsDigest({
+        resiList: loadResiItems(),
+        salurOrders,
+        mutasiItems,
+        agenResiList: items,
+        complaints,
+        identitasList,
+        organisasiList,
+        listPMList,
+        templatePMList,
+      }),
+    [
+      items,
+      salurOrders,
+      mutasiItems,
+      complaints,
+      identitasList,
+      organisasiList,
+      listPMList,
+      templatePMList,
+      syncTick,
+    ]
+  );
+
+  const handleSyncAndRegisterAgenResi = () => {
+    const res = executeOneClickSyncAndRegisterAgenResi({
+      agenResiList: items,
+      unregisteredDropPoints: logisticsDigest.unregisteredDropPoints,
+      linkIssues: logisticsDigest.agenResiLinkIssues,
+      organisasiList,
+      identitasList,
+      actorName: currentActorName,
+    });
+    if (res.createdCount === 0 && res.fixedCount === 0) {
+      onShowToast('Seluruh drop point manifest resi sudah terdaftar dan tautan Org/PIC sudah lengkap');
+      return;
+    }
+    onUpdateItems(res.updatedAgenList);
+    setSyncTick((t) => t + 1);
+    onShowToast(
+      `Sinkronisasi selesai: ${res.createdCount} drop point terdaftar, ${res.fixedCount} tautan Organisasi/PIC diperbaiki`
+    );
+  };
 
   // Modal Add / Edit
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -116,7 +202,19 @@ export const AgenResiDashboard: React.FC<AgenResiDashboardProps> = ({
   });
 
   return (
-    <div className="w-full flex flex-col gap-4 font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="w-full flex flex-col gap-5 font-['Plus_Jakarta_Sans',sans-serif]">
+      {/* Panel Kendali Agen Resi & Mitra Drop Point */}
+      <ResiLogisticsControlPanel
+        mode="agen_resi"
+        digest={logisticsDigest}
+        onSyncAndRegisterAgenResi={handleSyncAndRegisterAgenResi}
+        onSelectCourierDropPoint={(dropLabel) => {
+          setSearchQuery(dropLabel);
+          setIsSearchOpen(true);
+        }}
+        onNavigateView={onNavigateView}
+      />
+
       {/* Top Action Toolbar matching Image */}
       <div className="flex flex-col sm:flex-row items-end sm:items-center justify-between gap-3 px-1">
         {/* Left Search input (when toggled) or summary */}

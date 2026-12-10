@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -35,7 +35,16 @@ import {
 import { DonasiOrder } from '../donasiData';
 import { IdentitasItem } from '../identitasData';
 import { SalurOrder } from '../salurData';
-import { DharmaPatronRutinItem, ListPMItem, WhatsappDispatchLog } from '../types';
+import {
+  AppView,
+  ComplaintItem,
+  DharmaPatronRutinItem,
+  ListPMItem,
+  MutasiItem,
+  OrganisasiItem,
+  TemplatePMItem,
+  WhatsappDispatchLog,
+} from '../types';
 import {
   ResolvedLastContactedSummary,
   resolveLastContactedForReportCustomer,
@@ -49,18 +58,32 @@ import { ModalRiwayatKontakCustomer } from './ModalRiwayatKontakCustomer';
 import {
   INITIAL_SUB_JENIS_REPORT_OPTIONS,
   INITIAL_SALUR_ITEMS_OPTIONS,
-  INITIAL_CUSTOMER_SALUR_REPORT,
   CustomerSalurReportItem,
   SubJenisReportConfig,
   SalurItemReportConfig,
   formatRupiah,
 } from '../reportCustomerSalurData';
+import { AgenResiItem, loadAgenResiItems } from '../agenResiData';
+import { loadResiItems } from '../resiData';
+import { ResiLogisticsControlPanel } from './ResiLogisticsControlPanel';
+import {
+  RESI_LOGISTICS_RETENTION_UPDATED_EVENT,
+  buildResiLogisticsDigest,
+  executeOneClickSyncCustomerSalurReport,
+  loadCustomerSalurReportFromStorage,
+  saveCustomerSalurReportToStorage,
+} from '../utils/resiLogisticsSlaHelper';
 
 interface ReportCustomerSalurDashboardProps {
   identitasList?: IdentitasItem[];
+  organisasiList?: OrganisasiItem[];
   listPMList?: ListPMItem[];
+  templatePMList?: TemplatePMItem[];
   donasiOrders?: DonasiOrder[];
   salurOrders?: SalurOrder[];
+  mutasiItems?: MutasiItem[];
+  complaints?: ComplaintItem[];
+  agenResiList?: AgenResiItem[];
   dharmaPatronList?: DharmaPatronRutinItem[];
   currentActorName?: string;
   onContactDispatchCompleted?: (payload: {
@@ -71,6 +94,7 @@ interface ReportCustomerSalurDashboardProps {
   }) => void;
   onShowToast: (msg: string) => void;
   onNavigateToTransaksiSalur?: () => void;
+  onNavigateView?: (view: AppView) => void;
   onKirimPM?: (targets: { id: string; nama: string; nomorHp?: string; codeId?: string; identitasId?: string; }[]) => void;
   onCreateGroupFunneling?: (identitasIds: string[]) => void;
   onTambahKeGroupFunnelingExisting?: (
@@ -80,14 +104,20 @@ interface ReportCustomerSalurDashboardProps {
 
 export const ReportCustomerSalurDashboard: React.FC<ReportCustomerSalurDashboardProps> = ({
   identitasList = [],
+  organisasiList = [],
   listPMList = [],
+  templatePMList = [],
   donasiOrders = [],
   salurOrders = [],
+  mutasiItems = [],
+  complaints = [],
+  agenResiList = [],
   dharmaPatronList = [],
   currentActorName = 'Admin S-SALUR',
   onContactDispatchCompleted,
   onShowToast,
   onNavigateToTransaksiSalur,
+  onNavigateView,
   onKirimPM,
   onCreateGroupFunneling,
   onTambahKeGroupFunnelingExisting,
@@ -126,14 +156,17 @@ export const ReportCustomerSalurDashboard: React.FC<ReportCustomerSalurDashboard
   const [itemCategoryFilter, setItemCategoryFilter] = useState<string>('Semua');
   const [itemSearchText, setItemSearchText] = useState<string>('');
 
+  // Customers data list (loaded from unified storage helper)
+  const [customersData, setCustomersData] = useState<CustomerSalurReportItem[]>(() =>
+    loadCustomerSalurReportFromStorage()
+  );
+  const [syncTick, setSyncTick] = useState(0);
+
   // ===================== SIAPA SAJA YANG PUNYA (OWNER FILTER) =====================
   // User can filter which owners/customers are displayed
-  const [selectedOwnerIds, setSelectedOwnerIds] = useState<string[]>([
-    'csr-1',
-    'csr-2',
-    'csr-3',
-    'csr-4',
-  ]);
+  const [selectedOwnerIds, setSelectedOwnerIds] = useState<string[]>(() =>
+    customersData.map((c) => c.id)
+  );
   const [isOwnerModalOpen, setIsOwnerModalOpen] = useState(false);
   const [tempOwnerSelection, setTempOwnerSelection] = useState<string[]>([]);
   const [onlyShowOwnersWithTransactions, setOnlyShowOwnersWithTransactions] = useState(false);
@@ -146,16 +179,78 @@ export const ReportCustomerSalurDashboard: React.FC<ReportCustomerSalurDashboard
   const [comparedYears, setComparedYears] = useState<number[]>([2021]); // default matches screenshot 2021
   const availableYears = [2020, 2021, 2022, 2023];
 
-  // Customers data list
-  const [customersData, setCustomersData] = useState<CustomerSalurReportItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('sapa_customer_salur_report_data_v2');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
+  useEffect(() => {
+    const handleSync = () => {
+      const latest = loadCustomerSalurReportFromStorage();
+      setCustomersData(latest);
+      setSelectedOwnerIds((prev) => {
+        const existingSet = new Set(prev);
+        const added = latest.map((c) => c.id).filter((id) => !existingSet.has(id));
+        return added.length > 0 ? [...prev, ...added] : prev;
+      });
+      setSyncTick((t) => t + 1);
+    };
+    window.addEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleSync);
+    return () => {
+      window.removeEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleSync);
+    };
+  }, []);
+
+  const logisticsDigest = useMemo(
+    () =>
+      buildResiLogisticsDigest({
+        resiList: loadResiItems(),
+        salurOrders,
+        mutasiItems,
+        agenResiList: agenResiList.length > 0 ? agenResiList : loadAgenResiItems(),
+        complaints,
+        identitasList,
+        organisasiList,
+        listPMList,
+        templatePMList,
+        customerReportList: customersData,
+      }),
+    [
+      salurOrders,
+      mutasiItems,
+      agenResiList,
+      complaints,
+      identitasList,
+      organisasiList,
+      listPMList,
+      templatePMList,
+      customersData,
+      syncTick,
+    ]
+  );
+
+  const handleSyncCustomerSalurReport = () => {
+    const res = executeOneClickSyncCustomerSalurReport({
+      customerReportList: customersData,
+      unsyncedOrders: logisticsDigest.unsyncedCustomerOrders,
+      identityLinkGaps: logisticsDigest.customerIdentityLinkGaps,
+      identitasList,
+      actorName: currentActorName,
+    });
+    if (
+      res.syncedOrderCount === 0 &&
+      res.linkedIdentityCount === 0 &&
+      res.createdCustomerCount === 0
+    ) {
+      onShowToast('Seluruh transaksi S-SALUR dan tautan Master Identitas sudah sinkron');
+      return;
     }
-    return INITIAL_CUSTOMER_SALUR_REPORT;
-  });
+    setCustomersData(res.updatedCustomerList);
+    setSelectedOwnerIds((prev) => {
+      const merged = new Set(prev);
+      res.updatedCustomerList.forEach((c) => merged.add(c.id));
+      return Array.from(merged);
+    });
+    setSyncTick((t) => t + 1);
+    onShowToast(
+      `Sinkronisasi Report Customer selesai: ${res.syncedOrderCount} order digabungkan, ${res.createdCustomerCount} customer baru, ${res.linkedIdentityCount} ID Identitas tertaut`
+    );
+  };
 
   // Action Menu Dropdown State
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
@@ -599,20 +694,33 @@ export const ReportCustomerSalurDashboard: React.FC<ReportCustomerSalurDashboard
       ],
     };
 
-    setCustomersData([newItem, ...customersData]);
+    const nextCustomers = [newItem, ...customersData];
+    setCustomersData(nextCustomers);
+    saveCustomerSalurReportToStorage(nextCustomers);
     setSelectedOwnerIds([...selectedOwnerIds, newItem.id]);
     setIsAddModalOpen(false);
     onShowToast(`Customer "${newItem.namaLengkap}" berhasil ditambahkan`);
   };
 
   const handleDeleteCustomer = (id: string, name: string) => {
-    setCustomersData(customersData.filter((c) => c.id !== id));
+    const nextCustomers = customersData.filter((c) => c.id !== id);
+    setCustomersData(nextCustomers);
+    saveCustomerSalurReportToStorage(nextCustomers);
     setSelectedOwnerIds(selectedOwnerIds.filter((i) => i !== id));
     onShowToast(`Data customer "${name}" dihapus dari report`);
   };
 
   return (
-    <div className="w-full bg-[#f8fafc] min-h-screen p-2 sm:p-4 md:p-6 text-slate-800">
+    <div className="w-full bg-[#f8fafc] min-h-screen p-2 sm:p-4 md:p-6 text-slate-800 flex flex-col gap-5">
+      {/* Panel Kendali Retensi Customer S-SALUR & Integrasi Master Identitas */}
+      <ResiLogisticsControlPanel
+        mode="customer_salur"
+        digest={logisticsDigest}
+        isMasked={isMasked}
+        onSyncCustomerSalurReport={handleSyncCustomerSalurReport}
+        onNavigateView={onNavigateView}
+      />
+
       {/* Outer Card */}
       <div className="bg-white rounded-3xl shadow-sm border border-slate-100 p-4 sm:p-6 md:p-8 flex flex-col gap-6">
         {/* Top Control Bar: Tabs on left, Actions on right */}

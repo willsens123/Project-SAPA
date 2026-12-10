@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search,
   SlidersHorizontal,
@@ -26,10 +26,12 @@ import { AgenResiItem, loadAgenResiItems } from '../agenResiData';
 import { SalurOrder } from '../salurData';
 import { IdentitasItem } from '../identitasData';
 import {
+  AppView,
   ComplaintItem,
   ListPMItem,
   MutasiItem,
   OrganisasiItem,
+  TemplatePMItem,
   WhatsappDispatchLog,
 } from '../types';
 import { ModalKirimWhatsappOtomatis } from './ModalKirimWhatsappOtomatis';
@@ -46,9 +48,13 @@ import {
 } from './ResiLogisticsControlPanel';
 import {
   PendingWaResiItem,
+  RESI_LOGISTICS_RETENTION_UPDATED_EVENT,
   UnlinkedResiCandidateMatch,
   buildLinkedResiAndOrderSync,
   buildResiLogisticsDigest,
+  executeOneClickRunAutoPmBacklogAndFixRules,
+  executeOneClickSyncAndRegisterAgenResi,
+  executeOneClickSyncCustomerSalurReport,
   parseRupiahFromText,
 } from '../utils/resiLogisticsSlaHelper';
 import {
@@ -68,14 +74,19 @@ interface ResiDashboardProps {
   mutasiItems?: MutasiItem[];
   complaints?: ComplaintItem[];
   agenResiList?: AgenResiItem[];
+  listPMList?: ListPMItem[];
+  templatePMList?: TemplatePMItem[];
   onShowToast: (msg: string) => void;
   onNavigateToTransaksiSalur?: () => void;
   onNavigateToChatAutoSalur?: () => void;
   onNavigateToComplaint?: () => void;
+  onNavigateView?: (view: AppView) => void;
   identitasList?: IdentitasItem[];
   organisasiList?: OrganisasiItem[];
   currentActorName?: string;
   onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onUpdateAgenResiList?: (updated: AgenResiItem[]) => void;
+  onAddListPMItems?: (newItems: ListPMItem[]) => void;
   onResiSaved?: (order: SalurOrder, resi: string) => void;
   onLogWhatsappToListPM?: (item: ListPMItem) => void;
 }
@@ -85,19 +96,25 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
   mutasiItems = [],
   complaints = [],
   agenResiList,
+  listPMList = [],
+  templatePMList = [],
   onShowToast,
   onNavigateToTransaksiSalur,
   onNavigateToChatAutoSalur,
   onNavigateToComplaint,
+  onNavigateView,
   identitasList = [],
   organisasiList = [],
   currentActorName,
   onUpdateSalurOrders,
+  onUpdateAgenResiList,
+  onAddListPMItems,
   onResiSaved,
   onLogWhatsappToListPM,
 }) => {
   const agens = agenResiList && agenResiList.length > 0 ? agenResiList : loadAgenResiItems();
   const [resiList, setResiList] = useState<ResiItem[]>(() => loadResiItems());
+  const [syncTick, setSyncTick] = useState(0);
   const [activePill, setActivePill] = useState<string>('all');
   const [tableIssueFilter, setTableIssueFilter] = useState<ResiTableIssueFilter>('ALL');
   const [isMasked, setIsMasked] = useState(false);
@@ -112,6 +129,18 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
   const [isInputResiModalOpen, setIsInputResiModalOpen] = useState(false);
   const [selectedOrderForResiInput, setSelectedOrderForResiInput] = useState<SalurOrder | null>(null);
 
+  useEffect(() => {
+    const handleSync = () => setSyncTick((t) => t + 1);
+    window.addEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleSync);
+    window.addEventListener('sapa_agen_resi_updated', handleSync);
+    window.addEventListener('list_pm_updated', handleSync);
+    return () => {
+      window.removeEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleSync);
+      window.removeEventListener('sapa_agen_resi_updated', handleSync);
+      window.removeEventListener('list_pm_updated', handleSync);
+    };
+  }, []);
+
   const logisticsDigest = useMemo(
     () =>
       buildResiLogisticsDigest({
@@ -120,9 +149,74 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
         mutasiItems,
         agenResiList: agens,
         complaints,
+        identitasList,
+        organisasiList,
+        listPMList,
+        templatePMList,
       }),
-    [resiList, salurOrders, mutasiItems, agens, complaints]
+    [
+      resiList,
+      salurOrders,
+      mutasiItems,
+      agens,
+      complaints,
+      identitasList,
+      organisasiList,
+      listPMList,
+      templatePMList,
+      syncTick,
+    ]
   );
+
+  const handleSyncAndRegisterAgenResi = () => {
+    const res = executeOneClickSyncAndRegisterAgenResi({
+      agenResiList: agens,
+      unregisteredDropPoints: logisticsDigest.unregisteredDropPoints,
+      linkIssues: logisticsDigest.agenResiLinkIssues,
+      organisasiList,
+      identitasList,
+      actorName: currentActorName || 'Admin Logistik',
+    });
+    if (res.createdCount === 0 && res.fixedCount === 0) {
+      onShowToast('Seluruh drop point dan tautan Organisasi/PIC Agen Resi sudah sinkron');
+      return;
+    }
+    onUpdateAgenResiList?.(res.updatedAgenList);
+    setSyncTick((t) => t + 1);
+    onShowToast(
+      `Sinkronisasi Agen Resi selesai: ${res.createdCount} drop point terdaftar, ${res.fixedCount} tautan diperbaiki`
+    );
+  };
+
+  const handleRunAutoPmBacklogAndFixRules = () => {
+    const tpls = templatePMList.length > 0 ? templatePMList : loadTemplatePM();
+    const res = executeOneClickRunAutoPmBacklogAndFixRules({
+      backlogItems: logisticsDigest.autoPmBacklogItems,
+      ruleIssues: logisticsDigest.autoPmRuleIssues,
+      templatePMList: tpls,
+      actorName: currentActorName || 'Admin Auto PM',
+    });
+    if (res.generatedPMItems.length > 0) {
+      onAddListPMItems?.(res.generatedPMItems);
+    }
+    setSyncTick((t) => t + 1);
+    onShowToast(
+      `Auto PM diproses: ${res.generatedPMItems.length} item masuk List PM, ${res.fixedRuleCount} aturan diperbaiki`
+    );
+  };
+
+  const handleSyncCustomerSalurReport = () => {
+    const res = executeOneClickSyncCustomerSalurReport({
+      unsyncedOrders: logisticsDigest.unsyncedCustomerOrders,
+      identityLinkGaps: logisticsDigest.customerIdentityLinkGaps,
+      identitasList,
+      actorName: currentActorName || 'Admin S-SALUR',
+    });
+    setSyncTick((t) => t + 1);
+    onShowToast(
+      `Report Customer S-SALUR tersinkron: ${res.syncedOrderCount} order, ${res.createdCustomerCount} customer baru, ${res.linkedIdentityCount} ID tertaut`
+    );
+  };
 
   const handleOpenWaResiModal = (item: ResiItem) => {
     setSelectedOrderForWa(null);
@@ -687,6 +781,7 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
     <div id="resi-dashboard" className="w-full flex flex-col space-y-6">
       {/* Kendali Pengiriman Resi & SLA Logistik S-SALUR */}
       <ResiLogisticsControlPanel
+        mode="resi"
         digest={logisticsDigest}
         isMasked={isMasked}
         activeTableFilter={tableIssueFilter}
@@ -710,6 +805,10 @@ export const ResiDashboard: React.FC<ResiDashboardProps> = ({
             onShowToast(`Menampilkan manifest drop point ${found.namaAgen}`);
           }
         }}
+        onSyncAndRegisterAgenResi={handleSyncAndRegisterAgenResi}
+        onRunAutoPmBacklogAndFixRules={handleRunAutoPmBacklogAndFixRules}
+        onSyncCustomerSalurReport={handleSyncCustomerSalurReport}
+        onNavigateView={onNavigateView}
       />
 
       {/* Top Filter and Actions Bar matching screenshot */}

@@ -36,5 +36,11 @@ export function loadAgenResiItems(): AgenResiItem[] {
 export function saveAgenResiItems(items: AgenResiItem[]): void {
   try {
     localStorage.setItem(AGEN_RESI_STORAGE_KEY, JSON.stringify(items));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sapa_agen_resi_updated'));
+      window.dispatchEvent(
+        new CustomEvent('sapa_resi_logistics_retention_updated')
+      );
+    }
   } catch (_) {}
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Sparkles,
   Plus,
@@ -32,27 +32,159 @@ import {
   formatIndonesianDate,
 } from '../autoInputSalurRulesData';
 import { SalurOrder } from '../salurData';
-import { TemplatePMItem, ListPMItem } from '../types';
+import {
+  AppView,
+  ComplaintItem,
+  ListPMItem,
+  MutasiItem,
+  OrganisasiItem,
+  TemplatePMItem,
+} from '../types';
 import { INITIAL_VIA_TRANSAKSI_SALUR } from '../viaSalurData';
+import { IdentitasItem } from '../identitasData';
+import { AgenResiItem, loadAgenResiItems } from '../agenResiData';
+import { loadResiItems } from '../resiData';
+import { ResiLogisticsControlPanel } from './ResiLogisticsControlPanel';
+import {
+  AutoPmBacklogItem,
+  AutoPmRuleIssueItem,
+  RESI_LOGISTICS_RETENTION_UPDATED_EVENT,
+  buildResiLogisticsDigest,
+  emitResiLogisticsRetentionUpdated,
+  executeOneClickRunAutoPmBacklogAndFixRules,
+} from '../utils/resiLogisticsSlaHelper';
 
 interface AutoInputListPMSalurViewProps {
   templatePMList: TemplatePMItem[];
   salurOrders: SalurOrder[];
+  listPMList?: ListPMItem[];
+  identitasList?: IdentitasItem[];
+  organisasiList?: OrganisasiItem[];
+  agenResiList?: AgenResiItem[];
+  mutasiItems?: MutasiItem[];
+  complaints?: ComplaintItem[];
+  currentActorName?: string;
   onAddListPMItems: (newItems: ListPMItem[]) => void;
   onShowToast: (msg: string) => void;
   onNavigateToListPM?: () => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const AutoInputListPMSalurView: React.FC<AutoInputListPMSalurViewProps> = ({
   templatePMList,
   salurOrders,
+  listPMList = [],
+  identitasList = [],
+  organisasiList = [],
+  agenResiList = [],
+  mutasiItems = [],
+  complaints = [],
+  currentActorName = 'Admin Auto PM',
   onAddListPMItems,
   onShowToast,
   onNavigateToListPM,
+  onNavigateView,
 }) => {
   const [rules, setRules] = useState<AutoInputSalurRule[]>(() => loadAutoInputSalurRules());
   const [logs, setLogs] = useState<AutoInputSalurLog[]>(() => loadAutoInputSalurLogs());
+  const [syncTick, setSyncTick] = useState(0);
   const [activeTab, setActiveTab] = useState<'rules' | 'simulation' | 'logs'>('rules');
+
+  useEffect(() => {
+    const handleSync = () => {
+      setRules(loadAutoInputSalurRules());
+      setLogs(loadAutoInputSalurLogs());
+      setSyncTick((t) => t + 1);
+    };
+    window.addEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleSync);
+    window.addEventListener('sapa_resi_updated', handleSync);
+    window.addEventListener('list_pm_updated', handleSync);
+    return () => {
+      window.removeEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleSync);
+      window.removeEventListener('sapa_resi_updated', handleSync);
+      window.removeEventListener('list_pm_updated', handleSync);
+    };
+  }, []);
+
+  const logisticsDigest = useMemo(
+    () =>
+      buildResiLogisticsDigest({
+        resiList: loadResiItems(),
+        salurOrders,
+        mutasiItems,
+        agenResiList: agenResiList.length > 0 ? agenResiList : loadAgenResiItems(),
+        complaints,
+        identitasList,
+        organisasiList,
+        listPMList,
+        templatePMList,
+        autoInputRules: rules,
+        autoInputLogs: logs,
+      }),
+    [
+      salurOrders,
+      mutasiItems,
+      agenResiList,
+      complaints,
+      identitasList,
+      organisasiList,
+      listPMList,
+      templatePMList,
+      rules,
+      logs,
+      syncTick,
+    ]
+  );
+
+  const handleRunAutoPmBacklogAndFixRules = () => {
+    const res = executeOneClickRunAutoPmBacklogAndFixRules({
+      backlogItems: logisticsDigest.autoPmBacklogItems,
+      ruleIssues: logisticsDigest.autoPmRuleIssues,
+      rules,
+      templatePMList,
+      actorName: currentActorName,
+    });
+    setRules(res.updatedRules);
+    setLogs(loadAutoInputSalurLogs());
+    if (res.generatedPMItems.length > 0) {
+      onAddListPMItems(res.generatedPMItems);
+    }
+    setSyncTick((t) => t + 1);
+    onShowToast(
+      `Backlog Auto PM dijalankan: ${res.generatedPMItems.length} item List PM dibuat, ${res.fixedRuleCount} aturan diperbaiki`
+    );
+  };
+
+  const handleRunSingleAutoPmBacklogItem = (item: AutoPmBacklogItem) => {
+    const res = executeOneClickRunAutoPmBacklogAndFixRules({
+      backlogItems: [item],
+      ruleIssues: [],
+      rules,
+      templatePMList,
+      actorName: currentActorName,
+    });
+    setLogs(loadAutoInputSalurLogs());
+    if (res.generatedPMItems.length > 0) {
+      onAddListPMItems(res.generatedPMItems);
+    }
+    setSyncTick((t) => t + 1);
+    onShowToast(
+      `Order ${item.order.orderNumber} (${item.noResi}) berhasil diproses ke List PM (${res.generatedPMItems.length} pesan)`
+    );
+  };
+
+  const handleFixSingleAutoPmRule = (issue: AutoPmRuleIssueItem) => {
+    const res = executeOneClickRunAutoPmBacklogAndFixRules({
+      backlogItems: [],
+      ruleIssues: [issue],
+      rules,
+      templatePMList,
+      actorName: currentActorName,
+    });
+    setRules(res.updatedRules);
+    setSyncTick((t) => t + 1);
+    onShowToast(`Referensi aturan "${issue.rule.namaAturan}" berhasil diperbaiki`);
+  };
 
   // Modal Add / Edit Rule State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -125,6 +257,7 @@ export const AutoInputListPMSalurView: React.FC<AutoInputListPMSalurViewProps> =
     );
     setRules(updated);
     saveAutoInputSalurRules(updated);
+    emitResiLogisticsRetentionUpdated();
     const target = updated.find((r) => r.id === ruleId);
     onShowToast(`Aturan "${target?.namaAturan}" ${target?.aktif ? 'diaktifkan' : 'dinonaktifkan'}`);
   };
@@ -135,6 +268,7 @@ export const AutoInputListPMSalurView: React.FC<AutoInputListPMSalurViewProps> =
     const updated = rules.filter((r) => r.id !== ruleId);
     setRules(updated);
     saveAutoInputSalurRules(updated);
+    emitResiLogisticsRetentionUpdated();
     onShowToast(`Aturan "${target?.namaAturan}" berhasil dihapus`);
   };
 
@@ -168,6 +302,7 @@ export const AutoInputListPMSalurView: React.FC<AutoInputListPMSalurViewProps> =
       );
       setRules(updated);
       saveAutoInputSalurRules(updated);
+      emitResiLogisticsRetentionUpdated();
       onShowToast(`Aturan "${namaAturan}" berhasil diperbarui`);
     } else {
       const newRule: AutoInputSalurRule = {
@@ -192,6 +327,7 @@ export const AutoInputListPMSalurView: React.FC<AutoInputListPMSalurViewProps> =
       const updated = [newRule, ...rules];
       setRules(updated);
       saveAutoInputSalurRules(updated);
+      emitResiLogisticsRetentionUpdated();
       onShowToast(`Aturan baru "${namaAturan}" berhasil ditambahkan`);
     }
 
@@ -237,6 +373,7 @@ export const AutoInputListPMSalurView: React.FC<AutoInputListPMSalurViewProps> =
     const updatedLogs = [...simResults.logs, ...logs];
     setLogs(updatedLogs);
     saveAutoInputSalurLogs(updatedLogs);
+    emitResiLogisticsRetentionUpdated();
 
     onShowToast(`${simResults.items.length} pesan berhasil dimasukkan ke List PM!`);
   };
@@ -245,11 +382,21 @@ export const AutoInputListPMSalurView: React.FC<AutoInputListPMSalurViewProps> =
   const handleClearLogs = () => {
     setLogs([]);
     saveAutoInputSalurLogs([]);
+    emitResiLogisticsRetentionUpdated();
     onShowToast('Riwayat log berhasil dibersihkan');
   };
 
   return (
-    <div className="w-full bg-white rounded-3xl p-5 sm:p-8 shadow-xs border border-slate-100 min-h-[580px] flex flex-col justify-between transition-all">
+    <div className="w-full flex flex-col gap-5">
+      <ResiLogisticsControlPanel
+        mode="auto_pm"
+        digest={logisticsDigest}
+        onRunAutoPmBacklogAndFixRules={handleRunAutoPmBacklogAndFixRules}
+        onRunSingleAutoPmBacklogItem={handleRunSingleAutoPmBacklogItem}
+        onFixSingleAutoPmRule={handleFixSingleAutoPmRule}
+        onNavigateView={onNavigateView}
+      />
+      <div className="w-full bg-white rounded-3xl p-5 sm:p-8 shadow-xs border border-slate-100 min-h-[580px] flex flex-col justify-between transition-all">
       <div>
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
@@ -981,6 +1128,7 @@ export const AutoInputListPMSalurView: React.FC<AutoInputListPMSalurViewProps> =
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 };
