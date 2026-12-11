@@ -25,7 +25,13 @@ import {
   ArrowUpRight,
   Sparkles,
 } from 'lucide-react';
-import { MutasiItem, MutasiLinkedTransaction, RekeningItem, PengeluaranItem } from '../types';
+import {
+  AppView,
+  MutasiItem,
+  MutasiLinkedTransaction,
+  RekeningItem,
+  PengeluaranItem,
+} from '../types';
 import { SalurOrder } from '../salurData';
 import { TransaksiAjarItem } from '../transaksiAjarData';
 import { DonasiOrder } from '../donasiData';
@@ -39,6 +45,7 @@ import {
   findBatchMutasiSuggestions,
 } from '../utils/mutasiAutoMatcher';
 import { buildCrossLayerAuditDigest } from '../utils/reconciliationJournalAuditHelper';
+import { MutasiRekeningKoneksiControlPanel } from './MutasiRekeningKoneksiControlPanel';
 
 interface MutasiTableProps {
   items: MutasiItem[];
@@ -49,6 +56,12 @@ interface MutasiTableProps {
   donasiOrders?: DonasiOrder[];
   pengeluaranList?: PengeluaranItem[];
   onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
+  onUpdateRekeningList?: (updated: RekeningItem[]) => void;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
+  onUpdatePengeluaranList?: (updated: PengeluaranItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
   onNavigateToRincianMutasi?: (bank?: string) => void;
   onNavigateToRekonsiliasi?: () => void;
   onAddClick: (selectedBank: string) => void;
@@ -56,6 +69,7 @@ interface MutasiTableProps {
   onDeleteItem: (id: string) => void;
   onImportItems?: (items: MutasiItem[], mode: 'append' | 'replace', targetBank?: string) => void;
   onShowToast?: (message: string) => void;
+  currentActorName?: string;
 }
 
 export const MutasiTable: React.FC<MutasiTableProps> = ({
@@ -67,6 +81,12 @@ export const MutasiTable: React.FC<MutasiTableProps> = ({
   donasiOrders = [],
   pengeluaranList = [],
   onUpdateMutasiItems,
+  onUpdateRekeningList,
+  onUpdateSalurOrders,
+  onUpdateDonasiOrders,
+  onUpdateTransaksiAjar,
+  onUpdatePengeluaranList,
+  onNavigateView,
   onNavigateToRincianMutasi,
   onNavigateToRekonsiliasi,
   onAddClick,
@@ -74,6 +94,7 @@ export const MutasiTable: React.FC<MutasiTableProps> = ({
   onDeleteItem,
   onImportItems,
   onShowToast,
+  currentActorName,
 }) => {
   // Selected bank filter: 'ALL' | 'GROUP_BCA' | 'GROUP_MANDIRI' | specific account id (e.g. 'BCA 888')
   const [selectedBankFilter, setSelectedBankFilter] = useState<string>(initialBank || 'BCA 888');
@@ -1232,6 +1253,32 @@ export const MutasiTable: React.FC<MutasiTableProps> = ({
           )}
         </div>
       </div>
+
+      {/* ================= INTEGRATED MUTASI, REKENING & KONEKSI CONTROL PANEL ================= */}
+      <MutasiRekeningKoneksiControlPanel
+        mode="mutasi"
+        rekeningList={rekeningList}
+        mutasiItems={items}
+        salurOrders={salurOrders}
+        donasiOrders={donasiOrders}
+        transaksiAjarList={transaksiAjarList}
+        pengeluaranList={pengeluaranList}
+        currentActorName={currentActorName}
+        onUpdateRekeningList={onUpdateRekeningList}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onUpdateSalurOrders={onUpdateSalurOrders}
+        onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onUpdateTransaksiAjar={onUpdateTransaksiAjar}
+        onUpdatePengeluaranList={onUpdatePengeluaranList}
+        onSelectBankFilter={(bankName) => setSelectedBankFilter(bankName)}
+        onOpenConnectModal={(mut) => {
+          setSelectedMutasiForConnect(mut);
+          setIsConnectModalOpen(true);
+        }}
+        onEditMutasi={onEditItem}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* ================= EARLY AUDIT INDICATOR STRIP ================= */}
       {(earlyDiscrepancySummary.partialCount > 0 ||

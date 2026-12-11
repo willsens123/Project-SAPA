@@ -106,6 +106,7 @@ import { FaqItem, TentangFaqItem } from '../faqData';
 import { SubJenisItemDonasiItem } from '../subJenisDonasiData';
 import { ViaTransaksiDonasiItem } from '../viaDonasiData';
 import { AgenResiItem } from '../agenResiData';
+import { KumpulanRekeningItem } from '../kumpulanRekeningData';
 
 interface PersonalNote {
   id: string;
@@ -215,6 +216,15 @@ interface HomeViewProps {
   onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
   agenResiList?: AgenResiItem[];
   onUpdateAgenResiList?: (updated: AgenResiItem[]) => void;
+  onUpdatePosKeuanganList?: (updated: PosKeuanganItem[]) => void;
+  onUpdatePosPemasukanList?: (updated: PosPemasukanGroup[]) => void;
+  onUpdatePosPengeluaranList?: (updated: PosPengeluaranGroup[]) => void;
+  onUpdateKebutuhanPengeluaranList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdatePengeluaranList?: (updated: PengeluaranItem[]) => void;
+  kumpulanRekeningList?: KumpulanRekeningItem[];
+  onUpdateRekeningList?: (updated: RekeningItem[]) => void;
+  onUpdateKumpulanRekeningList?: (updated: KumpulanRekeningItem[]) => void;
+  onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
 }
 
 const MONTH_NAMES = [
@@ -363,6 +373,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onUpdateMengenalYppln,
   agenResiList,
   onUpdateAgenResiList,
+  onUpdatePosKeuanganList,
+  onUpdatePosPemasukanList,
+  onUpdatePosPengeluaranList,
+  onUpdateKebutuhanPengeluaranList,
+  onUpdatePengeluaranList,
+  kumpulanRekeningList,
+  onUpdateRekeningList,
+  onUpdateKumpulanRekeningList,
+  onUpdateTransaksiAjar,
 }) => {
   // Modal states
   const [isChangeUserOpen, setIsChangeUserOpen] = useState(false);
@@ -1199,6 +1218,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onUpdateMengenalYppln={onUpdateMengenalYppln}
         agenResiList={agenResiList}
         onUpdateAgenResiList={onUpdateAgenResiList}
+        posPengeluaranList={posPengeluaranList}
+        kebutuhanPengeluaranList={kebutuhanPengeluaranList}
+        onUpdatePosKeuanganList={onUpdatePosKeuanganList}
+        onUpdatePosPemasukanList={onUpdatePosPemasukanList}
+        onUpdatePosPengeluaranList={onUpdatePosPengeluaranList}
+        onUpdateKebutuhanPengeluaranList={onUpdateKebutuhanPengeluaranList}
+        onUpdatePengeluaranList={onUpdatePengeluaranList}
+        kumpulanRekeningList={kumpulanRekeningList}
+        onUpdateRekeningList={onUpdateRekeningList}
+        onUpdateKumpulanRekeningList={onUpdateKumpulanRekeningList}
+        onUpdateTransaksiAjar={onUpdateTransaksiAjar}
       />
 
       {/* ============================================================== */}

@@ -13,10 +13,33 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { KebutuhanPengeluaranItem } from '../kebutuhanPengeluaranData';
-import { PosPengeluaranGroup } from '../posPengeluaranData';
+import {
+  PosPengeluaranGroup,
+  getPosPengeluaranFromStorage,
+} from '../posPengeluaranData';
 import { KelompokBiayaCoaItem } from '../kelompokBiayaCoaData';
 import { CoaAccount } from '../accountingData';
 import { AddEditKebutuhanPengeluaranModal } from './AddEditKebutuhanPengeluaranModal';
+import {
+  AppView,
+  JenisProyekItem,
+  MutasiItem,
+  PengeluaranItem,
+  ProjectItem,
+} from '../types';
+import {
+  PosKeuanganItem,
+  getPosKeuanganFromStorage,
+} from '../posKeuanganData';
+import {
+  PosPemasukanGroup,
+  getPosPemasukanFromStorage,
+} from '../posPemasukanData';
+import { FinancePosCoaLedgerControlPanel } from './FinancePosCoaLedgerControlPanel';
+import {
+  FINANCE_POS_COA_LEDGER_UPDATED_EVENT,
+  buildFinancePosCoaLedgerDigest,
+} from '../utils/financePosCoaLedgerAuditHelper';
 
 interface KebutuhanPengeluaranTableProps {
   items: KebutuhanPengeluaranItem[];
@@ -28,6 +51,20 @@ interface KebutuhanPengeluaranTableProps {
   onShowToast?: (msg: string) => void;
   onAddClick?: () => void;
   onEditItem?: (item: KebutuhanPengeluaranItem) => void;
+  posKeuanganList?: PosKeuanganItem[];
+  posPemasukanList?: PosPemasukanGroup[];
+  pengeluaranList?: PengeluaranItem[];
+  mutasiItems?: MutasiItem[];
+  projects?: ProjectItem[];
+  jenisProyekList?: JenisProyekItem[];
+  onUpdatePosKeuangan?: (updated: PosKeuanganItem[]) => void;
+  onUpdatePosPemasukan?: (updated: PosPemasukanGroup[]) => void;
+  onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
+  onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
+  onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
+  onUpdateMutasi?: (updated: MutasiItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const KebutuhanPengeluaranTable: React.FC<KebutuhanPengeluaranTableProps> = ({
@@ -40,6 +77,20 @@ export const KebutuhanPengeluaranTable: React.FC<KebutuhanPengeluaranTableProps>
   onShowToast,
   onAddClick,
   onEditItem,
+  posKeuanganList,
+  posPemasukanList,
+  pengeluaranList = [],
+  mutasiItems = [],
+  projects = [],
+  jenisProyekList = [],
+  onUpdatePosKeuangan,
+  onUpdatePosPemasukan,
+  onUpdatePosPengeluaran,
+  onUpdateKebutuhanList,
+  onUpdateCoaList,
+  onUpdatePengeluaran,
+  onUpdateMutasi,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -48,6 +99,48 @@ export const KebutuhanPengeluaranTable: React.FC<KebutuhanPengeluaranTableProps>
   // Internal modal management if onSaveItem is supplied
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItemState, setEditingItemState] = useState<KebutuhanPengeluaranItem | null>(null);
+  const [auditSyncTick, setAuditSyncTick] = useState(0);
+
+  React.useEffect(() => {
+    const onSync = () => setAuditSyncTick((t) => t + 1);
+    window.addEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+    return () =>
+      window.removeEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+  }, []);
+
+  const resolvedPosKeuangan = posKeuanganList || getPosKeuanganFromStorage();
+  const resolvedPosPemasukan = posPemasukanList || getPosPemasukanFromStorage();
+  const resolvedPosPengeluaran =
+    posPengeluaranList.length > 0
+      ? posPengeluaranList
+      : getPosPengeluaranFromStorage();
+
+  const financeDigest = React.useMemo(
+    () =>
+      buildFinancePosCoaLedgerDigest({
+        posKeuanganList: resolvedPosKeuangan,
+        posPemasukanList: resolvedPosPemasukan,
+        posPengeluaranList: resolvedPosPengeluaran,
+        kebutuhanPengeluaranList: items,
+        coaList,
+        pengeluaranList,
+        mutasiItems,
+        projects,
+        jenisProyekList,
+      }),
+    [
+      resolvedPosKeuangan,
+      resolvedPosPemasukan,
+      resolvedPosPengeluaran,
+      items,
+      coaList,
+      pengeluaranList,
+      mutasiItems,
+      projects,
+      jenisProyekList,
+      auditSyncTick,
+    ]
+  );
 
   React.useEffect(() => {
     const handleOutside = () => setActiveMenuId(null);
@@ -103,6 +196,27 @@ export const KebutuhanPengeluaranTable: React.FC<KebutuhanPengeluaranTableProps>
 
   return (
     <div className="w-full space-y-4">
+      <FinancePosCoaLedgerControlPanel
+        mode="coa"
+        digest={financeDigest}
+        posKeuanganList={resolvedPosKeuangan}
+        posPemasukanList={resolvedPosPemasukan}
+        posPengeluaranList={resolvedPosPengeluaran}
+        kebutuhanList={items}
+        coaList={coaList}
+        pengeluaranList={pengeluaranList}
+        mutasiItems={mutasiItems}
+        onUpdatePosKeuangan={onUpdatePosKeuangan}
+        onUpdatePosPemasukan={onUpdatePosPemasukan}
+        onUpdatePosPengeluaran={onUpdatePosPengeluaran}
+        onUpdateKebutuhanList={onUpdateKebutuhanList}
+        onUpdateCoaList={onUpdateCoaList}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasi={onUpdateMutasi}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* Top Header Card */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         {/* Stat badge */}

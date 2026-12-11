@@ -1910,6 +1910,11 @@ export default function App() {
     showToast(`Rekening ${target?.bank || ''} - ${target?.nomorRekening || ''} berhasil dihapus`);
   };
 
+  const handleBulkUpdateKumpulanRekening = (updated: KumpulanRekeningItem[]) => {
+    setKumpulanRekeningList(updated);
+    saveKumpulanRekeningToStorage(updated);
+  };
+
   // Pengeluaran State & Handlers
   const [pengeluaranList, setPengeluaranList] = useState<PengeluaranItem[]>(() => {
     return getPengeluaranFromStorage();
@@ -2029,6 +2034,40 @@ export default function App() {
   const handleUpdateCoaList = (newList: CoaAccount[]) => {
     setCoaList(newList);
     saveCoaList(newList);
+  };
+
+  const handleBulkUpdatePosKeuangan = (updated: PosKeuanganItem[]) => {
+    setPosKeuanganList(updated);
+    savePosKeuanganToStorage(updated);
+  };
+
+  const handleBulkUpdatePosPemasukan = (updated: PosPemasukanGroup[]) => {
+    setPosPemasukanList(updated);
+    savePosPemasukanToStorage(updated);
+  };
+
+  const handleBulkUpdatePosPengeluaran = (updated: PosPengeluaranGroup[]) => {
+    setPosPengeluaranList(updated);
+    savePosPengeluaranToStorage(updated);
+  };
+
+  const handleBulkUpdateKebutuhanPengeluaran = (updated: KebutuhanPengeluaranItem[]) => {
+    setKebutuhanPengeluaranList(updated);
+    saveKebutuhanPengeluaranToStorage(updated);
+  };
+
+  const handleBulkUpdatePengeluaran = (updated: PengeluaranItem[]) => {
+    setPengeluaranList(updated);
+    savePengeluaranToStorage(updated);
+  };
+
+  const handleBulkUpdateMutasiItems = (updated: MutasiItem[]) => {
+    setMutasiItems(updated);
+    try {
+      localStorage.setItem(MUTASI_STORAGE_KEY, JSON.stringify(updated));
+    } catch (e) {
+      console.error('Failed to save mutasi items', e);
+    }
   };
 
   // Dharma Patron Rutin State & Handlers
@@ -5994,6 +6033,15 @@ export default function App() {
     showToast('Rekening berhasil dihapus');
   };
 
+  const handleBulkUpdateRekening = (updated: RekeningItem[]) => {
+    setRekeningList(updated);
+    try {
+      localStorage.setItem(REKENING_STORAGE_KEY, JSON.stringify(updated));
+    } catch (e) {
+      console.error('Failed to save rekening items', e);
+    }
+  };
+
   const handleExportCSV = () => {
     const headers = [
       'ID',
@@ -7142,6 +7190,15 @@ export default function App() {
                 setAgenResiList(updated);
                 saveAgenResiItems(updated);
               }}
+              onUpdatePosKeuanganList={handleBulkUpdatePosKeuangan}
+              onUpdatePosPemasukanList={handleBulkUpdatePosPemasukan}
+              onUpdatePosPengeluaranList={handleBulkUpdatePosPengeluaran}
+              onUpdateKebutuhanPengeluaranList={handleBulkUpdateKebutuhanPengeluaran}
+              onUpdatePengeluaranList={handleBulkUpdatePengeluaran}
+              kumpulanRekeningList={kumpulanRekeningList}
+              onUpdateRekeningList={handleBulkUpdateRekening}
+              onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+              onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
             />
           )}
 
@@ -7584,6 +7641,10 @@ export default function App() {
                   setIsAddRekeningOpen(true);
                 }}
                 onDeleteItem={handleDeleteRekening}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Rekening')}
               />
             </div>
           )}
@@ -7607,6 +7668,12 @@ export default function App() {
                     console.error('Failed to save mutasi items', e);
                   }
                 }}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdatePengeluaranList={handleBulkUpdatePengeluaran}
+                onNavigateView={handleNavigateView}
                 onNavigateToRincianMutasi={(bank) => {
                   if (bank && bank !== 'ALL' && !bank.startsWith('GROUP_')) {
                     setActiveMutasiBank(bank);
@@ -7627,6 +7694,7 @@ export default function App() {
                 onDeleteItem={handleDeleteMutasi}
                 onImportItems={handleImportMutasi}
                 onShowToast={(msg) => showToast(msg)}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Mutasi')}
               />
             </div>
           )}
@@ -7636,6 +7704,7 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <RincianMutasiView
                 mutasiItems={mutasiItems}
+                rekeningList={rekeningList}
                 salurOrders={salurOrders}
                 transaksiAjarList={transaksiAjarList}
                 donasiOrders={donasiOrders}
@@ -7648,8 +7717,14 @@ export default function App() {
                     console.error('Failed to save mutasi items', e);
                   }
                 }}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdatePengeluaranList={handleBulkUpdatePengeluaran}
                 onShowToast={(msg) => showToast(msg)}
                 onNavigateToView={(view) => setCurrentView(view as any)}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Rincian')}
               />
             </div>
           )}
@@ -7672,6 +7747,11 @@ export default function App() {
                     console.error('Failed to save mutasi items', e);
                   }
                 }}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdatePengeluaranList={handleBulkUpdatePengeluaran}
                 onNavigateView={(view) => handleNavigateView(view)}
                 onShowToast={(msg) => showToast(msg)}
                 currentActorName={formatAuditActorName(authenticatedUser, 'Admin Keuangan')}
@@ -7686,6 +7766,14 @@ export default function App() {
                 initialTab={currentView === 'jurnalUmum' ? 'jurnal' : 'coa'}
                 coaList={coaList}
                 onUpdateCoaList={handleUpdateCoaList}
+                onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
+                onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
+                onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
+                onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdatePengeluaran={handleBulkUpdatePengeluaran}
+                onUpdateMutasi={handleBulkUpdateMutasiItems}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
                 onNavigateToCoa={() => setCurrentView('coa')}
                 mutasiItems={mutasiItems}
                 pengeluaranList={pengeluaranList}
@@ -7763,8 +7851,16 @@ export default function App() {
                 transaksiAjarList={transaksiAjarList}
                 kebutuhanPengeluaranList={kebutuhanPengeluaranList}
                 posPengeluaranList={posPengeluaranList}
+                posKeuanganList={reconciledPosKeuanganList}
+                posPemasukanList={posPemasukanList}
                 projects={projects}
                 jenisProyekList={jenisProyekList}
+                onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
+                onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
+                onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
+                onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdatePengeluaran={handleBulkUpdatePengeluaran}
+                onUpdateMutasi={handleBulkUpdateMutasiItems}
                 onNavigateToView={(view) => setCurrentView(view as any)}
                 onShowToast={(msg) => showToast(msg)}
               />
@@ -7788,6 +7884,22 @@ export default function App() {
                 }}
                 onDeleteItem={handleDeletePosKeuangan}
                 onShowToast={(msg) => showToast(msg)}
+                posPemasukanList={posPemasukanList}
+                posPengeluaranList={posPengeluaranList}
+                kebutuhanList={kebutuhanPengeluaranList}
+                coaList={coaList}
+                pengeluaranList={pengeluaranList}
+                mutasiItems={mutasiItems}
+                projects={projects}
+                jenisProyekList={jenisProyekList}
+                onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
+                onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
+                onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
+                onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdateCoaList={handleUpdateCoaList}
+                onUpdatePengeluaran={handleBulkUpdatePengeluaran}
+                onUpdateMutasi={handleBulkUpdateMutasiItems}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -7810,6 +7922,22 @@ export default function App() {
                 onDeleteGroup={handleDeletePosPemasukan}
                 onDeleteAllocation={handleDeletePosPemasukanAllocation}
                 onShowToast={(msg) => showToast(msg)}
+                posKeuanganList={reconciledPosKeuanganList}
+                posPengeluaranList={posPengeluaranList}
+                kebutuhanList={kebutuhanPengeluaranList}
+                coaList={coaList}
+                pengeluaranList={pengeluaranList}
+                mutasiItems={mutasiItems}
+                projects={projects}
+                jenisProyekList={jenisProyekList}
+                onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
+                onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
+                onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
+                onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdateCoaList={handleUpdateCoaList}
+                onUpdatePengeluaran={handleBulkUpdatePengeluaran}
+                onUpdateMutasi={handleBulkUpdateMutasiItems}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -7851,6 +7979,22 @@ export default function App() {
                 onDeleteGroup={handleDeletePosPengeluaran}
                 onDeleteAllocation={handleDeletePosPengeluaranAllocation}
                 onShowToast={(msg) => showToast(msg)}
+                posKeuanganList={reconciledPosKeuanganList}
+                posPemasukanList={posPemasukanList}
+                kebutuhanList={kebutuhanPengeluaranList}
+                coaList={coaList}
+                pengeluaranList={pengeluaranList}
+                mutasiItems={mutasiItems}
+                projects={projects}
+                jenisProyekList={jenisProyekList}
+                onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
+                onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
+                onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
+                onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdateCoaList={handleUpdateCoaList}
+                onUpdatePengeluaran={handleBulkUpdatePengeluaran}
+                onUpdateMutasi={handleBulkUpdateMutasiItems}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -7878,6 +8022,20 @@ export default function App() {
                 onSaveItem={handleSaveKebutuhanPengeluaran}
                 onDeleteItem={handleDeleteKebutuhanPengeluaran}
                 onShowToast={(msg) => showToast(msg)}
+                posKeuanganList={reconciledPosKeuanganList}
+                posPemasukanList={posPemasukanList}
+                pengeluaranList={pengeluaranList}
+                mutasiItems={mutasiItems}
+                projects={projects}
+                jenisProyekList={jenisProyekList}
+                onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
+                onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
+                onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
+                onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdateCoaList={handleUpdateCoaList}
+                onUpdatePengeluaran={handleBulkUpdatePengeluaran}
+                onUpdateMutasi={handleBulkUpdateMutasiItems}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -7888,9 +8046,21 @@ export default function App() {
               <PengeluaranTable
                 items={pengeluaranList}
                 mutasiList={mutasiItems}
-                onUpdateMutasiItems={(updated) => setMutasiItems(updated)}
-                onUpdateItems={(updated) => setPengeluaranList(updated)}
+                onUpdateMutasiItems={handleBulkUpdateMutasiItems}
+                onUpdateItems={handleBulkUpdatePengeluaran}
                 projects={projects}
+                posKeuanganList={reconciledPosKeuanganList}
+                posPemasukanList={posPemasukanList}
+                posPengeluaranList={posPengeluaranList}
+                kebutuhanList={kebutuhanPengeluaranList}
+                coaList={coaList}
+                jenisProyekList={jenisProyekList}
+                onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
+                onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
+                onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
+                onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdateCoaList={handleUpdateCoaList}
+                onNavigateView={handleNavigateView}
                 onNavigateToProject={(projName) => {
                   const target = typeof projName === 'string'
                     ? projects.find((p) => p.namaKegiatan.toLowerCase() === projName.toLowerCase())
@@ -7938,7 +8108,10 @@ export default function App() {
                   setIsAddEditKumpulanRekeningOpen(true);
                 }}
                 onDeleteItem={handleDeleteKumpulanRekening}
+                onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+                onNavigateView={handleNavigateView}
                 onShowToast={(msg) => showToast(msg)}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Rekening')}
               />
             </div>
           )}

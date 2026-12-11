@@ -1,8 +1,18 @@
 import React, { useState } from 'react';
 import { EyeOff, Eye, Search, SlidersHorizontal, Plus, MoreVertical, X, Edit2, Trash2, Copy, Filter, Receipt, FileImage, FolderGit2, ArrowUpRight, ClipboardList, CreditCard, Link2 } from 'lucide-react';
-import { PengeluaranItem, MutasiItem, ProjectItem } from '../types';
+import { AppView, JenisProyekItem, PengeluaranItem, MutasiItem, ProjectItem } from '../types';
 import { BuktiBonModal } from './BuktiBonModal';
 import { ModalTambahkanKodeMutasi } from './ModalTambahkanKodeMutasi';
+import { PosKeuanganItem, getPosKeuanganFromStorage } from '../posKeuanganData';
+import { PosPemasukanGroup, getPosPemasukanFromStorage } from '../posPemasukanData';
+import { PosPengeluaranGroup, getPosPengeluaranFromStorage } from '../posPengeluaranData';
+import { KebutuhanPengeluaranItem, getKebutuhanPengeluaranFromStorage } from '../kebutuhanPengeluaranData';
+import { CoaAccount, loadCoaList } from '../accountingData';
+import { FinancePosCoaLedgerControlPanel } from './FinancePosCoaLedgerControlPanel';
+import {
+  FINANCE_POS_COA_LEDGER_UPDATED_EVENT,
+  buildFinancePosCoaLedgerDigest,
+} from '../utils/financePosCoaLedgerAuditHelper';
 
 interface PengeluaranTableProps {
   items: PengeluaranItem[];
@@ -17,10 +27,23 @@ interface PengeluaranTableProps {
   onShowToast?: (message: string) => void;
   onNavigateToMutasi?: () => void;
   projects?: ProjectItem[];
+  onNavigateToProject?: (projectName: string | ProjectItem) => void;
   onNavigateToPosPengeluaran?: () => void;
   onNavigateToKebutuhanPengeluaran?: () => void;
   onNavigateToKumpulanRekening?: () => void;
   onOpenFormPengeluaranForPerson?: (name: string) => void;
+  posKeuanganList?: PosKeuanganItem[];
+  posPemasukanList?: PosPemasukanGroup[];
+  posPengeluaranList?: PosPengeluaranGroup[];
+  kebutuhanList?: KebutuhanPengeluaranItem[];
+  coaList?: CoaAccount[];
+  jenisProyekList?: JenisProyekItem[];
+  onUpdatePosKeuangan?: (updated: PosKeuanganItem[]) => void;
+  onUpdatePosPemasukan?: (updated: PosPemasukanGroup[]) => void;
+  onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
+  onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const PengeluaranTable: React.FC<PengeluaranTableProps> = ({
@@ -41,6 +64,18 @@ export const PengeluaranTable: React.FC<PengeluaranTableProps> = ({
   onNavigateToKebutuhanPengeluaran,
   onNavigateToKumpulanRekening,
   onOpenFormPengeluaranForPerson,
+  posKeuanganList,
+  posPemasukanList,
+  posPengeluaranList,
+  kebutuhanList,
+  coaList,
+  jenisProyekList = [],
+  onUpdatePosKeuangan,
+  onUpdatePosPemasukan,
+  onUpdatePosPengeluaran,
+  onUpdateKebutuhanList,
+  onUpdateCoaList,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -58,6 +93,47 @@ export const PengeluaranTable: React.FC<PengeluaranTableProps> = ({
   // Modal Tambahkan Kode Mutasi state
   const [isConnectMutasiModalOpen, setIsConnectMutasiModalOpen] = useState(false);
   const [selectedPengeluaranForMutasi, setSelectedPengeluaranForMutasi] = useState<PengeluaranItem | null>(null);
+  const [auditSyncTick, setAuditSyncTick] = useState(0);
+
+  React.useEffect(() => {
+    const onSync = () => setAuditSyncTick((t) => t + 1);
+    window.addEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+    return () =>
+      window.removeEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+  }, []);
+
+  const resolvedPosKeuangan = posKeuanganList || getPosKeuanganFromStorage();
+  const resolvedPosPemasukan = posPemasukanList || getPosPemasukanFromStorage();
+  const resolvedPosPengeluaran = posPengeluaranList || getPosPengeluaranFromStorage();
+  const resolvedKebutuhan = kebutuhanList || getKebutuhanPengeluaranFromStorage();
+  const resolvedCoaList = coaList || loadCoaList();
+
+  const financeDigest = React.useMemo(
+    () =>
+      buildFinancePosCoaLedgerDigest({
+        posKeuanganList: resolvedPosKeuangan,
+        posPemasukanList: resolvedPosPemasukan,
+        posPengeluaranList: resolvedPosPengeluaran,
+        kebutuhanPengeluaranList: resolvedKebutuhan,
+        coaList: resolvedCoaList,
+        pengeluaranList: items,
+        mutasiItems: mutasiList,
+        projects,
+        jenisProyekList,
+      }),
+    [
+      resolvedPosKeuangan,
+      resolvedPosPemasukan,
+      resolvedPosPengeluaran,
+      resolvedKebutuhan,
+      resolvedCoaList,
+      items,
+      mutasiList,
+      projects,
+      jenisProyekList,
+      auditSyncTick,
+    ]
+  );
 
   // Status badge warna bulatan kolom No. sesuai instruksi:
   // 1. Tosca: sudah dikonekan dengan mutasi DAN sudah lunas DAN sudah diunggah bon
@@ -184,6 +260,32 @@ export const PengeluaranTable: React.FC<PengeluaranTableProps> = ({
 
   return (
     <div className="w-full">
+      <FinancePosCoaLedgerControlPanel
+        mode="pengeluaran"
+        digest={financeDigest}
+        posKeuanganList={resolvedPosKeuangan}
+        posPemasukanList={resolvedPosPemasukan}
+        posPengeluaranList={resolvedPosPengeluaran}
+        kebutuhanList={resolvedKebutuhan}
+        coaList={resolvedCoaList}
+        pengeluaranList={items}
+        mutasiItems={mutasiList}
+        onUpdatePosKeuangan={onUpdatePosKeuangan}
+        onUpdatePosPemasukan={onUpdatePosPemasukan}
+        onUpdatePosPengeluaran={onUpdatePosPengeluaran}
+        onUpdateKebutuhanList={onUpdateKebutuhanList}
+        onUpdateCoaList={onUpdateCoaList}
+        onUpdatePengeluaran={onUpdateItems}
+        onUpdateMutasi={onUpdateMutasiItems}
+        onOpenBuktiBon={(item) => {
+          setSelectedBuktiBonItem(item);
+          setIsBuktiBonModalOpen(true);
+        }}
+        onEditPengeluaran={onEditItem}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* Top Action Toolbar matching Image: EyeOff, Search, Sliders, + Add */}
       <div className="flex items-center justify-end gap-3.5 mb-6 relative">
         {/* Search Bar */}

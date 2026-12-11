@@ -23,12 +23,25 @@ import {
   Check,
 } from 'lucide-react';
 import { CoaAccount, INITIAL_COA_LIST, JournalEntry, generateJournalsFromMutasi } from '../accountingData';
-import { MutasiItem, PengeluaranItem, ProjectItem, JenisProyekItem } from '../types';
+import { AppView, MutasiItem, PengeluaranItem, ProjectItem, JenisProyekItem } from '../types';
 import { SalurOrder } from '../salurData';
 import { DonasiOrder } from '../donasiData';
 import { TransaksiAjarItem } from '../transaksiAjarData';
-import { KebutuhanPengeluaranItem } from '../kebutuhanPengeluaranData';
-import { PosPengeluaranGroup } from '../posPengeluaranData';
+import {
+  KebutuhanPengeluaranItem,
+  getKebutuhanPengeluaranFromStorage,
+} from '../kebutuhanPengeluaranData';
+import {
+  PosPengeluaranGroup,
+  getPosPengeluaranFromStorage,
+} from '../posPengeluaranData';
+import { PosKeuanganItem, getPosKeuanganFromStorage } from '../posKeuanganData';
+import { PosPemasukanGroup, getPosPemasukanFromStorage } from '../posPemasukanData';
+import { FinancePosCoaLedgerControlPanel } from './FinancePosCoaLedgerControlPanel';
+import {
+  FINANCE_POS_COA_LEDGER_UPDATED_EVENT,
+  buildFinancePosCoaLedgerDigest,
+} from '../utils/financePosCoaLedgerAuditHelper';
 
 interface CoaManagementViewProps {
   coaList: CoaAccount[];
@@ -40,8 +53,16 @@ interface CoaManagementViewProps {
   transaksiAjarList?: TransaksiAjarItem[];
   kebutuhanPengeluaranList?: KebutuhanPengeluaranItem[];
   posPengeluaranList?: PosPengeluaranGroup[];
+  posKeuanganList?: PosKeuanganItem[];
+  posPemasukanList?: PosPemasukanGroup[];
   projects?: ProjectItem[];
   jenisProyekList?: JenisProyekItem[];
+  onUpdatePosKeuangan?: (updated: PosKeuanganItem[]) => void;
+  onUpdatePosPemasukan?: (updated: PosPemasukanGroup[]) => void;
+  onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
+  onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
+  onUpdateMutasi?: (updated: MutasiItem[]) => void;
   onNavigateToView?: (view: string) => void;
   onShowToast?: (msg: string) => void;
 }
@@ -56,8 +77,16 @@ export const CoaManagementView: React.FC<CoaManagementViewProps> = ({
   transaksiAjarList = [],
   kebutuhanPengeluaranList = [],
   posPengeluaranList = [],
+  posKeuanganList,
+  posPemasukanList,
   projects = [],
   jenisProyekList = [],
+  onUpdatePosKeuangan,
+  onUpdatePosPemasukan,
+  onUpdatePosPengeluaran,
+  onUpdateKebutuhanList,
+  onUpdatePengeluaran,
+  onUpdateMutasi,
   onNavigateToView,
   onShowToast,
 }) => {
@@ -79,11 +108,58 @@ export const CoaManagementView: React.FC<CoaManagementViewProps> = ({
 
   // Toast
   const [localToast, setLocalToast] = useState<string | null>(null);
+  const [auditSyncTick, setAuditSyncTick] = useState(0);
+
+  React.useEffect(() => {
+    const onSync = () => setAuditSyncTick((t) => t + 1);
+    window.addEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+    return () =>
+      window.removeEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+  }, []);
+
   const notify = (msg: string) => {
     if (onShowToast) onShowToast(msg);
     setLocalToast(msg);
     setTimeout(() => setLocalToast(null), 3000);
   };
+
+  const resolvedPosKeuangan = posKeuanganList || getPosKeuanganFromStorage();
+  const resolvedPosPemasukan = posPemasukanList || getPosPemasukanFromStorage();
+  const resolvedPosPengeluaran =
+    posPengeluaranList.length > 0
+      ? posPengeluaranList
+      : getPosPengeluaranFromStorage();
+  const resolvedKebutuhan =
+    kebutuhanPengeluaranList.length > 0
+      ? kebutuhanPengeluaranList
+      : getKebutuhanPengeluaranFromStorage();
+
+  const financeDigest = useMemo(
+    () =>
+      buildFinancePosCoaLedgerDigest({
+        posKeuanganList: resolvedPosKeuangan,
+        posPemasukanList: resolvedPosPemasukan,
+        posPengeluaranList: resolvedPosPengeluaran,
+        kebutuhanPengeluaranList: resolvedKebutuhan,
+        coaList,
+        pengeluaranList,
+        mutasiItems,
+        projects,
+        jenisProyekList,
+      }),
+    [
+      resolvedPosKeuangan,
+      resolvedPosPemasukan,
+      resolvedPosPengeluaran,
+      resolvedKebutuhan,
+      coaList,
+      pengeluaranList,
+      mutasiItems,
+      projects,
+      jenisProyekList,
+      auditSyncTick,
+    ]
+  );
 
   // Compute live journal movements from mutasi to display active debit/kredit per account
   const activeJournals = useMemo(() => {
@@ -344,6 +420,29 @@ export const CoaManagementView: React.FC<CoaManagementViewProps> = ({
           <span>{localToast}</span>
         </div>
       )}
+
+      <FinancePosCoaLedgerControlPanel
+        mode="coa"
+        digest={financeDigest}
+        posKeuanganList={resolvedPosKeuangan}
+        posPemasukanList={resolvedPosPemasukan}
+        posPengeluaranList={resolvedPosPengeluaran}
+        kebutuhanList={resolvedKebutuhan}
+        coaList={coaList}
+        pengeluaranList={pengeluaranList}
+        mutasiItems={mutasiItems}
+        onUpdatePosKeuangan={onUpdatePosKeuangan}
+        onUpdatePosPemasukan={onUpdatePosPemasukan}
+        onUpdatePosPengeluaran={onUpdatePosPengeluaran}
+        onUpdateKebutuhanList={onUpdateKebutuhanList}
+        onUpdateCoaList={onUpdateCoaList}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasi={onUpdateMutasi}
+        onNavigateView={
+          onNavigateToView ? (view: AppView) => onNavigateToView(view) : undefined
+        }
+        onShowToast={notify}
+      />
 
       {/* Top Toolbar matching Identitas UI */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 mb-5">

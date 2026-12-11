@@ -3,7 +3,8 @@ import { Search, Plus, X, Edit2, Trash2, Copy, Check, CreditCard, Building2, Use
 import { KumpulanRekeningItem } from '../kumpulanRekeningData';
 
 import { IdentitasItem } from '../identitasData';
-import { OrganisasiItem } from '../types';
+import { AppView, OrganisasiItem } from '../types';
+import { MutasiRekeningKoneksiControlPanel } from './MutasiRekeningKoneksiControlPanel';
 
 interface KumpulanRekeningTableProps {
   items: KumpulanRekeningItem[];
@@ -13,6 +14,9 @@ interface KumpulanRekeningTableProps {
   onShowToast?: (msg: string) => void;
   identitasList?: IdentitasItem[];
   organisasiList?: OrganisasiItem[];
+  onUpdateKumpulanRekeningList?: (updated: KumpulanRekeningItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
+  currentActorName?: string;
 }
 
 export const KumpulanRekeningTable: React.FC<KumpulanRekeningTableProps> = ({
@@ -23,6 +27,9 @@ export const KumpulanRekeningTable: React.FC<KumpulanRekeningTableProps> = ({
   onShowToast,
   identitasList = [],
   organisasiList = [],
+  onUpdateKumpulanRekeningList,
+  onNavigateView,
+  currentActorName,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -145,6 +152,18 @@ export const KumpulanRekeningTable: React.FC<KumpulanRekeningTableProps> = ({
           </button>
         </div>
       </div>
+
+      <MutasiRekeningKoneksiControlPanel
+        mode="kumpulan_rekening"
+        kumpulanRekeningList={items}
+        identitasList={identitasList}
+        organisasiList={organisasiList}
+        currentActorName={currentActorName}
+        onUpdateKumpulanRekeningList={onUpdateKumpulanRekeningList}
+        onEditKumpulanRekening={onEditItem}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Table Container */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-2xs overflow-hidden">

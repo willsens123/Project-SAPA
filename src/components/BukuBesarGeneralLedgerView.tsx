@@ -28,6 +28,25 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { JournalEntry, CoaAccount } from '../accountingData';
+import {
+  AppView,
+  JenisProyekItem,
+  MutasiItem,
+  PengeluaranItem,
+  ProjectItem,
+} from '../types';
+import { PosKeuanganItem, getPosKeuanganFromStorage } from '../posKeuanganData';
+import { PosPemasukanGroup, getPosPemasukanFromStorage } from '../posPemasukanData';
+import { PosPengeluaranGroup, getPosPengeluaranFromStorage } from '../posPengeluaranData';
+import {
+  KebutuhanPengeluaranItem,
+  getKebutuhanPengeluaranFromStorage,
+} from '../kebutuhanPengeluaranData';
+import { FinancePosCoaLedgerControlPanel } from './FinancePosCoaLedgerControlPanel';
+import {
+  FINANCE_POS_COA_LEDGER_UPDATED_EVENT,
+  buildFinancePosCoaLedgerDigest,
+} from '../utils/financePosCoaLedgerAuditHelper';
 
 export interface BukuBesarGeneralLedgerProps {
   journalEntries: JournalEntry[];
@@ -36,6 +55,23 @@ export interface BukuBesarGeneralLedgerProps {
   onSelectJournalDetail?: (entry: JournalEntry) => void;
   onNavigateToSource?: (source: string) => void;
   onOpenPdfModal?: () => void;
+  posKeuanganList?: PosKeuanganItem[];
+  posPemasukanList?: PosPemasukanGroup[];
+  posPengeluaranList?: PosPengeluaranGroup[];
+  kebutuhanList?: KebutuhanPengeluaranItem[];
+  pengeluaranList?: PengeluaranItem[];
+  mutasiItems?: MutasiItem[];
+  projects?: ProjectItem[];
+  jenisProyekList?: JenisProyekItem[];
+  onUpdatePosKeuangan?: (updated: PosKeuanganItem[]) => void;
+  onUpdatePosPemasukan?: (updated: PosPemasukanGroup[]) => void;
+  onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
+  onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
+  onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
+  onUpdateMutasi?: (updated: MutasiItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export interface LedgerTransactionLine {
@@ -76,6 +112,23 @@ export const BukuBesarGeneralLedgerView: React.FC<BukuBesarGeneralLedgerProps> =
   onSelectJournalDetail,
   onNavigateToSource,
   onOpenPdfModal,
+  posKeuanganList,
+  posPemasukanList,
+  posPengeluaranList,
+  kebutuhanList,
+  pengeluaranList = [],
+  mutasiItems = [],
+  projects = [],
+  jenisProyekList = [],
+  onUpdatePosKeuangan,
+  onUpdatePosPemasukan,
+  onUpdatePosPengeluaran,
+  onUpdateKebutuhanList,
+  onUpdateCoaList,
+  onUpdatePengeluaran,
+  onUpdateMutasi,
+  onNavigateView,
+  onShowToast,
 }) => {
   // View mode: 'single' (Akun Terpilih), 'all' (Semua Akun / Multi-Ledger), 'trialBalance' (Neraca Saldo)
   const [viewMode, setViewMode] = useState<'single' | 'all' | 'trialBalance'>('single');
@@ -85,6 +138,48 @@ export const BukuBesarGeneralLedgerView: React.FC<BukuBesarGeneralLedgerProps> =
   const [selectedKelompokFilter, setSelectedKelompokFilter] = useState<string>('ALL');
   const [onlyActiveAccounts, setOnlyActiveAccounts] = useState(true);
   const [expandedAccounts, setExpandedAccounts] = useState<Record<string, boolean>>({ '10001': true });
+  const [auditSyncTick, setAuditSyncTick] = useState(0);
+
+  React.useEffect(() => {
+    const onSync = () => setAuditSyncTick((t) => t + 1);
+    window.addEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+    return () =>
+      window.removeEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+  }, []);
+
+  const resolvedPosKeuangan = posKeuanganList || getPosKeuanganFromStorage();
+  const resolvedPosPemasukan = posPemasukanList || getPosPemasukanFromStorage();
+  const resolvedPosPengeluaran = posPengeluaranList || getPosPengeluaranFromStorage();
+  const resolvedKebutuhan = kebutuhanList || getKebutuhanPengeluaranFromStorage();
+
+  const financeDigest = useMemo(
+    () =>
+      buildFinancePosCoaLedgerDigest({
+        posKeuanganList: resolvedPosKeuangan,
+        posPemasukanList: resolvedPosPemasukan,
+        posPengeluaranList: resolvedPosPengeluaran,
+        kebutuhanPengeluaranList: resolvedKebutuhan,
+        coaList,
+        pengeluaranList,
+        mutasiItems,
+        projects,
+        jenisProyekList,
+        journalEntriesOverride: journalEntries,
+      }),
+    [
+      resolvedPosKeuangan,
+      resolvedPosPemasukan,
+      resolvedPosPengeluaran,
+      resolvedKebutuhan,
+      coaList,
+      pengeluaranList,
+      mutasiItems,
+      projects,
+      jenisProyekList,
+      journalEntries,
+      auditSyncTick,
+    ]
+  );
 
   // Format currency helpers
   const formatRupiah = (val: number): string => {
@@ -441,6 +536,33 @@ export const BukuBesarGeneralLedgerView: React.FC<BukuBesarGeneralLedgerProps> =
 
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
+      <FinancePosCoaLedgerControlPanel
+        mode="buku_besar"
+        digest={financeDigest}
+        posKeuanganList={resolvedPosKeuangan}
+        posPemasukanList={resolvedPosPemasukan}
+        posPengeluaranList={resolvedPosPengeluaran}
+        kebutuhanList={resolvedKebutuhan}
+        coaList={coaList}
+        pengeluaranList={pengeluaranList}
+        mutasiItems={mutasiItems}
+        onUpdatePosKeuangan={onUpdatePosKeuangan}
+        onUpdatePosPemasukan={onUpdatePosPemasukan}
+        onUpdatePosPengeluaran={onUpdatePosPengeluaran}
+        onUpdateKebutuhanList={onUpdateKebutuhanList}
+        onUpdateCoaList={onUpdateCoaList}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasi={onUpdateMutasi}
+        onInspectLedgerAccount={(noAkun) => {
+          setViewMode('single');
+          setSelectedAccountNo(noAkun);
+          setOnlyActiveAccounts(false);
+          setExpandedAccounts((prev) => ({ ...prev, [noAkun]: true }));
+        }}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* ============================================================== */}
       {/* 1. TOP HEADER & COMPLIANCE BANNER */}
       {/* ============================================================== */}

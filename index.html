@@ -15,6 +15,68 @@
     <script>
       (function () {
         try {
+          var fetchDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (!fetchDesc && typeof Object.getPrototypeOf === 'function') {
+            var proto = Object.getPrototypeOf(window);
+            if (proto) {
+              fetchDesc = Object.getOwnPropertyDescriptor(proto, 'fetch');
+            }
+          }
+          if (fetchDesc && fetchDesc.get && !fetchDesc.set) {
+            var origFetchGetter = fetchDesc.get;
+            var customFetch = null;
+            Object.defineProperty(window, 'fetch', {
+              configurable: true,
+              enumerable: true,
+              get: function () {
+                return customFetch !== null ? customFetch : origFetchGetter.call(window);
+              },
+              set: function (nextFetch) {
+                customFetch = nextFetch;
+              },
+            });
+          }
+        } catch (e) {}
+
+        try {
+          var isExtensionError = function (filename, err) {
+            var src = typeof filename === 'string' ? filename : '';
+            var stack = err && typeof err.stack === 'string' ? err.stack : '';
+            var msg = err && typeof err.message === 'string' ? err.message : '';
+            return (
+              src.indexOf('chrome-extension://') === 0 ||
+              src.indexOf('moz-extension://') === 0 ||
+              src.indexOf('safari-extension://') === 0 ||
+              stack.indexOf('chrome-extension://') !== -1 ||
+              stack.indexOf('moz-extension://') !== -1 ||
+              msg.indexOf('chrome-extension://') !== -1
+            );
+          };
+
+          window.addEventListener(
+            'error',
+            function (event) {
+              if (event && isExtensionError(event.filename, event.error)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+              }
+            },
+            true
+          );
+
+          window.addEventListener(
+            'unhandledrejection',
+            function (event) {
+              if (event && isExtensionError('', event.reason)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+              }
+            },
+            true
+          );
+        } catch (e) {}
+
+        try {
           var t = localStorage.getItem('proyek_sapa_theme');
           if (t === 'dark') {
             document.documentElement.classList.add('dark');

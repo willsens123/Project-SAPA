@@ -40,7 +40,7 @@ import { RingkasanJurnalConsolidatedView } from './RingkasanJurnalConsolidatedVi
 import { BukuBesarGeneralLedgerView } from './BukuBesarGeneralLedgerView';
 import { GrafikPemasukanPengeluaranBulanan } from './GrafikPemasukanPengeluaranBulanan';
 import { DashboardArusKas } from './DashboardArusKas';
-import { MutasiItem, PengeluaranItem, ProjectItem, JenisProyekItem } from '../types';
+import { AppView, MutasiItem, PengeluaranItem, ProjectItem, JenisProyekItem } from '../types';
 import { PosKeuanganItem } from '../posKeuanganData';
 import { SalurOrder } from '../salurData';
 import { DonasiOrder } from '../donasiData';
@@ -87,6 +87,14 @@ interface LaporanKeuanganViewProps {
   coaList?: CoaAccount[];
   initialTab?: 'coa' | 'jurnal' | 'tabelMutasi' | 'bukuBesar' | 'ringkasanJurnal' | 'arusKas' | 'grafikBulanan' | 'manajemen' | 'summary' | 'saldoAkhir' | 'saldoPerRekening';
   onUpdateCoaList?: (items: CoaAccount[]) => void;
+  onUpdatePosKeuangan?: (updated: PosKeuanganItem[]) => void;
+  onUpdatePosPemasukan?: (updated: PosPemasukanGroup[]) => void;
+  onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
+  onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
+  onUpdateMutasi?: (updated: MutasiItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
+  onShowToast?: (msg: string) => void;
   onNavigateToCoa?: () => void;
   onNavigateToMutasi?: (bankAccount: string) => void;
   onNavigateToRekonsiliasi?: () => void;
@@ -109,6 +117,14 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
   coaList: propCoaList,
   initialTab = 'coa',
   onUpdateCoaList,
+  onUpdatePosKeuangan,
+  onUpdatePosPemasukan,
+  onUpdatePosPengeluaran,
+  onUpdateKebutuhanList,
+  onUpdatePengeluaran,
+  onUpdateMutasi,
+  onNavigateView,
+  onShowToast,
   onNavigateToCoa,
   onNavigateToMutasi,
   onNavigateToRekonsiliasi,
@@ -174,7 +190,11 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
   React.useEffect(() => {
     const handleAuditUpdate = () => setJournalAuditTick((prev) => prev + 1);
     window.addEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleAuditUpdate);
-    return () => window.removeEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleAuditUpdate);
+    window.addEventListener('yppln_finance_pos_coa_ledger_updated', handleAuditUpdate);
+    return () => {
+      window.removeEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleAuditUpdate);
+      window.removeEventListener('yppln_finance_pos_coa_ledger_updated', handleAuditUpdate);
+    };
   }, []);
 
   // Filter seluruh sumber transaksi berdasarkan rentang tanggal kustom [startDate, endDate]
@@ -1520,6 +1540,23 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
               journalEntries={journalEntries}
               coaList={computedCoaList}
               isPrivacyMasked={isPrivacyMasked}
+              posKeuanganList={posKeuanganList}
+              posPemasukanList={posPemasukanList}
+              posPengeluaranList={posPengeluaranList}
+              kebutuhanList={kebutuhanPengeluaranList}
+              pengeluaranList={pengeluaranList}
+              mutasiItems={mutasiItems}
+              projects={projects}
+              jenisProyekList={jenisProyekList}
+              onUpdatePosKeuangan={onUpdatePosKeuangan}
+              onUpdatePosPemasukan={onUpdatePosPemasukan}
+              onUpdatePosPengeluaran={onUpdatePosPengeluaran}
+              onUpdateKebutuhanList={onUpdateKebutuhanList}
+              onUpdateCoaList={handleUpdateCoa}
+              onUpdatePengeluaran={onUpdatePengeluaran}
+              onUpdateMutasi={onUpdateMutasi}
+              onNavigateView={onNavigateView}
+              onShowToast={onShowToast}
               onOpenPdfModal={() => setIsExportPdfModalOpen(true)}
               onSelectJournalDetail={(entry) => setSelectedJournalForDetail(entry)}
               onNavigateToSource={(source) => {
@@ -2098,6 +2135,23 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
           journalEntries={journalEntries}
           coaList={computedCoaList}
           isPrivacyMasked={isPrivacyMasked}
+          posKeuanganList={posKeuanganList}
+          posPemasukanList={posPemasukanList}
+          posPengeluaranList={posPengeluaranList}
+          kebutuhanList={kebutuhanPengeluaranList}
+          pengeluaranList={pengeluaranList}
+          mutasiItems={mutasiItems}
+          projects={projects}
+          jenisProyekList={jenisProyekList}
+          onUpdatePosKeuangan={onUpdatePosKeuangan}
+          onUpdatePosPemasukan={onUpdatePosPemasukan}
+          onUpdatePosPengeluaran={onUpdatePosPengeluaran}
+          onUpdateKebutuhanList={onUpdateKebutuhanList}
+          onUpdateCoaList={handleUpdateCoa}
+          onUpdatePengeluaran={onUpdatePengeluaran}
+          onUpdateMutasi={onUpdateMutasi}
+          onNavigateView={onNavigateView}
+          onShowToast={onShowToast}
           onOpenPdfModal={() => setIsExportPdfModalOpen(true)}
           onSelectJournalDetail={(entry) => setSelectedJournalForDetail(entry)}
           onNavigateToSource={(source) => {

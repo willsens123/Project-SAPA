@@ -11,13 +11,18 @@ import {
   X,
   CreditCard,
 } from 'lucide-react';
-import { RekeningItem } from '../types';
+import { AppView, RekeningItem } from '../types';
+import { MutasiRekeningKoneksiControlPanel } from './MutasiRekeningKoneksiControlPanel';
 
 interface RekeningDashboardProps {
   items: RekeningItem[];
   onAddClick: () => void;
   onEditItem: (item: RekeningItem) => void;
   onDeleteItem: (id: string) => void;
+  onUpdateRekeningList?: (updated: RekeningItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
+  onShowToast?: (msg: string) => void;
+  currentActorName?: string;
 }
 
 export const RekeningDashboard: React.FC<RekeningDashboardProps> = ({
@@ -25,6 +30,10 @@ export const RekeningDashboard: React.FC<RekeningDashboardProps> = ({
   onAddClick,
   onEditItem,
   onDeleteItem,
+  onUpdateRekeningList,
+  onNavigateView,
+  onShowToast,
+  currentActorName,
 }) => {
   const [isHideDetail, setIsHideDetail] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -178,6 +187,17 @@ export const RekeningDashboard: React.FC<RekeningDashboardProps> = ({
           <span>Add</span>
         </button>
       </div>
+
+      {/* Integrated Control Panel: Rekening Yayasan & Mutasi Detection */}
+      <MutasiRekeningKoneksiControlPanel
+        mode="rekening"
+        rekeningList={items}
+        currentActorName={currentActorName}
+        onUpdateRekeningList={onUpdateRekeningList}
+        onEditRekening={onEditItem}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Main White Card matching image */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-2xs">

@@ -21,7 +21,13 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react';
-import { MutasiItem, MutasiLinkedTransaction, PengeluaranItem } from '../types';
+import {
+  AppView,
+  MutasiItem,
+  MutasiLinkedTransaction,
+  PengeluaranItem,
+  RekeningItem,
+} from '../types';
 import { TransaksiAjarItem } from '../transaksiAjarData';
 import { SalurOrder } from '../salurData';
 import { DonasiOrder } from '../donasiData';
@@ -32,27 +38,42 @@ import {
   buildLinkedTransactionFromSuggestion,
   findBatchMutasiSuggestions,
 } from '../utils/mutasiAutoMatcher';
+import { MutasiRekeningKoneksiControlPanel } from './MutasiRekeningKoneksiControlPanel';
 
 interface RincianMutasiViewProps {
   mutasiItems: MutasiItem[];
+  rekeningList?: RekeningItem[];
   salurOrders: SalurOrder[];
   transaksiAjarList: TransaksiAjarItem[];
   donasiOrders: DonasiOrder[];
   pengeluaranList: PengeluaranItem[];
   onUpdateMutasiItems: (updated: MutasiItem[]) => void;
+  onUpdateRekeningList?: (updated: RekeningItem[]) => void;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
+  onUpdatePengeluaranList?: (updated: PengeluaranItem[]) => void;
   onShowToast: (msg: string) => void;
   onNavigateToView?: (view: string) => void;
+  currentActorName?: string;
 }
 
 export const RincianMutasiView: React.FC<RincianMutasiViewProps> = ({
   mutasiItems,
+  rekeningList,
   salurOrders,
   transaksiAjarList,
   donasiOrders,
   pengeluaranList,
   onUpdateMutasiItems,
+  onUpdateRekeningList,
+  onUpdateSalurOrders,
+  onUpdateDonasiOrders,
+  onUpdateTransaksiAjar,
+  onUpdatePengeluaranList,
   onShowToast,
   onNavigateToView,
+  currentActorName,
 }) => {
   // Selected bank tab (matching image: Mutasi BCA 888 active by default)
   const [selectedBank, setSelectedBank] = useState<string>('BCA 888');
@@ -518,6 +539,35 @@ export const RincianMutasiView: React.FC<RincianMutasiViewProps> = ({
           )}
         </div>
       )}
+
+      {/* Integrated Rincian, Fee & 2-Way Connection Control Panel */}
+      <MutasiRekeningKoneksiControlPanel
+        mode="rincian"
+        rekeningList={rekeningList}
+        mutasiItems={mutasiItems}
+        salurOrders={salurOrders}
+        donasiOrders={donasiOrders}
+        transaksiAjarList={transaksiAjarList}
+        pengeluaranList={pengeluaranList}
+        currentActorName={currentActorName}
+        onUpdateRekeningList={onUpdateRekeningList}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onUpdateSalurOrders={onUpdateSalurOrders}
+        onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onUpdateTransaksiAjar={onUpdateTransaksiAjar}
+        onUpdatePengeluaranList={onUpdatePengeluaranList}
+        onSelectBankFilter={(bankName) => setSelectedBank(bankName)}
+        onOpenConnectModal={(mut) => {
+          setSelectedMutasiForConnect(mut);
+          setIsConnectModalOpen(true);
+        }}
+        onNavigateView={
+          onNavigateToView
+            ? (view: AppView) => onNavigateToView(view)
+            : undefined
+        }
+        onShowToast={onShowToast}
+      />
 
       {/* ================= TABLE MATCHING EXACT SCREENSHOT ================= */}
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs overflow-hidden">

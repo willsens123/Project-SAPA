@@ -20,6 +20,7 @@ import {
   ShoppingCart,
   Sparkles,
   Truck,
+  Wallet,
   Warehouse,
 } from 'lucide-react';
 import {
@@ -216,6 +217,32 @@ import {
   executeOneClickSyncMissingMasterReferences,
   executeOneClickSyncPostMergeOrganisasiAndCodes,
 } from '../utils/masterIdentitasOrgAuditHelper';
+import {
+  PosPengeluaranGroup,
+  getPosPengeluaranFromStorage,
+} from '../posPengeluaranData';
+import {
+  KebutuhanPengeluaranItem,
+  getKebutuhanPengeluaranFromStorage,
+} from '../kebutuhanPengeluaranData';
+import {
+  FINANCE_POS_COA_LEDGER_UPDATED_EVENT,
+  buildFinancePosCoaLedgerDigest,
+  executeOneClickAutoLinkAndHealPengeluaran,
+  executeOneClickHealCoaMasterAndKebutuhan,
+  executeOneClickNormalizePosAndLinkCoa,
+  executeOneClickReclassifyFallbackLedgerAndSync,
+} from '../utils/financePosCoaLedgerAuditHelper';
+import { KumpulanRekeningItem } from '../kumpulanRekeningData';
+import {
+  MUTASI_REKENING_KONEKSI_UPDATED_EVENT,
+  buildMutasiRekeningKoneksiDigest,
+  executeOneClickCleanMutasiIntegrity,
+  executeOneClickFixRekeningAndKumpulan,
+  executeOneClickFixRincianAndFee,
+  executeOneClickTwoWaySync,
+  getKumpulanRekeningFromStorage,
+} from '../utils/mutasiRekeningKoneksiAuditHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -300,6 +327,17 @@ interface HomeOperationalAlertsProps {
   onUpdateMengenalYppln?: (updated: MengenalYpplnItem[]) => void;
   agenResiList?: AgenResiItem[];
   onUpdateAgenResiList?: (updated: AgenResiItem[]) => void;
+  posPengeluaranList?: PosPengeluaranGroup[];
+  kebutuhanPengeluaranList?: KebutuhanPengeluaranItem[];
+  onUpdatePosKeuanganList?: (updated: PosKeuanganItem[]) => void;
+  onUpdatePosPemasukanList?: (updated: PosPemasukanGroup[]) => void;
+  onUpdatePosPengeluaranList?: (updated: PosPengeluaranGroup[]) => void;
+  onUpdateKebutuhanPengeluaranList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdatePengeluaranList?: (updated: PengeluaranItem[]) => void;
+  kumpulanRekeningList?: KumpulanRekeningItem[];
+  onUpdateRekeningList?: (updated: RekeningItem[]) => void;
+  onUpdateKumpulanRekeningList?: (updated: KumpulanRekeningItem[]) => void;
+  onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
 }
 
 interface DueTodoAlertItem {
@@ -386,7 +424,7 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onBulkSaveProjects,
   onBulkSaveJenisProyek,
   onBulkSaveHariKhusus,
-  onUpdateCoaList: _onUpdateCoaList,
+  onUpdateCoaList,
   posPemasukanList = [],
   onUpdateSalurItems,
   subJenisDonasiList,
@@ -406,6 +444,17 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onUpdateMengenalYppln,
   agenResiList = [],
   onUpdateAgenResiList,
+  posPengeluaranList,
+  kebutuhanPengeluaranList,
+  onUpdatePosKeuanganList,
+  onUpdatePosPemasukanList,
+  onUpdatePosPengeluaranList,
+  onUpdateKebutuhanPengeluaranList,
+  onUpdatePengeluaranList,
+  kumpulanRekeningList,
+  onUpdateRekeningList,
+  onUpdateKumpulanRekeningList,
+  onUpdateTransaksiAjar,
 }) => {
   const [reminderTab, setReminderTab] = useState<'todo' | 'patron' | 'komplain' | 'pm'>('todo');
   const [stockThreshold, setStockThreshold] = useState<number>(LOW_STOCK_THRESHOLD);
@@ -444,6 +493,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener('organisasi-updated', handleStokUpdated);
     window.addEventListener('sapa_agen_resi_updated', handleStokUpdated);
     window.addEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(MUTASI_REKENING_KONEKSI_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -474,6 +525,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener('organisasi-updated', handleStokUpdated);
       window.removeEventListener('sapa_agen_resi_updated', handleStokUpdated);
       window.removeEventListener(RESI_LOGISTICS_RETENTION_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(MUTASI_REKENING_KONEKSI_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -1014,6 +1067,84 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       donasiOrders,
       salurOrders,
       dharmaPatronList,
+      stokSyncTick,
+    ]
+  );
+
+  const resolvedPosPengeluaranList = useMemo(
+    () =>
+      posPengeluaranList && posPengeluaranList.length > 0
+        ? posPengeluaranList
+        : getPosPengeluaranFromStorage(),
+    [posPengeluaranList, stokSyncTick]
+  );
+
+  const resolvedKebutuhanList = useMemo(
+    () =>
+      kebutuhanPengeluaranList && kebutuhanPengeluaranList.length > 0
+        ? kebutuhanPengeluaranList
+        : getKebutuhanPengeluaranFromStorage(),
+    [kebutuhanPengeluaranList, stokSyncTick]
+  );
+
+  const financePosCoaDigest = useMemo(
+    () =>
+      buildFinancePosCoaLedgerDigest({
+        posKeuanganList,
+        posPemasukanList,
+        posPengeluaranList: resolvedPosPengeluaranList,
+        kebutuhanPengeluaranList: resolvedKebutuhanList,
+        coaList: coaList || [],
+        pengeluaranList,
+        mutasiItems,
+        projects,
+        jenisProyekList,
+      }),
+    [
+      posKeuanganList,
+      posPemasukanList,
+      resolvedPosPengeluaranList,
+      resolvedKebutuhanList,
+      coaList,
+      pengeluaranList,
+      mutasiItems,
+      projects,
+      jenisProyekList,
+      stokSyncTick,
+    ]
+  );
+
+  const resolvedKumpulanRekeningList = useMemo(
+    () =>
+      kumpulanRekeningList && kumpulanRekeningList.length > 0
+        ? kumpulanRekeningList
+        : getKumpulanRekeningFromStorage(),
+    [kumpulanRekeningList, stokSyncTick]
+  );
+
+  const mutasiRekeningKoneksiDigest = useMemo(
+    () =>
+      buildMutasiRekeningKoneksiDigest({
+        rekeningList,
+        kumpulanRekeningList: resolvedKumpulanRekeningList,
+        mutasiItems,
+        salurOrders,
+        donasiOrders,
+        transaksiAjarList,
+        pengeluaranList,
+        identitasList,
+        organisasiList,
+      }),
+    [
+      rekeningList,
+      resolvedKumpulanRekeningList,
+      mutasiItems,
+      salurOrders,
+      donasiOrders,
+      transaksiAjarList,
+      pengeluaranList,
+      identitasList,
+      organisasiList,
       stokSyncTick,
     ]
   );
@@ -4209,6 +4340,389 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>Valuasi Stok</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Pos Keuangan, COA, Pengeluaran & Buku Besar */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <Wallet className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Pos Keuangan, COA, Pengeluaran &amp; Buku Besar
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong
+                className={
+                  financePosCoaDigest.pillar1IssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {financePosCoaDigest.pillar1IssueCount} alokasi Pos &amp; COA
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  financePosCoaDigest.pillar2IssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {financePosCoaDigest.pillar2IssueCount} COA &amp; kebutuhan
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  financePosCoaDigest.pillar3IssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-slate-600 dark:text-slate-300'
+                }
+              >
+                {financePosCoaDigest.pillar3IssueCount} pengeluaran/bon/mutasi
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  financePosCoaDigest.pillar4IssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {financePosCoaDigest.pillar4IssueCount} anomali Buku Besar
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {financePosCoaDigest.pillar1IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickNormalizePosAndLinkCoa(
+                  posKeuanganList,
+                  posPemasukanList,
+                  resolvedPosPengeluaranList,
+                  coaList || [],
+                  onUpdatePosKeuanganList,
+                  onUpdatePosPemasukanList,
+                  onUpdatePosPengeluaranList,
+                  onUpdateCoaList,
+                  currentAdminName || 'Admin Keuangan'
+                );
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `${res.linkedPosCoaCount} COA Pos ditautkan & ${res.normalizedGroupsCount} porsi alokasi dinormalisasi ke 100%.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Rapikan Pos &amp; COA ({financePosCoaDigest.pillar1IssueCount})</span>
+            </button>
+          )}
+
+          {financePosCoaDigest.pillar2IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickHealCoaMasterAndKebutuhan(
+                  coaList || [],
+                  financePosCoaDigest.coaMasterIssues,
+                  resolvedKebutuhanList,
+                  resolvedPosPengeluaranList,
+                  onUpdateCoaList,
+                  onUpdateKebutuhanPengeluaranList,
+                  currentAdminName || 'Admin COA'
+                );
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Master COA & Kebutuhan dipulihkan: ${res.addedOrFixedCoaCount} akun COA & ${res.fixedKebutuhanCount} pemetaan kebutuhan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>Pulihkan COA ({financePosCoaDigest.pillar2IssueCount})</span>
+            </button>
+          )}
+
+          {financePosCoaDigest.pillar3IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickAutoLinkAndHealPengeluaran(
+                  pengeluaranList,
+                  mutasiItems,
+                  financePosCoaDigest.pengeluaranComplianceIssues,
+                  onUpdatePengeluaranList,
+                  onUpdateMutasiItems,
+                  currentAdminName || 'Admin Pengeluaran'
+                );
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `${res.linkedMutasiCount} pengeluaran ditautkan ke Mutasi DB & ${res.healedMetadataCount} metadata divisi/pos dilengkapi.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>Tautkan Pengeluaran ({financePosCoaDigest.pillar3IssueCount})</span>
+            </button>
+          )}
+
+          {financePosCoaDigest.pillar4IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickReclassifyFallbackLedgerAndSync(
+                  financePosCoaDigest.bukuBesarAnomalies,
+                  currentAdminName || 'Admin Buku Besar'
+                );
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  res.reclassifiedCount > 0
+                    ? `Buku Besar direklasifikasi: ${res.reclassifiedCount} baris jurnal COA sementara dipindahkan.`
+                    : 'Silakan periksa detail anomali saldo di menu Buku Besar.'
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>Reklasifikasi Buku Besar ({financePosCoaDigest.pillar4IssueCount})</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('posKeuangan')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Pos Keuangan
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('coa')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            COA
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('pengeluaran')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Pengeluaran
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('laporanKeuangan')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Buku Besar</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Mutasi Bank, Rekening, Rincian & Koneksi Transaksi */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-3.5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <CreditCard className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">
+              Kendali Mutasi Bank, Rekening, Rincian &amp; Koneksi Transaksi
+            </h3>
+            <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-1.5">
+              <strong
+                className={
+                  mutasiRekeningKoneksiDigest.pillar1IssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {mutasiRekeningKoneksiDigest.pillar1IssueCount} rekening/rekanan
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  mutasiRekeningKoneksiDigest.pillar2IssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {mutasiRekeningKoneksiDigest.pillar2IssueCount} mutasi/saldo
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  mutasiRekeningKoneksiDigest.pillar3IssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {mutasiRekeningKoneksiDigest.pillar3IssueCount} rincian/fee
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  mutasiRekeningKoneksiDigest.pillar4IssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {mutasiRekeningKoneksiDigest.pillar4IssueCount} koneksi 2-arah
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {mutasiRekeningKoneksiDigest.pillar1IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickFixRekeningAndKumpulan({
+                  rekeningList,
+                  kumpulanRekeningList: resolvedKumpulanRekeningList,
+                  rekeningIssues: mutasiRekeningKoneksiDigest.rekeningIssues,
+                  kumpulanRekeningIssues:
+                    mutasiRekeningKoneksiDigest.kumpulanRekeningIssues,
+                  onUpdateRekeningList,
+                  onUpdateKumpulanRekeningList,
+                  actorName: currentAdminName || 'Admin Rekening',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `${res.registeredOrHealedRekeningCount} rekening dilengkapi & ${res.fixedKumpulanCount} identitas rekening rekanan ditautkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                Lengkapi Rekening ({mutasiRekeningKoneksiDigest.pillar1IssueCount})
+              </span>
+            </button>
+          )}
+
+          {mutasiRekeningKoneksiDigest.pillar2IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickCleanMutasiIntegrity({
+                  mutasiItems,
+                  issues: mutasiRekeningKoneksiDigest.mutasiIntegrityIssues,
+                  onUpdateMutasiItems,
+                  actorName: currentAdminName || 'Admin Mutasi',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Mutasi dirapikan: ${res.removedDuplicateCount} duplikat, ${res.fixedDirectionCount} arah CR/DB, ${res.recalculatedBalanceCount} saldo.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>
+                Rapikan Mutasi ({mutasiRekeningKoneksiDigest.pillar2IssueCount})
+              </span>
+            </button>
+          )}
+
+          {mutasiRekeningKoneksiDigest.pillar3IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickFixRincianAndFee({
+                  mutasiItems,
+                  issues: mutasiRekeningKoneksiDigest.rincianDiscrepancyIssues,
+                  onUpdateMutasiItems,
+                  actorName: currentAdminName || 'Admin Rincian',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Rincian diperbaiki: ${res.feeAddedCount} fee dicatat, ${res.signFixedCount} tanda +/-, ${res.cleanedLinkCount} tautan yatim/ganda.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>
+                Taut &amp; Pecah Rincian ({mutasiRekeningKoneksiDigest.pillar3IssueCount})
+              </span>
+            </button>
+          )}
+
+          {mutasiRekeningKoneksiDigest.pillar4IssueCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickTwoWaySync({
+                  mutasiItems,
+                  salurOrders,
+                  donasiOrders,
+                  transaksiAjarList,
+                  pengeluaranList,
+                  issues: mutasiRekeningKoneksiDigest.twoWaySyncIssues,
+                  onUpdateMutasiItems,
+                  onUpdateSalurOrders,
+                  onUpdateDonasiOrders,
+                  onUpdateTransaksiAjar,
+                  onUpdatePengeluaranList,
+                  actorName: currentAdminName || 'Admin Rekonsiliasi',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Sinkron 2-arah selesai: ${res.newMutasiLinkedCount} mutasi ditautkan & ${res.syncedOriginCount} catatan modul diperbarui.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <GitMerge className="w-3.5 h-3.5" />
+              <span>
+                Sinkron Dua Arah ({mutasiRekeningKoneksiDigest.pillar4IssueCount})
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('rekening')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Rekening
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('kumpulanRekening')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Kumpulan Rekening
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('mutasi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Mutasi Bank
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('rincianMutasi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Rincian Mutasi
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('rekonsiliasiMutasi')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Rekonsiliasi</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

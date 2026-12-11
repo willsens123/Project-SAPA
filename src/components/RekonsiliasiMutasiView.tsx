@@ -47,6 +47,7 @@ import {
   buildBankFeeAdjustmentLink,
   buildCrossLayerAuditDigest,
 } from '../utils/reconciliationJournalAuditHelper';
+import { MutasiRekeningKoneksiControlPanel } from './MutasiRekeningKoneksiControlPanel';
 
 interface RekonsiliasiMutasiViewProps {
   mutasiItems: MutasiItem[];
@@ -56,6 +57,11 @@ interface RekonsiliasiMutasiViewProps {
   donasiOrders: DonasiOrder[];
   pengeluaranList: PengeluaranItem[];
   onUpdateMutasiItems: (updated: MutasiItem[]) => void;
+  onUpdateRekeningList?: (updated: RekeningItem[]) => void;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
+  onUpdatePengeluaranList?: (updated: PengeluaranItem[]) => void;
   onNavigateView: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
   currentActorName?: string;
@@ -78,6 +84,11 @@ export const RekonsiliasiMutasiView: React.FC<RekonsiliasiMutasiViewProps> = ({
   donasiOrders,
   pengeluaranList,
   onUpdateMutasiItems,
+  onUpdateRekeningList,
+  onUpdateSalurOrders,
+  onUpdateDonasiOrders,
+  onUpdateTransaksiAjar,
+  onUpdatePengeluaranList,
   onNavigateView,
   onShowToast,
   currentActorName = 'Admin Keuangan',
@@ -640,6 +651,28 @@ export const RekonsiliasiMutasiView: React.FC<RekonsiliasiMutasiViewProps> = ({
         onNavigateView={onNavigateView}
         onShowToast={onShowToast}
         currentActorName={currentActorName}
+      />
+
+      {/* ================= INTEGRATED REKENING, MUTASI, RINCIAN & 2-WAY CONNECTION CONTROL ================= */}
+      <MutasiRekeningKoneksiControlPanel
+        mode="rekonsiliasi"
+        rekeningList={rekeningList}
+        mutasiItems={mutasiItems}
+        salurOrders={salurOrders}
+        donasiOrders={donasiOrders}
+        transaksiAjarList={transaksiAjarList}
+        pengeluaranList={pengeluaranList}
+        currentActorName={currentActorName}
+        onUpdateRekeningList={onUpdateRekeningList}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onUpdateSalurOrders={onUpdateSalurOrders}
+        onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onUpdateTransaksiAjar={onUpdateTransaksiAjar}
+        onUpdatePengeluaranList={onUpdatePengeluaranList}
+        onSelectBankFilter={(bankName) => setSelectedBank(bankName)}
+        onOpenConnectModal={(mut) => setModalMutasi(mut)}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
       />
 
       {/* ================= BANK & MODULE BREAKDOWN SUMMARY PANEL ================= */}

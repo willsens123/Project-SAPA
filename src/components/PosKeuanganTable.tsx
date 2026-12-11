@@ -18,6 +18,31 @@ import {
 } from '../posKeuanganData';
 import { PosKeuanganStatCard } from './PosKeuanganStatCard';
 import { UbahLogoPosKeuanganModal } from './UbahLogoPosKeuanganModal';
+import {
+  AppView,
+  JenisProyekItem,
+  MutasiItem,
+  PengeluaranItem,
+  ProjectItem,
+} from '../types';
+import {
+  PosPemasukanGroup,
+  getPosPemasukanFromStorage,
+} from '../posPemasukanData';
+import {
+  PosPengeluaranGroup,
+  getPosPengeluaranFromStorage,
+} from '../posPengeluaranData';
+import {
+  KebutuhanPengeluaranItem,
+  getKebutuhanPengeluaranFromStorage,
+} from '../kebutuhanPengeluaranData';
+import { CoaAccount, loadCoaList } from '../accountingData';
+import { FinancePosCoaLedgerControlPanel } from './FinancePosCoaLedgerControlPanel';
+import {
+  FINANCE_POS_COA_LEDGER_UPDATED_EVENT,
+  buildFinancePosCoaLedgerDigest,
+} from '../utils/financePosCoaLedgerAuditHelper';
 
 interface PosKeuanganTableProps {
   items: PosKeuanganItem[];
@@ -27,6 +52,22 @@ interface PosKeuanganTableProps {
   onEditItem: (item: PosKeuanganItem) => void;
   onDeleteItem: (id: string) => void;
   onShowToast?: (msg: string) => void;
+  posPemasukanList?: PosPemasukanGroup[];
+  posPengeluaranList?: PosPengeluaranGroup[];
+  kebutuhanList?: KebutuhanPengeluaranItem[];
+  coaList?: CoaAccount[];
+  pengeluaranList?: PengeluaranItem[];
+  mutasiItems?: MutasiItem[];
+  projects?: ProjectItem[];
+  jenisProyekList?: JenisProyekItem[];
+  onUpdatePosKeuangan?: (updated: PosKeuanganItem[]) => void;
+  onUpdatePosPemasukan?: (updated: PosPemasukanGroup[]) => void;
+  onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
+  onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
+  onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
+  onUpdateMutasi?: (updated: MutasiItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const PosKeuanganTable: React.FC<PosKeuanganTableProps> = ({
@@ -37,6 +78,22 @@ export const PosKeuanganTable: React.FC<PosKeuanganTableProps> = ({
   onEditItem,
   onDeleteItem,
   onShowToast = (_msg: string) => {},
+  posPemasukanList,
+  posPengeluaranList,
+  kebutuhanList,
+  coaList,
+  pengeluaranList = [],
+  mutasiItems = [],
+  projects = [],
+  jenisProyekList = [],
+  onUpdatePosKeuangan,
+  onUpdatePosPemasukan,
+  onUpdatePosPengeluaran,
+  onUpdateKebutuhanList,
+  onUpdateCoaList,
+  onUpdatePengeluaran,
+  onUpdateMutasi,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -45,6 +102,48 @@ export const PosKeuanganTable: React.FC<PosKeuanganTableProps> = ({
     getPosKeuanganCardLogoFromStorage()
   );
   const [isChangeLogoModalOpen, setIsChangeLogoModalOpen] = useState(false);
+  const [auditSyncTick, setAuditSyncTick] = useState(0);
+
+  React.useEffect(() => {
+    const onSync = () => setAuditSyncTick((t) => t + 1);
+    window.addEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+    return () =>
+      window.removeEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+  }, []);
+
+  const resolvedPosPemasukan = posPemasukanList || getPosPemasukanFromStorage();
+  const resolvedPosPengeluaran =
+    posPengeluaranList || getPosPengeluaranFromStorage();
+  const resolvedKebutuhan =
+    kebutuhanList || getKebutuhanPengeluaranFromStorage();
+  const resolvedCoaList = coaList || loadCoaList();
+
+  const financeDigest = React.useMemo(
+    () =>
+      buildFinancePosCoaLedgerDigest({
+        posKeuanganList: items,
+        posPemasukanList: resolvedPosPemasukan,
+        posPengeluaranList: resolvedPosPengeluaran,
+        kebutuhanPengeluaranList: resolvedKebutuhan,
+        coaList: resolvedCoaList,
+        pengeluaranList,
+        mutasiItems,
+        projects,
+        jenisProyekList,
+      }),
+    [
+      items,
+      resolvedPosPemasukan,
+      resolvedPosPengeluaran,
+      resolvedKebutuhan,
+      resolvedCoaList,
+      pengeluaranList,
+      mutasiItems,
+      projects,
+      jenisProyekList,
+      auditSyncTick,
+    ]
+  );
 
   const effectiveCardLogo = cardLogoConfig || localCardLogo;
 
@@ -82,6 +181,27 @@ export const PosKeuanganTable: React.FC<PosKeuanganTableProps> = ({
 
   return (
     <div className="w-full font-['Plus_Jakarta_Sans',sans-serif] animate-in fade-in duration-200">
+      <FinancePosCoaLedgerControlPanel
+        mode="pos"
+        digest={financeDigest}
+        posKeuanganList={items}
+        posPemasukanList={resolvedPosPemasukan}
+        posPengeluaranList={resolvedPosPengeluaran}
+        kebutuhanList={resolvedKebutuhan}
+        coaList={resolvedCoaList}
+        pengeluaranList={pengeluaranList}
+        mutasiItems={mutasiItems}
+        onUpdatePosKeuangan={onUpdatePosKeuangan}
+        onUpdatePosPemasukan={onUpdatePosPemasukan}
+        onUpdatePosPengeluaran={onUpdatePosPengeluaran}
+        onUpdateKebutuhanList={onUpdateKebutuhanList}
+        onUpdateCoaList={onUpdateCoaList}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasi={onUpdateMutasi}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* Outer Card Container matching screenshot */}
       <div className="bg-[#f8fafc]/60 sm:bg-white rounded-3xl sm:border sm:border-slate-100 sm:shadow-2xs p-4 sm:p-8">
         {/* Top bar: Left stat card and Right action toolbar */}
