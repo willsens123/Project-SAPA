@@ -1817,6 +1817,11 @@ export default function App() {
     showToast('Kelompok Biaya COA berhasil dihapus');
   };
 
+  const handleBulkUpdateKelompokBiayaCoa = (updated: KelompokBiayaCoaItem[]) => {
+    setKelompokBiayaCoaList(updated);
+    saveKelompokBiayaCoaToStorage(updated);
+  };
+
   // Kebutuhan Pengeluaran State & Handlers
   const [kebutuhanPengeluaranList, setKebutuhanPengeluaranList] = useState<KebutuhanPengeluaranItem[]>(() => {
     return getKebutuhanPengeluaranFromStorage();
@@ -7199,6 +7204,9 @@ export default function App() {
               onUpdateRekeningList={handleBulkUpdateRekening}
               onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
               onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+              divisiList={divisiList}
+              kelompokBiayaCoaList={kelompokBiayaCoaList}
+              onUpdateKelompokBiayaCoaList={handleBulkUpdateKelompokBiayaCoa}
             />
           )}
 
@@ -7220,10 +7228,18 @@ export default function App() {
                 complaints={complaints}
                 salurItems={salurItems}
                 jenisProyekList={jenisProyekList}
+                coaList={coaList}
                 currentActorName={formatAuditActorName(authenticatedUser, 'Pimpinan YPPLN')}
                 onBulkSaveProjects={handleBulkSaveProjects}
                 onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
                 onBulkSaveJenisProyek={handleBulkSaveJenisProyek}
+                onBulkSaveComplaints={handleBulkSaveComplaints}
+                onUpdateCoaList={handleUpdateCoaList}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdatePengeluaran={handleBulkUpdatePengeluaran}
+                onUpdateMutasiItems={handleBulkUpdateMutasiItems}
                 isDark={theme === 'dark'}
                 onNavigateView={handleNavigateView}
                 onOpenProjectTodos={(proj) => {
@@ -7765,6 +7781,9 @@ export default function App() {
               <LaporanKeuanganView
                 initialTab={currentView === 'jurnalUmum' ? 'jurnal' : 'coa'}
                 coaList={coaList}
+                todoTasks={projectTodos}
+                complaints={complaints}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Tim Keuangan YPPLN')}
                 onUpdateCoaList={handleUpdateCoaList}
                 onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
                 onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
@@ -7772,6 +7791,12 @@ export default function App() {
                 onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
                 onUpdatePengeluaran={handleBulkUpdatePengeluaran}
                 onUpdateMutasi={handleBulkUpdateMutasiItems}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onBulkSaveProjects={handleBulkSaveProjects}
+                onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+                onBulkSaveComplaints={handleBulkSaveComplaints}
                 onNavigateView={handleNavigateView}
                 onShowToast={showToast}
                 onNavigateToCoa={() => setCurrentView('coa')}
@@ -7831,6 +7856,18 @@ export default function App() {
                   itemAjarEvents={liveAjarEvents}
                   mutasiItems={mutasiItems}
                   pengeluaranList={pengeluaranList}
+                  todoTasks={projectTodos}
+                  complaints={complaints}
+                  currentActorName={formatAuditActorName(authenticatedUser, 'Tim Proyek & Keuangan')}
+                  onUpdateSalurOrders={handleUpdateSalurOrders}
+                  onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                  onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                  onUpdatePengeluaran={handleBulkUpdatePengeluaran}
+                  onUpdateMutasiItems={handleBulkUpdateMutasiItems}
+                  onBulkSaveProjects={handleBulkSaveProjects}
+                  onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
+                  onBulkSaveComplaints={handleBulkSaveComplaints}
+                  onNavigateView={handleNavigateView}
                   onShowToast={(msg) => showToast(msg)}
                   onNavigateToLaporanKeuangan={() => setCurrentView('laporanKeuangan')}
                 />
@@ -7853,12 +7890,14 @@ export default function App() {
                 posPengeluaranList={posPengeluaranList}
                 posKeuanganList={reconciledPosKeuanganList}
                 posPemasukanList={posPemasukanList}
+                kelompokBiayaCoaList={kelompokBiayaCoaList}
                 projects={projects}
                 jenisProyekList={jenisProyekList}
                 onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
                 onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
                 onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
                 onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdateKelompokBiayaCoa={handleBulkUpdateKelompokBiayaCoa}
                 onUpdatePengeluaran={handleBulkUpdatePengeluaran}
                 onUpdateMutasi={handleBulkUpdateMutasiItems}
                 onNavigateToView={(view) => setCurrentView(view as any)}
@@ -7982,6 +8021,7 @@ export default function App() {
                 posKeuanganList={reconciledPosKeuanganList}
                 posPemasukanList={posPemasukanList}
                 kebutuhanList={kebutuhanPengeluaranList}
+                kelompokBiayaCoaList={kelompokBiayaCoaList}
                 coaList={coaList}
                 pengeluaranList={pengeluaranList}
                 mutasiItems={mutasiItems}
@@ -7991,6 +8031,7 @@ export default function App() {
                 onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
                 onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
                 onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdateKelompokBiayaCoa={handleBulkUpdateKelompokBiayaCoa}
                 onUpdateCoaList={handleUpdateCoaList}
                 onUpdatePengeluaran={handleBulkUpdatePengeluaran}
                 onUpdateMutasi={handleBulkUpdateMutasiItems}
@@ -8007,6 +8048,21 @@ export default function App() {
                 onSaveItem={handleSaveKelompokBiayaCoa}
                 onDeleteItem={handleDeleteKelompokBiayaCoa}
                 onShowToast={(msg) => showToast(msg)}
+                pengeluaranList={pengeluaranList}
+                posPengeluaranList={posPengeluaranList}
+                posKeuanganList={reconciledPosKeuanganList}
+                kebutuhanList={kebutuhanPengeluaranList}
+                coaList={coaList}
+                mutasiItems={mutasiItems}
+                projects={projects}
+                jenisProyekList={jenisProyekList}
+                onUpdateKelompokBiayaCoa={handleBulkUpdateKelompokBiayaCoa}
+                onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
+                onUpdatePengeluaran={handleBulkUpdatePengeluaran}
+                onUpdateMutasi={handleBulkUpdateMutasiItems}
+                onUpdateCoaList={handleUpdateCoaList}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -8032,6 +8088,7 @@ export default function App() {
                 onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
                 onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
                 onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdateKelompokBiayaCoa={handleBulkUpdateKelompokBiayaCoa}
                 onUpdateCoaList={handleUpdateCoaList}
                 onUpdatePengeluaran={handleBulkUpdatePengeluaran}
                 onUpdateMutasi={handleBulkUpdateMutasiItems}
@@ -8053,12 +8110,14 @@ export default function App() {
                 posPemasukanList={posPemasukanList}
                 posPengeluaranList={posPengeluaranList}
                 kebutuhanList={kebutuhanPengeluaranList}
+                kelompokBiayaCoaList={kelompokBiayaCoaList}
                 coaList={coaList}
                 jenisProyekList={jenisProyekList}
                 onUpdatePosKeuangan={handleBulkUpdatePosKeuangan}
                 onUpdatePosPemasukan={handleBulkUpdatePosPemasukan}
                 onUpdatePosPengeluaran={handleBulkUpdatePosPengeluaran}
                 onUpdateKebutuhanList={handleBulkUpdateKebutuhanPengeluaran}
+                onUpdateKelompokBiayaCoa={handleBulkUpdateKelompokBiayaCoa}
                 onUpdateCoaList={handleUpdateCoaList}
                 onNavigateView={handleNavigateView}
                 onNavigateToProject={(projName) => {

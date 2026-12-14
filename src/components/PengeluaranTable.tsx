@@ -8,11 +8,13 @@ import { PosPemasukanGroup, getPosPemasukanFromStorage } from '../posPemasukanDa
 import { PosPengeluaranGroup, getPosPengeluaranFromStorage } from '../posPengeluaranData';
 import { KebutuhanPengeluaranItem, getKebutuhanPengeluaranFromStorage } from '../kebutuhanPengeluaranData';
 import { CoaAccount, loadCoaList } from '../accountingData';
-import { FinancePosCoaLedgerControlPanel } from './FinancePosCoaLedgerControlPanel';
 import {
-  FINANCE_POS_COA_LEDGER_UPDATED_EVENT,
-  buildFinancePosCoaLedgerDigest,
-} from '../utils/financePosCoaLedgerAuditHelper';
+  KelompokBiayaCoaItem,
+  getKelompokBiayaCoaFromStorage,
+} from '../kelompokBiayaCoaData';
+import { ExpenseBonPosCoaControlPanel } from './ExpenseBonPosCoaControlPanel';
+import { EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT } from '../utils/expenseBonPosCoaAuditHelper';
+import { FINANCE_POS_COA_LEDGER_UPDATED_EVENT } from '../utils/financePosCoaLedgerAuditHelper';
 
 interface PengeluaranTableProps {
   items: PengeluaranItem[];
@@ -36,12 +38,14 @@ interface PengeluaranTableProps {
   posPemasukanList?: PosPemasukanGroup[];
   posPengeluaranList?: PosPengeluaranGroup[];
   kebutuhanList?: KebutuhanPengeluaranItem[];
+  kelompokBiayaCoaList?: KelompokBiayaCoaItem[];
   coaList?: CoaAccount[];
   jenisProyekList?: JenisProyekItem[];
   onUpdatePosKeuangan?: (updated: PosKeuanganItem[]) => void;
   onUpdatePosPemasukan?: (updated: PosPemasukanGroup[]) => void;
   onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
   onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdateKelompokBiayaCoa?: (updated: KelompokBiayaCoaItem[]) => void;
   onUpdateCoaList?: (updated: CoaAccount[]) => void;
   onNavigateView?: (view: AppView) => void;
 }
@@ -68,12 +72,14 @@ export const PengeluaranTable: React.FC<PengeluaranTableProps> = ({
   posPemasukanList,
   posPengeluaranList,
   kebutuhanList,
+  kelompokBiayaCoaList,
   coaList,
   jenisProyekList = [],
-  onUpdatePosKeuangan,
-  onUpdatePosPemasukan,
+  onUpdatePosKeuangan: _onUpdatePosKeuangan,
+  onUpdatePosPemasukan: _onUpdatePosPemasukan,
   onUpdatePosPengeluaran,
   onUpdateKebutuhanList,
+  onUpdateKelompokBiayaCoa,
   onUpdateCoaList,
   onNavigateView,
 }) => {
@@ -93,47 +99,25 @@ export const PengeluaranTable: React.FC<PengeluaranTableProps> = ({
   // Modal Tambahkan Kode Mutasi state
   const [isConnectMutasiModalOpen, setIsConnectMutasiModalOpen] = useState(false);
   const [selectedPengeluaranForMutasi, setSelectedPengeluaranForMutasi] = useState<PengeluaranItem | null>(null);
-  const [auditSyncTick, setAuditSyncTick] = useState(0);
+  const [, setAuditSyncTick] = useState(0);
 
   React.useEffect(() => {
     const onSync = () => setAuditSyncTick((t) => t + 1);
     window.addEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
-    return () =>
+    window.addEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, onSync);
+    return () => {
       window.removeEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+      window.removeEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, onSync);
+    };
   }, []);
 
   const resolvedPosKeuangan = posKeuanganList || getPosKeuanganFromStorage();
-  const resolvedPosPemasukan = posPemasukanList || getPosPemasukanFromStorage();
+  void (posPemasukanList || getPosPemasukanFromStorage());
   const resolvedPosPengeluaran = posPengeluaranList || getPosPengeluaranFromStorage();
   const resolvedKebutuhan = kebutuhanList || getKebutuhanPengeluaranFromStorage();
+  const resolvedKelompokBiaya =
+    kelompokBiayaCoaList || getKelompokBiayaCoaFromStorage();
   const resolvedCoaList = coaList || loadCoaList();
-
-  const financeDigest = React.useMemo(
-    () =>
-      buildFinancePosCoaLedgerDigest({
-        posKeuanganList: resolvedPosKeuangan,
-        posPemasukanList: resolvedPosPemasukan,
-        posPengeluaranList: resolvedPosPengeluaran,
-        kebutuhanPengeluaranList: resolvedKebutuhan,
-        coaList: resolvedCoaList,
-        pengeluaranList: items,
-        mutasiItems: mutasiList,
-        projects,
-        jenisProyekList,
-      }),
-    [
-      resolvedPosKeuangan,
-      resolvedPosPemasukan,
-      resolvedPosPengeluaran,
-      resolvedKebutuhan,
-      resolvedCoaList,
-      items,
-      mutasiList,
-      projects,
-      jenisProyekList,
-      auditSyncTick,
-    ]
-  );
 
   // Status badge warna bulatan kolom No. sesuai instruksi:
   // 1. Tosca: sudah dikonekan dengan mutasi DAN sudah lunas DAN sudah diunggah bon
@@ -260,23 +244,23 @@ export const PengeluaranTable: React.FC<PengeluaranTableProps> = ({
 
   return (
     <div className="w-full">
-      <FinancePosCoaLedgerControlPanel
+      <ExpenseBonPosCoaControlPanel
         mode="pengeluaran"
-        digest={financeDigest}
-        posKeuanganList={resolvedPosKeuangan}
-        posPemasukanList={resolvedPosPemasukan}
-        posPengeluaranList={resolvedPosPengeluaran}
-        kebutuhanList={resolvedKebutuhan}
-        coaList={resolvedCoaList}
         pengeluaranList={items}
+        posPengeluaranList={resolvedPosPengeluaran}
+        posKeuanganList={resolvedPosKeuangan}
+        kebutuhanPengeluaranList={resolvedKebutuhan}
+        kelompokBiayaCoaList={resolvedKelompokBiaya}
+        coaList={resolvedCoaList}
         mutasiItems={mutasiList}
-        onUpdatePosKeuangan={onUpdatePosKeuangan}
-        onUpdatePosPemasukan={onUpdatePosPemasukan}
+        projects={projects}
+        jenisProyekList={jenisProyekList}
+        onUpdatePengeluaran={onUpdateItems}
+        onUpdateMutasiItems={onUpdateMutasiItems}
         onUpdatePosPengeluaran={onUpdatePosPengeluaran}
         onUpdateKebutuhanList={onUpdateKebutuhanList}
+        onUpdateKelompokBiayaCoa={onUpdateKelompokBiayaCoa}
         onUpdateCoaList={onUpdateCoaList}
-        onUpdatePengeluaran={onUpdateItems}
-        onUpdateMutasi={onUpdateMutasiItems}
         onOpenBuktiBon={(item) => {
           setSelectedBuktiBonItem(item);
           setIsBuktiBonModalOpen(true);

@@ -42,6 +42,12 @@ import {
   FINANCE_POS_COA_LEDGER_UPDATED_EVENT,
   buildFinancePosCoaLedgerDigest,
 } from '../utils/financePosCoaLedgerAuditHelper';
+import {
+  KelompokBiayaCoaItem,
+  getKelompokBiayaCoaFromStorage,
+} from '../kelompokBiayaCoaData';
+import { ExpenseBonPosCoaControlPanel } from './ExpenseBonPosCoaControlPanel';
+import { EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT } from '../utils/expenseBonPosCoaAuditHelper';
 
 interface CoaManagementViewProps {
   coaList: CoaAccount[];
@@ -55,12 +61,14 @@ interface CoaManagementViewProps {
   posPengeluaranList?: PosPengeluaranGroup[];
   posKeuanganList?: PosKeuanganItem[];
   posPemasukanList?: PosPemasukanGroup[];
+  kelompokBiayaCoaList?: KelompokBiayaCoaItem[];
   projects?: ProjectItem[];
   jenisProyekList?: JenisProyekItem[];
   onUpdatePosKeuangan?: (updated: PosKeuanganItem[]) => void;
   onUpdatePosPemasukan?: (updated: PosPemasukanGroup[]) => void;
   onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
   onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdateKelompokBiayaCoa?: (updated: KelompokBiayaCoaItem[]) => void;
   onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
   onUpdateMutasi?: (updated: MutasiItem[]) => void;
   onNavigateToView?: (view: string) => void;
@@ -79,12 +87,14 @@ export const CoaManagementView: React.FC<CoaManagementViewProps> = ({
   posPengeluaranList = [],
   posKeuanganList,
   posPemasukanList,
+  kelompokBiayaCoaList,
   projects = [],
   jenisProyekList = [],
   onUpdatePosKeuangan,
   onUpdatePosPemasukan,
   onUpdatePosPengeluaran,
   onUpdateKebutuhanList,
+  onUpdateKelompokBiayaCoa,
   onUpdatePengeluaran,
   onUpdateMutasi,
   onNavigateToView,
@@ -113,8 +123,11 @@ export const CoaManagementView: React.FC<CoaManagementViewProps> = ({
   React.useEffect(() => {
     const onSync = () => setAuditSyncTick((t) => t + 1);
     window.addEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
-    return () =>
+    window.addEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, onSync);
+    return () => {
       window.removeEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+      window.removeEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, onSync);
+    };
   }, []);
 
   const notify = (msg: string) => {
@@ -133,6 +146,10 @@ export const CoaManagementView: React.FC<CoaManagementViewProps> = ({
     kebutuhanPengeluaranList.length > 0
       ? kebutuhanPengeluaranList
       : getKebutuhanPengeluaranFromStorage();
+  const resolvedKelompokBiaya =
+    kelompokBiayaCoaList && kelompokBiayaCoaList.length > 0
+      ? kelompokBiayaCoaList
+      : getKelompokBiayaCoaFromStorage();
 
   const financeDigest = useMemo(
     () =>
@@ -438,6 +455,29 @@ export const CoaManagementView: React.FC<CoaManagementViewProps> = ({
         onUpdateCoaList={onUpdateCoaList}
         onUpdatePengeluaran={onUpdatePengeluaran}
         onUpdateMutasi={onUpdateMutasi}
+        onNavigateView={
+          onNavigateToView ? (view: AppView) => onNavigateToView(view) : undefined
+        }
+        onShowToast={notify}
+      />
+
+      <ExpenseBonPosCoaControlPanel
+        mode="coa"
+        pengeluaranList={pengeluaranList}
+        posPengeluaranList={resolvedPosPengeluaran}
+        posKeuanganList={resolvedPosKeuangan}
+        kebutuhanPengeluaranList={resolvedKebutuhan}
+        kelompokBiayaCoaList={resolvedKelompokBiaya}
+        coaList={coaList}
+        mutasiItems={mutasiItems}
+        projects={projects}
+        jenisProyekList={jenisProyekList}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasiItems={onUpdateMutasi}
+        onUpdatePosPengeluaran={onUpdatePosPengeluaran}
+        onUpdateKebutuhanList={onUpdateKebutuhanList}
+        onUpdateKelompokBiayaCoa={onUpdateKelompokBiayaCoa}
+        onUpdateCoaList={onUpdateCoaList}
         onNavigateView={
           onNavigateToView ? (view: AppView) => onNavigateToView(view) : undefined
         }

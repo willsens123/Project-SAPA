@@ -491,7 +491,6 @@ export function buildMutasiRekeningKoneksiDigest(params: {
   const orgByNormName = new Map<string, OrganisasiItem>();
   organisasiList.forEach((org) => {
     if (org.id) orgByCodeOrId.set(normalizeText(org.id), org);
-    if (org.codeId) orgByCodeOrId.set(normalizeText(org.codeId), org);
     if (org.namaOrg) orgByNormName.set(normalizeText(org.namaOrg), org);
   });
 
@@ -544,7 +543,7 @@ export function buildMutasiRekeningKoneksiDigest(params: {
           matchedIdentitasName: nameIdent.namaLengkap,
           matchedTipeIdentitas: 'identitas',
           matchedSubtitle:
-            nameIdent.namaPanggilan || nameIdent.telepon1 || kr.subtitleIdentitas,
+            nameIdent.namaPanggilan || nameIdent.nomorHandPhone || kr.subtitleIdentitas,
           canAutoFix: true,
         });
       } else if (nameOrg) {
@@ -553,8 +552,8 @@ export function buildMutasiRekeningKoneksiDigest(params: {
           item: kr,
           issueType: 'unlinked_identitas',
           severity: 'tinjau',
-          reason: `ID Organisasi "${kr.idIdentitas || '-'}" belum tertaut ke master, cocok dengan "${nameOrg.namaOrg}" (${nameOrg.codeId || nameOrg.id}).`,
-          matchedIdentitasId: nameOrg.codeId || nameOrg.id,
+          reason: `ID Organisasi "${kr.idIdentitas || '-'}" belum tertaut ke master, cocok dengan "${nameOrg.namaOrg}" (${nameOrg.id}).`,
+          matchedIdentitasId: nameOrg.id,
           matchedIdentitasName: nameOrg.namaOrg,
           matchedTipeIdentitas: 'organisasi',
           matchedSubtitle: nameOrg.jenisOrg || 'Organisasi',
@@ -593,7 +592,7 @@ export function buildMutasiRekeningKoneksiDigest(params: {
           issueType: 'stale_identitas_name',
           severity: 'tinjau',
           reason: `Nama di Kumpulan Rekening ("${kr.namaIdentitas || '-'}") berbeda dengan master Organisasi ("${masterName}").`,
-          matchedIdentitasId: matchedOrg.codeId || matchedOrg.id,
+          matchedIdentitasId: matchedOrg.id,
           matchedIdentitasName: masterName,
           matchedTipeIdentitas: 'organisasi',
           matchedSubtitle: matchedOrg.jenisOrg || 'Organisasi',
@@ -1585,9 +1584,12 @@ export function executeOneClickTwoWaySync(params: {
             ? {
                 ...p,
                 mutasiId: iss.mutasi!.id,
-                tanggalPembayaran: p.tanggalPembayaran || iss.mutasi!.date,
-                metodePembayaran:
-                  p.metodePembayaran || iss.mutasi!.bankAccount,
+                mutasiKode: p.mutasiKode || p.no,
+                mutasiDate: p.mutasiDate || iss.mutasi!.date,
+                mutasiKeterangan:
+                  p.mutasiKeterangan || iss.mutasi!.keteranganBank,
+                mutasiAmount: p.mutasiAmount ?? iss.mutasi!.amount,
+                noBadgeColor: p.buktiBonUrl ? 'teal' : p.noBadgeColor,
               }
             : p
         );
@@ -1625,8 +1627,12 @@ export function executeOneClickTwoWaySync(params: {
           ? {
               ...p,
               mutasiId: iss.mutasi!.id,
-              tanggalPembayaran: p.tanggalPembayaran || iss.mutasi!.date,
-              metodePembayaran: p.metodePembayaran || iss.mutasi!.bankAccount,
+              mutasiKode: p.mutasiKode || p.no,
+              mutasiDate: p.mutasiDate || iss.mutasi!.date,
+              mutasiKeterangan:
+                p.mutasiKeterangan || iss.mutasi!.keteranganBank,
+              mutasiAmount: p.mutasiAmount ?? iss.mutasi!.amount,
+              noBadgeColor: p.buktiBonUrl ? 'teal' : p.noBadgeColor,
             }
           : p
       );

@@ -12,6 +12,27 @@ import {
 } from 'lucide-react';
 import { KelompokBiayaCoaItem } from '../kelompokBiayaCoaData';
 import { AddEditKelompokBiayaCoaModal } from './AddEditKelompokBiayaCoaModal';
+import {
+  AppView,
+  JenisProyekItem,
+  MutasiItem,
+  PengeluaranItem,
+  ProjectItem,
+} from '../types';
+import {
+  PosPengeluaranGroup,
+  getPosPengeluaranFromStorage,
+} from '../posPengeluaranData';
+import {
+  PosKeuanganItem,
+  getPosKeuanganFromStorage,
+} from '../posKeuanganData';
+import {
+  KebutuhanPengeluaranItem,
+  getKebutuhanPengeluaranFromStorage,
+} from '../kebutuhanPengeluaranData';
+import { CoaAccount, loadCoaList } from '../accountingData';
+import { ExpenseBonPosCoaControlPanel } from './ExpenseBonPosCoaControlPanel';
 
 interface KelompokBiayaCoaTableProps {
   items: KelompokBiayaCoaItem[];
@@ -20,6 +41,21 @@ interface KelompokBiayaCoaTableProps {
   onShowToast?: (msg: string) => void;
   onAddClick?: () => void;
   onEditItem?: (item: KelompokBiayaCoaItem) => void;
+  pengeluaranList?: PengeluaranItem[];
+  posPengeluaranList?: PosPengeluaranGroup[];
+  posKeuanganList?: PosKeuanganItem[];
+  kebutuhanList?: KebutuhanPengeluaranItem[];
+  coaList?: CoaAccount[];
+  mutasiItems?: MutasiItem[];
+  projects?: ProjectItem[];
+  jenisProyekList?: JenisProyekItem[];
+  onUpdateKelompokBiayaCoa?: (updated: KelompokBiayaCoaItem[]) => void;
+  onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
+  onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
+  onUpdateMutasi?: (updated: MutasiItem[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const KelompokBiayaCoaTable: React.FC<KelompokBiayaCoaTableProps> = ({
@@ -29,6 +65,21 @@ export const KelompokBiayaCoaTable: React.FC<KelompokBiayaCoaTableProps> = ({
   onShowToast,
   onAddClick,
   onEditItem,
+  pengeluaranList = [],
+  posPengeluaranList,
+  posKeuanganList,
+  kebutuhanList,
+  coaList,
+  mutasiItems = [],
+  projects = [],
+  jenisProyekList = [],
+  onUpdateKelompokBiayaCoa,
+  onUpdateKebutuhanList,
+  onUpdatePosPengeluaran,
+  onUpdatePengeluaran,
+  onUpdateMutasi,
+  onUpdateCoaList,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -36,6 +87,17 @@ export const KelompokBiayaCoaTable: React.FC<KelompokBiayaCoaTableProps> = ({
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItemState, setEditingItemState] = useState<KelompokBiayaCoaItem | null>(null);
+
+  const resolvedPosPengeluaran =
+    posPengeluaranList && posPengeluaranList.length > 0
+      ? posPengeluaranList
+      : getPosPengeluaranFromStorage();
+  const resolvedPosKeuangan = posKeuanganList || getPosKeuanganFromStorage();
+  const resolvedKebutuhan =
+    kebutuhanList && kebutuhanList.length > 0
+      ? kebutuhanList
+      : getKebutuhanPengeluaranFromStorage();
+  const resolvedCoaList = coaList && coaList.length > 0 ? coaList : loadCoaList();
 
   const handleOpenAdd = () => {
     if (onAddClick) {
@@ -87,6 +149,27 @@ export const KelompokBiayaCoaTable: React.FC<KelompokBiayaCoaTableProps> = ({
 
   return (
     <div className="w-full space-y-4">
+      <ExpenseBonPosCoaControlPanel
+        mode="kelompok_coa"
+        pengeluaranList={pengeluaranList}
+        posPengeluaranList={resolvedPosPengeluaran}
+        posKeuanganList={resolvedPosKeuangan}
+        kebutuhanPengeluaranList={resolvedKebutuhan}
+        kelompokBiayaCoaList={items}
+        coaList={resolvedCoaList}
+        mutasiItems={mutasiItems}
+        projects={projects}
+        jenisProyekList={jenisProyekList}
+        onUpdateKelompokBiayaCoa={onUpdateKelompokBiayaCoa}
+        onUpdateKebutuhanList={onUpdateKebutuhanList}
+        onUpdatePosPengeluaran={onUpdatePosPengeluaran}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasiItems={onUpdateMutasi}
+        onUpdateCoaList={onUpdateCoaList}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* Top Header Card */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         {/* Stat badge */}

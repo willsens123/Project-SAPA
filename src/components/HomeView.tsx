@@ -38,6 +38,7 @@ import {
   ProjectItem,
   IdentitasItem,
   OrganisasiItem,
+  DivisiItem,
   TodoTaskItem,
   ListPMItem,
   KaryawanItem,
@@ -107,6 +108,7 @@ import { SubJenisItemDonasiItem } from '../subJenisDonasiData';
 import { ViaTransaksiDonasiItem } from '../viaDonasiData';
 import { AgenResiItem } from '../agenResiData';
 import { KumpulanRekeningItem } from '../kumpulanRekeningData';
+import { KelompokBiayaCoaItem } from '../kelompokBiayaCoaData';
 
 interface PersonalNote {
   id: string;
@@ -225,6 +227,9 @@ interface HomeViewProps {
   onUpdateRekeningList?: (updated: RekeningItem[]) => void;
   onUpdateKumpulanRekeningList?: (updated: KumpulanRekeningItem[]) => void;
   onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
+  divisiList?: DivisiItem[];
+  kelompokBiayaCoaList?: KelompokBiayaCoaItem[];
+  onUpdateKelompokBiayaCoaList?: (updated: KelompokBiayaCoaItem[]) => void;
 }
 
 const MONTH_NAMES = [
@@ -382,6 +387,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onUpdateRekeningList,
   onUpdateKumpulanRekeningList,
   onUpdateTransaksiAjar,
+  divisiList = [],
+  kelompokBiayaCoaList,
+  onUpdateKelompokBiayaCoaList,
 }) => {
   // Modal states
   const [isChangeUserOpen, setIsChangeUserOpen] = useState(false);
@@ -1229,6 +1237,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onUpdateRekeningList={onUpdateRekeningList}
         onUpdateKumpulanRekeningList={onUpdateKumpulanRekeningList}
         onUpdateTransaksiAjar={onUpdateTransaksiAjar}
+        divisiList={divisiList}
+        kelompokBiayaCoaList={kelompokBiayaCoaList}
+        onUpdateKelompokBiayaCoaList={onUpdateKelompokBiayaCoaList}
       />
 
       {/* ============================================================== */}

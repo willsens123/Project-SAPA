@@ -40,6 +40,8 @@ import {
   TodoTaskItem,
 } from '../types';
 import { ProjectGovernanceControlPanel } from './ProjectGovernanceControlPanel';
+import { ExecutiveReportAuditControlPanel } from './ExecutiveReportAuditControlPanel';
+import { CoaAccount } from '../accountingData';
 import { SalurOrder, SalurProduct } from '../salurData';
 import { DonasiOrder } from '../donasiData';
 import { TransaksiAjarItem } from '../transaksiAjarData';
@@ -70,10 +72,18 @@ interface PortalAnalitikPimpinanViewProps {
   complaints: ComplaintItem[];
   salurItems: SalurProduct[];
   jenisProyekList?: JenisProyekItem[];
+  coaList?: CoaAccount[];
   currentActorName?: string;
   onBulkSaveProjects?: (updated: ProjectItem[]) => void;
   onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
   onBulkSaveJenisProyek?: (updated: JenisProyekItem[]) => void;
+  onBulkSaveComplaints?: (updated: ComplaintItem[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
+  onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
+  onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
   isDark?: boolean;
   onNavigateView: (view: AppView) => void;
   onOpenProjectTodos?: (project: ProjectItem) => void;
@@ -99,10 +109,18 @@ export const PortalAnalitikPimpinanView: React.FC<PortalAnalitikPimpinanViewProp
   complaints,
   salurItems,
   jenisProyekList = [],
+  coaList,
   currentActorName = 'Pimpinan YPPLN',
   onBulkSaveProjects,
   onUpdateAllProjectTodos,
   onBulkSaveJenisProyek,
+  onBulkSaveComplaints,
+  onUpdateCoaList,
+  onUpdateSalurOrders,
+  onUpdateDonasiOrders,
+  onUpdateTransaksiAjar,
+  onUpdatePengeluaran,
+  onUpdateMutasiItems,
   isDark = false,
   onNavigateView,
   onOpenProjectTodos,
@@ -373,6 +391,48 @@ export const PortalAnalitikPimpinanView: React.FC<PortalAnalitikPimpinanViewProp
         onBulkSaveJenisProyek={onBulkSaveJenisProyek}
         onOpenProjectTodos={onOpenProjectTodos}
         onOpenProjectDetail={onOpenProjectDetail}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
+      {/* ================= KENDALI LAPORAN KEUANGAN, LABA RUGI PROYEK & KPI PIMPINAN ================= */}
+      <ExecutiveReportAuditControlPanel
+        mode="portal_pimpinan"
+        projects={
+          divisionFilter === 'ALL'
+            ? projects
+            : projects.filter(
+                (p) =>
+                  (p.divisi || '').trim().toUpperCase() ===
+                  divisionFilter.trim().toUpperCase()
+              )
+        }
+        todoTasks={todoTasks}
+        divisiList={divisiList}
+        karyawanList={karyawanList}
+        cutiKaryawanList={cutiKaryawanList}
+        salurOrders={salurOrders}
+        salurItems={salurItems}
+        donasiOrders={donasiOrders}
+        transaksiAjarList={transaksiAjarList}
+        mutasiItems={mutasiItems}
+        pengeluaranList={pengeluaranList}
+        listPMList={listPMList}
+        complaints={complaints}
+        coaList={coaList}
+        jenisProyekList={jenisProyekList}
+        divisionFilter={divisionFilter}
+        currentActorName={currentActorName}
+        onUpdateCoaList={onUpdateCoaList}
+        onUpdateSalurOrders={onUpdateSalurOrders}
+        onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onUpdateTransaksiAjar={onUpdateTransaksiAjar}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onBulkSaveProjects={onBulkSaveProjects}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onBulkSaveComplaints={onBulkSaveComplaints}
+        onOpenProjectTodos={onOpenProjectTodos}
         onNavigateView={onNavigateView}
         onShowToast={onShowToast}
       />

@@ -28,9 +28,12 @@ import {
   Calendar,
 } from 'lucide-react';
 import {
+  AppView,
+  ComplaintItem,
   MutasiItem,
   PengeluaranItem,
   ProjectItem,
+  TodoTaskItem,
 } from '../types';
 import { SalurOrder, SalurProduct } from '../salurData';
 import { DonasiOrder } from '../donasiData';
@@ -49,6 +52,7 @@ import {
   ProjectFinancialSummary,
   UNASSIGNED_PROJECT_ID,
 } from '../utils/projectFinancialReportHelper';
+import { ExecutiveReportAuditControlPanel } from './ExecutiveReportAuditControlPanel';
 
 interface LaporanArusKasLabaRugiProyekViewProps {
   projects: ProjectItem[];
@@ -60,7 +64,19 @@ interface LaporanArusKasLabaRugiProyekViewProps {
   itemAjarEvents: ItemAjarEvent[];
   mutasiItems: MutasiItem[];
   pengeluaranList: PengeluaranItem[];
+  todoTasks?: Record<string, TodoTaskItem[]>;
+  complaints?: ComplaintItem[];
+  currentActorName?: string;
   initialSelectedProjectId?: string;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
+  onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
+  onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
+  onBulkSaveProjects?: (updated: ProjectItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onBulkSaveComplaints?: (updated: ComplaintItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
   onNavigateToLaporanKeuangan?: () => void;
 }
@@ -86,7 +102,19 @@ export const LaporanArusKasLabaRugiProyekView: React.FC<
   itemAjarEvents,
   mutasiItems,
   pengeluaranList,
+  todoTasks = {},
+  complaints = [],
+  currentActorName = 'Tim Proyek & Keuangan',
   initialSelectedProjectId,
+  onUpdateSalurOrders,
+  onUpdateDonasiOrders,
+  onUpdateTransaksiAjar,
+  onUpdatePengeluaran,
+  onUpdateMutasiItems,
+  onBulkSaveProjects,
+  onUpdateAllProjectTodos,
+  onBulkSaveComplaints,
+  onNavigateView,
   onShowToast,
   onNavigateToLaporanKeuangan,
 }) => {
@@ -630,6 +658,39 @@ export const LaporanArusKasLabaRugiProyekView: React.FC<
           </span>
         </div>
       </div>
+
+      {/* Kendali Atribusi Laba Rugi Proyek & Realisasi Arus Kas */}
+      <ExecutiveReportAuditControlPanel
+        mode="laporan_proyek"
+        projects={projects}
+        todoTasks={todoTasks}
+        salurOrders={salurOrders}
+        salurItems={salurItems}
+        donasiOrders={donasiOrders}
+        itemDonasiEvents={itemDonasiEvents}
+        transaksiAjarList={transaksiAjarList}
+        itemAjarEvents={itemAjarEvents}
+        mutasiItems={mutasiItems}
+        pengeluaranList={pengeluaranList}
+        complaints={complaints}
+        currentActorName={currentActorName}
+        onUpdateSalurOrders={onUpdateSalurOrders}
+        onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onUpdateTransaksiAjar={onUpdateTransaksiAjar}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onBulkSaveProjects={onBulkSaveProjects}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onBulkSaveComplaints={onBulkSaveComplaints}
+        onSelectKeuanganTab={() => onNavigateToLaporanKeuangan?.()}
+        onSelectProjectDetail={(projId) => {
+          setSelectedProjectId(projId);
+          setActiveTab('detail');
+          onShowToast?.('Membuka detail laba rugi & arus kas proyek.');
+        }}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* 4-Card KPI Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">

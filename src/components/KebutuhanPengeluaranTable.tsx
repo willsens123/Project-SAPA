@@ -35,11 +35,10 @@ import {
   PosPemasukanGroup,
   getPosPemasukanFromStorage,
 } from '../posPemasukanData';
-import { FinancePosCoaLedgerControlPanel } from './FinancePosCoaLedgerControlPanel';
-import {
-  FINANCE_POS_COA_LEDGER_UPDATED_EVENT,
-  buildFinancePosCoaLedgerDigest,
-} from '../utils/financePosCoaLedgerAuditHelper';
+import { getKelompokBiayaCoaFromStorage } from '../kelompokBiayaCoaData';
+import { ExpenseBonPosCoaControlPanel } from './ExpenseBonPosCoaControlPanel';
+import { EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT } from '../utils/expenseBonPosCoaAuditHelper';
+import { FINANCE_POS_COA_LEDGER_UPDATED_EVENT } from '../utils/financePosCoaLedgerAuditHelper';
 
 interface KebutuhanPengeluaranTableProps {
   items: KebutuhanPengeluaranItem[];
@@ -61,6 +60,7 @@ interface KebutuhanPengeluaranTableProps {
   onUpdatePosPemasukan?: (updated: PosPemasukanGroup[]) => void;
   onUpdatePosPengeluaran?: (updated: PosPengeluaranGroup[]) => void;
   onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
+  onUpdateKelompokBiayaCoa?: (updated: KelompokBiayaCoaItem[]) => void;
   onUpdateCoaList?: (updated: CoaAccount[]) => void;
   onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
   onUpdateMutasi?: (updated: MutasiItem[]) => void;
@@ -83,10 +83,11 @@ export const KebutuhanPengeluaranTable: React.FC<KebutuhanPengeluaranTableProps>
   mutasiItems = [],
   projects = [],
   jenisProyekList = [],
-  onUpdatePosKeuangan,
-  onUpdatePosPemasukan,
+  onUpdatePosKeuangan: _onUpdatePosKeuangan,
+  onUpdatePosPemasukan: _onUpdatePosPemasukan,
   onUpdatePosPengeluaran,
   onUpdateKebutuhanList,
+  onUpdateKelompokBiayaCoa,
   onUpdateCoaList,
   onUpdatePengeluaran,
   onUpdateMutasi,
@@ -99,48 +100,28 @@ export const KebutuhanPengeluaranTable: React.FC<KebutuhanPengeluaranTableProps>
   // Internal modal management if onSaveItem is supplied
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItemState, setEditingItemState] = useState<KebutuhanPengeluaranItem | null>(null);
-  const [auditSyncTick, setAuditSyncTick] = useState(0);
+  const [, setAuditSyncTick] = useState(0);
 
   React.useEffect(() => {
     const onSync = () => setAuditSyncTick((t) => t + 1);
     window.addEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
-    return () =>
+    window.addEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, onSync);
+    return () => {
       window.removeEventListener(FINANCE_POS_COA_LEDGER_UPDATED_EVENT, onSync);
+      window.removeEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, onSync);
+    };
   }, []);
 
   const resolvedPosKeuangan = posKeuanganList || getPosKeuanganFromStorage();
-  const resolvedPosPemasukan = posPemasukanList || getPosPemasukanFromStorage();
+  void (posPemasukanList || getPosPemasukanFromStorage());
   const resolvedPosPengeluaran =
     posPengeluaranList.length > 0
       ? posPengeluaranList
       : getPosPengeluaranFromStorage();
-
-  const financeDigest = React.useMemo(
-    () =>
-      buildFinancePosCoaLedgerDigest({
-        posKeuanganList: resolvedPosKeuangan,
-        posPemasukanList: resolvedPosPemasukan,
-        posPengeluaranList: resolvedPosPengeluaran,
-        kebutuhanPengeluaranList: items,
-        coaList,
-        pengeluaranList,
-        mutasiItems,
-        projects,
-        jenisProyekList,
-      }),
-    [
-      resolvedPosKeuangan,
-      resolvedPosPemasukan,
-      resolvedPosPengeluaran,
-      items,
-      coaList,
-      pengeluaranList,
-      mutasiItems,
-      projects,
-      jenisProyekList,
-      auditSyncTick,
-    ]
-  );
+  const resolvedKelompokBiaya =
+    kelompokBiayaList.length > 0
+      ? kelompokBiayaList
+      : getKelompokBiayaCoaFromStorage();
 
   React.useEffect(() => {
     const handleOutside = () => setActiveMenuId(null);
@@ -196,23 +177,23 @@ export const KebutuhanPengeluaranTable: React.FC<KebutuhanPengeluaranTableProps>
 
   return (
     <div className="w-full space-y-4">
-      <FinancePosCoaLedgerControlPanel
-        mode="coa"
-        digest={financeDigest}
-        posKeuanganList={resolvedPosKeuangan}
-        posPemasukanList={resolvedPosPemasukan}
-        posPengeluaranList={resolvedPosPengeluaran}
-        kebutuhanList={items}
-        coaList={coaList}
+      <ExpenseBonPosCoaControlPanel
+        mode="kebutuhan"
         pengeluaranList={pengeluaranList}
+        posPengeluaranList={resolvedPosPengeluaran}
+        posKeuanganList={resolvedPosKeuangan}
+        kebutuhanPengeluaranList={items}
+        kelompokBiayaCoaList={resolvedKelompokBiaya}
+        coaList={coaList}
         mutasiItems={mutasiItems}
-        onUpdatePosKeuangan={onUpdatePosKeuangan}
-        onUpdatePosPemasukan={onUpdatePosPemasukan}
+        projects={projects}
+        jenisProyekList={jenisProyekList}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasiItems={onUpdateMutasi}
         onUpdatePosPengeluaran={onUpdatePosPengeluaran}
         onUpdateKebutuhanList={onUpdateKebutuhanList}
+        onUpdateKelompokBiayaCoa={onUpdateKelompokBiayaCoa}
         onUpdateCoaList={onUpdateCoaList}
-        onUpdatePengeluaran={onUpdatePengeluaran}
-        onUpdateMutasi={onUpdateMutasi}
         onNavigateView={onNavigateView}
         onShowToast={onShowToast}
       />

@@ -40,7 +40,7 @@ import { RingkasanJurnalConsolidatedView } from './RingkasanJurnalConsolidatedVi
 import { BukuBesarGeneralLedgerView } from './BukuBesarGeneralLedgerView';
 import { GrafikPemasukanPengeluaranBulanan } from './GrafikPemasukanPengeluaranBulanan';
 import { DashboardArusKas } from './DashboardArusKas';
-import { AppView, MutasiItem, PengeluaranItem, ProjectItem, JenisProyekItem } from '../types';
+import { AppView, ComplaintItem, MutasiItem, PengeluaranItem, ProjectItem, JenisProyekItem, TodoTaskItem } from '../types';
 import { PosKeuanganItem } from '../posKeuanganData';
 import { SalurOrder } from '../salurData';
 import { DonasiOrder } from '../donasiData';
@@ -71,6 +71,8 @@ import {
   JOURNAL_AUDIT_UPDATED_EVENT,
   buildCrossLayerAuditDigest,
 } from '../utils/reconciliationJournalAuditHelper';
+import { ExecutiveReportAuditControlPanel } from './ExecutiveReportAuditControlPanel';
+import { EXECUTIVE_REPORT_AUDIT_UPDATED_EVENT } from '../utils/executiveReportAuditHelper';
 
 interface LaporanKeuanganViewProps {
   mutasiItems: MutasiItem[];
@@ -85,6 +87,9 @@ interface LaporanKeuanganViewProps {
   projects?: ProjectItem[];
   jenisProyekList?: JenisProyekItem[];
   coaList?: CoaAccount[];
+  todoTasks?: Record<string, TodoTaskItem[]>;
+  complaints?: ComplaintItem[];
+  currentActorName?: string;
   initialTab?: 'coa' | 'jurnal' | 'tabelMutasi' | 'bukuBesar' | 'ringkasanJurnal' | 'arusKas' | 'grafikBulanan' | 'manajemen' | 'summary' | 'saldoAkhir' | 'saldoPerRekening';
   onUpdateCoaList?: (items: CoaAccount[]) => void;
   onUpdatePosKeuangan?: (updated: PosKeuanganItem[]) => void;
@@ -93,6 +98,12 @@ interface LaporanKeuanganViewProps {
   onUpdateKebutuhanList?: (updated: KebutuhanPengeluaranItem[]) => void;
   onUpdatePengeluaran?: (updated: PengeluaranItem[]) => void;
   onUpdateMutasi?: (updated: MutasiItem[]) => void;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
+  onBulkSaveProjects?: (updated: ProjectItem[]) => void;
+  onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
+  onBulkSaveComplaints?: (updated: ComplaintItem[]) => void;
   onNavigateView?: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
   onNavigateToCoa?: () => void;
@@ -115,6 +126,9 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
   projects = [],
   jenisProyekList = [],
   coaList: propCoaList,
+  todoTasks = {},
+  complaints = [],
+  currentActorName = 'Tim Keuangan YPPLN',
   initialTab = 'coa',
   onUpdateCoaList,
   onUpdatePosKeuangan,
@@ -123,6 +137,12 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
   onUpdateKebutuhanList,
   onUpdatePengeluaran,
   onUpdateMutasi,
+  onUpdateSalurOrders,
+  onUpdateDonasiOrders,
+  onUpdateTransaksiAjar,
+  onBulkSaveProjects,
+  onUpdateAllProjectTodos,
+  onBulkSaveComplaints,
   onNavigateView,
   onShowToast,
   onNavigateToCoa,
@@ -190,9 +210,11 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
   React.useEffect(() => {
     const handleAuditUpdate = () => setJournalAuditTick((prev) => prev + 1);
     window.addEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleAuditUpdate);
+    window.addEventListener(EXECUTIVE_REPORT_AUDIT_UPDATED_EVENT, handleAuditUpdate);
     window.addEventListener('yppln_finance_pos_coa_ledger_updated', handleAuditUpdate);
     return () => {
       window.removeEventListener(JOURNAL_AUDIT_UPDATED_EVENT, handleAuditUpdate);
+      window.removeEventListener(EXECUTIVE_REPORT_AUDIT_UPDATED_EVENT, handleAuditUpdate);
       window.removeEventListener('yppln_finance_pos_coa_ledger_updated', handleAuditUpdate);
     };
   }, []);
@@ -1311,6 +1333,51 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
         }}
         onAuditMutated={() => setJournalAuditTick((prev) => prev + 1)}
         onShowToast={(msg) => showToast(msg)}
+      />
+
+      {/* Kendali Tutup Buku, Laba Rugi Proyek & Konsistensi Laporan */}
+      <ExecutiveReportAuditControlPanel
+        mode="laporan_keuangan"
+        projects={projects}
+        todoTasks={todoTasks}
+        salurOrders={dateFilteredSalurOrders}
+        donasiOrders={dateFilteredDonasiOrders}
+        transaksiAjarList={dateFilteredTransaksiAjarList}
+        mutasiItems={dateFilteredMutasiItems}
+        pengeluaranList={dateFilteredPengeluaranList}
+        complaints={complaints}
+        coaList={coaList}
+        kebutuhanPengeluaranList={kebutuhanPengeluaranList}
+        posPengeluaranList={posPengeluaranList}
+        jenisProyekList={jenisProyekList}
+        journalEntries={journalEntries}
+        currentActorName={currentActorName}
+        onUpdateCoaList={handleUpdateCoa}
+        onUpdateSalurOrders={onUpdateSalurOrders}
+        onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onUpdateTransaksiAjar={onUpdateTransaksiAjar}
+        onUpdatePengeluaran={onUpdatePengeluaran}
+        onUpdateMutasiItems={onUpdateMutasi}
+        onBulkSaveProjects={onBulkSaveProjects}
+        onUpdateAllProjectTodos={onUpdateAllProjectTodos}
+        onBulkSaveComplaints={onBulkSaveComplaints}
+        onSelectKeuanganTab={(tab) => setActiveTab(tab)}
+        onSelectProjectDetail={() => onNavigateToLaporanProyekKeuangan?.()}
+        onNavigateView={(view) => {
+          if (view === 'rekonsiliasiMutasi' && onNavigateToRekonsiliasi) {
+            onNavigateToRekonsiliasi();
+          } else if (view === 'pengeluaran' && onNavigateToPengeluaran) {
+            onNavigateToPengeluaran();
+          } else if (view === 'laporanProyekKeuangan' && onNavigateToLaporanProyekKeuangan) {
+            onNavigateToLaporanProyekKeuangan();
+          } else {
+            onNavigateView?.(view);
+          }
+        }}
+        onShowToast={(msg) => {
+          showToast(msg);
+          onShowToast?.(msg);
+        }}
       />
 
       {/* Tabs Navigation matching Identitas UI */}
