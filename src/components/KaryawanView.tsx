@@ -22,7 +22,18 @@ import {
   Laptop,
 } from 'lucide-react';
 import { AccountItem } from '../accountData';
-import { KaryawanItem, LoginActivityRecord, ProjectItem, RbacPolicyConfig, TodoTaskItem, UserRole } from '../types';
+import {
+  AppView,
+  AuditAnomalyJobReport,
+  CentralAuditLogEntry,
+  KaryawanItem,
+  LoginActivityRecord,
+  MergeSessionRecord,
+  ProjectItem,
+  RbacPolicyConfig,
+  TodoTaskItem,
+  UserRole,
+} from '../types';
 import {
   ALL_ROLES,
   ROLE_METADATA,
@@ -32,6 +43,7 @@ import {
 import { RbacPermissionPanel } from './RbacPermissionPanel';
 import { LoginActivitySessionPanel } from './LoginActivitySessionPanel';
 import { SdmWorkloadControlPanel } from './SdmWorkloadControlPanel';
+import { AccountSecurityRbacAuditControlPanel } from './AccountSecurityRbacAuditControlPanel';
 
 interface KaryawanViewProps {
   items: KaryawanItem[];
@@ -52,6 +64,13 @@ interface KaryawanViewProps {
   accountList?: AccountItem[];
   onUpdateAllProjectTodos?: (nextMap: Record<string, TodoTaskItem[]>) => void;
   onBulkSaveAccounts?: (updated: AccountItem[]) => void;
+  centralAuditLogs?: CentralAuditLogEntry[];
+  anomalyReport?: AuditAnomalyJobReport;
+  mergeSessionRecords?: MergeSessionRecord[];
+  onUpdateLoginActivityLogs?: (updated: LoginActivityRecord[]) => void;
+  onUpdateCentralAuditLogs?: (updated: CentralAuditLogEntry[]) => void;
+  onTriggerAnomalyScan?: () => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 const AVATAR_COLOR_OPTIONS = [
@@ -85,6 +104,13 @@ export const KaryawanView: React.FC<KaryawanViewProps> = ({
   accountList = [],
   onUpdateAllProjectTodos,
   onBulkSaveAccounts,
+  centralAuditLogs = [],
+  anomalyReport,
+  mergeSessionRecords = [],
+  onUpdateLoginActivityLogs,
+  onUpdateCentralAuditLogs,
+  onTriggerAnomalyScan,
+  onNavigateView,
 }) => {
   const effectiveRbacConfig = useMemo(
     () => rbacConfig || createDefaultRbacConfig(),
@@ -647,22 +673,76 @@ export const KaryawanView: React.FC<KaryawanViewProps> = ({
 
         {/* Conditional Body: RBAC Panel, Login Activity Sessions, OR Employee Table */}
         {activeTab === 'hak_akses' ? (
-          <RbacPermissionPanel
-            rbacConfig={effectiveRbacConfig}
-            onUpdateRbacConfig={(next) => onUpdateRbacConfig?.(next)}
-            members={items}
-            divisiList={availableDivisions}
-            canEdit={canManageRoles && Boolean(onUpdateRbacConfig)}
-            currentUserName={currentUser?.namaLengkap || 'Super Admin'}
-            onShowToast={onShowToast}
-          />
+          <div className="space-y-4">
+            <AccountSecurityRbacAuditControlPanel
+              mode="rbac_login"
+              initialTab="rbac"
+              accountList={accountList}
+              karyawanList={items}
+              rbacConfig={effectiveRbacConfig}
+              loginActivityLogs={loginActivityLogs}
+              centralAuditLogs={centralAuditLogs}
+              anomalyReport={anomalyReport}
+              mergeSessionRecords={mergeSessionRecords}
+              currentSessionId={currentSessionId}
+              currentActorName={currentUser?.namaLengkap || 'Super Admin'}
+              canManageSecurity={canManageRoles}
+              onUpdateAccounts={onBulkSaveAccounts}
+              onUpdateKaryawan={onBulkSaveKaryawan}
+              onUpdateRbacConfig={onUpdateRbacConfig}
+              onUpdateLoginActivityLogs={onUpdateLoginActivityLogs}
+              onUpdateCentralAuditLogs={onUpdateCentralAuditLogs}
+              onTriggerAnomalyScan={onTriggerAnomalyScan}
+              onRevokeSession={onRevokeSession}
+              onOpenRbacTab={() => setActiveTab('hak_akses')}
+              onOpenLoginActivityTab={() => setActiveTab('aktivitas_login')}
+              onNavigateView={onNavigateView}
+              onShowToast={onShowToast}
+            />
+            <RbacPermissionPanel
+              rbacConfig={effectiveRbacConfig}
+              onUpdateRbacConfig={(next) => onUpdateRbacConfig?.(next)}
+              members={items}
+              divisiList={availableDivisions}
+              canEdit={canManageRoles && Boolean(onUpdateRbacConfig)}
+              currentUserName={currentUser?.namaLengkap || 'Super Admin'}
+              onShowToast={onShowToast}
+            />
+          </div>
         ) : activeTab === 'aktivitas_login' ? (
-          <LoginActivitySessionPanel
-            records={loginActivityLogs}
-            currentSessionId={currentSessionId}
-            canManageSessions={canManageRoles}
-            onRevokeSession={(rec) => onRevokeSession?.(rec)}
-          />
+          <div className="space-y-4">
+            <AccountSecurityRbacAuditControlPanel
+              mode="rbac_login"
+              initialTab="session"
+              accountList={accountList}
+              karyawanList={items}
+              rbacConfig={effectiveRbacConfig}
+              loginActivityLogs={loginActivityLogs}
+              centralAuditLogs={centralAuditLogs}
+              anomalyReport={anomalyReport}
+              mergeSessionRecords={mergeSessionRecords}
+              currentSessionId={currentSessionId}
+              currentActorName={currentUser?.namaLengkap || 'Super Admin'}
+              canManageSecurity={canManageRoles}
+              onUpdateAccounts={onBulkSaveAccounts}
+              onUpdateKaryawan={onBulkSaveKaryawan}
+              onUpdateRbacConfig={onUpdateRbacConfig}
+              onUpdateLoginActivityLogs={onUpdateLoginActivityLogs}
+              onUpdateCentralAuditLogs={onUpdateCentralAuditLogs}
+              onTriggerAnomalyScan={onTriggerAnomalyScan}
+              onRevokeSession={onRevokeSession}
+              onOpenRbacTab={() => setActiveTab('hak_akses')}
+              onOpenLoginActivityTab={() => setActiveTab('aktivitas_login')}
+              onNavigateView={onNavigateView}
+              onShowToast={onShowToast}
+            />
+            <LoginActivitySessionPanel
+              records={loginActivityLogs}
+              currentSessionId={currentSessionId}
+              canManageSessions={canManageRoles}
+              onRevokeSession={(rec) => onRevokeSession?.(rec)}
+            />
+          </div>
         ) : (
         <>
         <SdmWorkloadControlPanel

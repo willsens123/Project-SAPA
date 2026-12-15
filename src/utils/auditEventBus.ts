@@ -3,6 +3,7 @@ import { SalurOrder } from '../salurData';
 import { DonasiOrder } from '../donasiData';
 import { TransaksiAjarItem } from '../transaksiAjarData';
 import { INITIAL_CHANGE_LOGS } from '../identitasData';
+import { stripUndefinedForFirestore } from '../firebase/firestoreSanitizer';
 
 export const CENTRAL_AUDIT_LOGS_STORAGE_KEY = 'central_audit_logs_v1';
 export const AUDIT_LOG_EVENT_NAME = 'app:audit-log';
@@ -743,8 +744,10 @@ export function dispatchAuditEvent(payload: AuditEventPayload): CentralAuditLogE
     newValue: payload.newValue || '-',
     alasan: payload.alasan || 'Pencatatan otomatis oleh sistem',
     author: payload.author || 'Admin / Sistem',
-    badgeColor: payload.badgeColor,
-    metadata: payload.metadata,
+    ...(payload.badgeColor !== undefined ? { badgeColor: payload.badgeColor } : {}),
+    ...(payload.metadata !== undefined
+      ? { metadata: stripUndefinedForFirestore(payload.metadata) }
+      : {}),
   };
 
   // Dispatch custom window event

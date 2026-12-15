@@ -1,6 +1,7 @@
 import { doc, onSnapshot, setDoc, Unsubscribe } from 'firebase/firestore';
 import { db } from './config';
 import { OperationType, handleFirestoreError } from './authAccountService';
+import { stripUndefinedForFirestore } from './firestoreSanitizer';
 import {
   SapaCoverageZoneId,
   SapaCoverageZoneOverride,
@@ -127,7 +128,7 @@ export async function saveCoverageZoneOverridesToFirestore(
   };
 
   try {
-    await setDoc(docRef, payload);
+    await setDoc(docRef, stripUndefinedForFirestore(payload));
     return { cloudSaved: true };
   } catch (error) {
     try {

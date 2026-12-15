@@ -16,28 +16,67 @@ import {
   KeyRound,
 } from 'lucide-react';
 import { AccountItem } from '../accountData';
-import { KaryawanItem } from '../types';
+import {
+  AppView,
+  AuditAnomalyJobReport,
+  CentralAuditLogEntry,
+  KaryawanItem,
+  LoginActivityRecord,
+  MergeSessionRecord,
+  RbacPolicyConfig,
+} from '../types';
 import { SdmWorkloadControlPanel } from './SdmWorkloadControlPanel';
+import { AccountSecurityRbacAuditControlPanel } from './AccountSecurityRbacAuditControlPanel';
 
 interface ListAccountViewProps {
   items: AccountItem[];
   karyawanList?: KaryawanItem[];
+  rbacConfig?: RbacPolicyConfig | null;
+  loginActivityLogs?: LoginActivityRecord[];
+  centralAuditLogs?: CentralAuditLogEntry[];
+  anomalyReport?: AuditAnomalyJobReport;
+  mergeSessionRecords?: MergeSessionRecord[];
+  currentSessionId?: string;
+  currentActorName?: string;
+  canManageSecurity?: boolean;
   onAddClick: () => void;
   onEditClick: (item: AccountItem) => void;
   onDeleteItem: (id: string) => void;
   onToggleStatus: (item: AccountItem) => void;
   onBulkSaveAccounts?: (updated: AccountItem[]) => void;
+  onBulkSaveKaryawan?: (updated: KaryawanItem[]) => void;
+  onUpdateRbacConfig?: (next: RbacPolicyConfig) => void;
+  onUpdateLoginActivityLogs?: (updated: LoginActivityRecord[]) => void;
+  onUpdateCentralAuditLogs?: (updated: CentralAuditLogEntry[]) => void;
+  onTriggerAnomalyScan?: () => void;
+  onRevokeSession?: (record: LoginActivityRecord) => void;
+  onNavigateView?: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
 }
 
 export const ListAccountView: React.FC<ListAccountViewProps> = ({
   items,
   karyawanList = [],
+  rbacConfig,
+  loginActivityLogs = [],
+  centralAuditLogs = [],
+  anomalyReport,
+  mergeSessionRecords = [],
+  currentSessionId = '',
+  currentActorName = 'Super Admin Keamanan',
+  canManageSecurity = true,
   onAddClick,
   onEditClick,
   onDeleteItem,
   onToggleStatus,
   onBulkSaveAccounts,
+  onBulkSaveKaryawan,
+  onUpdateRbacConfig,
+  onUpdateLoginActivityLogs,
+  onUpdateCentralAuditLogs,
+  onTriggerAnomalyScan,
+  onRevokeSession,
+  onNavigateView,
   onShowToast = (_msg: string) => {},
 }) => {
   // Privacy toggle (masks / reveals passwords)
@@ -302,6 +341,30 @@ export const ListAccountView: React.FC<ListAccountViewProps> = ({
           onBulkSaveAccounts={onBulkSaveAccounts}
           onToggleAccountStatus={onToggleStatus}
           onEditAccount={onEditClick}
+          onShowToast={onShowToast}
+        />
+
+        <AccountSecurityRbacAuditControlPanel
+          mode="account"
+          accountList={items}
+          karyawanList={karyawanList}
+          rbacConfig={rbacConfig}
+          loginActivityLogs={loginActivityLogs}
+          centralAuditLogs={centralAuditLogs}
+          anomalyReport={anomalyReport}
+          mergeSessionRecords={mergeSessionRecords}
+          currentSessionId={currentSessionId}
+          currentActorName={currentActorName}
+          canManageSecurity={canManageSecurity}
+          onUpdateAccounts={onBulkSaveAccounts}
+          onUpdateKaryawan={onBulkSaveKaryawan}
+          onUpdateRbacConfig={onUpdateRbacConfig}
+          onUpdateLoginActivityLogs={onUpdateLoginActivityLogs}
+          onUpdateCentralAuditLogs={onUpdateCentralAuditLogs}
+          onTriggerAnomalyScan={onTriggerAnomalyScan}
+          onRevokeSession={onRevokeSession}
+          onEditAccount={onEditClick}
+          onNavigateView={onNavigateView}
           onShowToast={onShowToast}
         />
 

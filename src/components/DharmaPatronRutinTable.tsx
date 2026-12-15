@@ -24,7 +24,9 @@ import {
 } from 'lucide-react';
 import { FunnelingActionBar } from './FunnelingActionBar';
 import {
+  AppView,
   DharmaPatronRutinItem,
+  JenisPerubahanDharmaPatronItem,
   OrganisasiItem,
   MutasiItem,
   RekeningItem,
@@ -59,6 +61,7 @@ import {
   DharmaPatronProportionChart,
   PatronTableRowProgressBar,
 } from './DharmaPatronProportionChart';
+import { DharmaPatronAuditControlPanel } from './DharmaPatronAuditControlPanel';
 
 interface DharmaPatronRutinTableProps {
   items: DharmaPatronRutinItem[];
@@ -87,6 +90,12 @@ interface DharmaPatronRutinTableProps {
   onTambahKeGroupFunnelingExisting?: (
     targets: { id: string; nama: string; codeId?: string; identitasId?: string; nomorHp?: string; }[]
   ) => void;
+  jenisPerubahanList?: JenisPerubahanDharmaPatronItem[];
+  onBulkSavePatrons?: (updated: DharmaPatronRutinItem[]) => void;
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
+  onBulkSaveJenisPerubahan?: (updated: JenisPerubahanDharmaPatronItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
@@ -111,6 +120,12 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
   onKirimPM,
   onCreateGroupFunneling,
   onTambahKeGroupFunnelingExisting,
+  jenisPerubahanList = [],
+  onBulkSavePatrons,
+  onUpdateDonasiOrders,
+  onUpdateMutasiItems,
+  onBulkSaveJenisPerubahan,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -715,6 +730,37 @@ export const DharmaPatronRutinTable: React.FC<DharmaPatronRutinTableProps> = ({
           <ChevronRight className="w-4 h-4 stroke-[2.5]" />
         </button>
       </div>
+
+      {/* Integrated 4-Pillar Audit & 1-Click Heal Control Bar */}
+      <DharmaPatronAuditControlPanel
+        mode="rutin"
+        patrons={realtimeItems}
+        donasiOrders={effectiveDonasiOrders}
+        mutasiItems={mutasiItems}
+        identitasList={identitasList}
+        organisasiList={organisasiList}
+        jenisPerubahanList={jenisPerubahanList}
+        isPrivacyMasked={isPrivacyMasked}
+        currentActorName={currentAdminName}
+        onUpdatePatrons={onBulkSavePatrons}
+        onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onUpdateJenisPerubahan={onBulkSaveJenisPerubahan}
+        onLaunchWhatsappBilling={(patrons, toneOverride) =>
+          handleOpenWhatsappBilling(patrons, toneOverride)
+        }
+        onEditPatron={onEditItem}
+        onEditDonasiPatron={(patron) => {
+          setEditDonasiItem(patron);
+          setIsEditDonasiOpen(true);
+        }}
+        onOpenSummaryPatron={(patron) => {
+          setSelectedSummaryPatron(patron);
+          setIsSummaryModalOpen(true);
+        }}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Integrated Automation & Retention Command Panel */}
       <DharmaPatronAutomationPanel

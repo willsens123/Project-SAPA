@@ -41,12 +41,19 @@ import {
   Filter,
 } from 'lucide-react';
 import {
+  AppView,
   CentralAuditLogEntry,
   AuditModule,
+  KaryawanItem,
+  LoginActivityRecord,
+  MergeSessionRecord,
+  RbacPolicyConfig,
   SuspiciousAuditFlag,
   SuspiciousStatus,
   AuditAnomalyJobReport,
 } from '../types';
+import { AccountItem } from '../accountData';
+import { AccountSecurityRbacAuditControlPanel } from './AccountSecurityRbacAuditControlPanel';
 import { dispatchAuditEvent, formatAuditTimestamp } from '../utils/auditEventBus';
 import {
   auditAnomalyWorker,
@@ -84,6 +91,21 @@ interface CentralAuditLogViewProps {
   onNavigateToSalur?: () => void;
   onNavigateToDonasi?: () => void;
   onNavigateToAjar?: () => void;
+  accountList?: AccountItem[];
+  karyawanList?: KaryawanItem[];
+  rbacConfig?: RbacPolicyConfig | null;
+  loginActivityLogs?: LoginActivityRecord[];
+  mergeSessionRecords?: MergeSessionRecord[];
+  currentSessionId?: string;
+  currentActorName?: string;
+  canManageSecurity?: boolean;
+  onBulkSaveAccounts?: (updated: AccountItem[]) => void;
+  onBulkSaveKaryawan?: (updated: KaryawanItem[]) => void;
+  onUpdateRbacConfig?: (next: RbacPolicyConfig) => void;
+  onUpdateLoginActivityLogs?: (updated: LoginActivityRecord[]) => void;
+  onUpdateCentralAuditLogs?: (updated: CentralAuditLogEntry[]) => void;
+  onRevokeSession?: (record: LoginActivityRecord) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 type DatePresetKey = 'all' | 'today' | '7d' | '30d' | 'month' | 'custom';
@@ -254,6 +276,21 @@ export const CentralAuditLogView: React.FC<CentralAuditLogViewProps> = ({
   onNavigateToSalur,
   onNavigateToDonasi,
   onNavigateToAjar,
+  accountList = [],
+  karyawanList = [],
+  rbacConfig,
+  loginActivityLogs = [],
+  mergeSessionRecords = [],
+  currentSessionId = '',
+  currentActorName = 'Auditor Sistem YPPLN',
+  canManageSecurity,
+  onBulkSaveAccounts,
+  onBulkSaveKaryawan,
+  onUpdateRbacConfig,
+  onUpdateLoginActivityLogs,
+  onUpdateCentralAuditLogs,
+  onRevokeSession,
+  onNavigateView,
 }) => {
   // View mode: 'timeline' vs 'table'
   const [viewMode, setViewMode] = useState<'timeline' | 'table'>('timeline');
@@ -1039,6 +1076,31 @@ export const CentralAuditLogView: React.FC<CentralAuditLogViewProps> = ({
           )}
         </div>
       </div>
+
+      <AccountSecurityRbacAuditControlPanel
+        mode="audit_log"
+        accountList={accountList}
+        karyawanList={karyawanList}
+        rbacConfig={rbacConfig}
+        loginActivityLogs={loginActivityLogs}
+        centralAuditLogs={logs}
+        anomalyReport={anomalyReport}
+        mergeSessionRecords={mergeSessionRecords}
+        currentSessionId={currentSessionId}
+        currentActorName={currentActorName}
+        canManageSecurity={
+          canManageSecurity !== undefined ? canManageSecurity : canManageAnomalies
+        }
+        onUpdateAccounts={onBulkSaveAccounts}
+        onUpdateKaryawan={onBulkSaveKaryawan}
+        onUpdateRbacConfig={onUpdateRbacConfig}
+        onUpdateLoginActivityLogs={onUpdateLoginActivityLogs}
+        onUpdateCentralAuditLogs={onUpdateCentralAuditLogs}
+        onTriggerAnomalyScan={onTriggerJobScan}
+        onRevokeSession={onRevokeSession}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* 2. Executive Metric Bar: Quiet & Refined (Replaces Heavy Cluttered Boxes) */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs grid grid-cols-2 md:grid-cols-4 gap-4 divide-y md:divide-y-0 md:divide-x divide-slate-100 dark:divide-slate-800">

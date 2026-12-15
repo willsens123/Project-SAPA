@@ -3,6 +3,7 @@ import { db } from './config';
 import { KaryawanItem } from '../types';
 import { INITIAL_KARYAWAN, clearLegacyAuthLocalStorage } from '../karyawanData';
 import { hashPassword, isHashedPassword, verifyPassword } from '../utils/passwordHash';
+import { stripUndefinedForFirestore } from './firestoreSanitizer';
 
 const MEMBER_ACCOUNTS_COLLECTION = 'erp_state';
 const MEMBER_ACCOUNTS_DOC_ID = 'member_accounts';
@@ -203,7 +204,7 @@ export function subscribeToMemberAccounts(
             updatedAt: new Date().toISOString(),
             items: hashedSeed,
           };
-          await setDoc(docRef, payload);
+          await setDoc(docRef, stripUndefinedForFirestore(payload));
           onUpdate(hashedSeed);
           onReady?.();
         } catch (err) {
@@ -257,7 +258,7 @@ export async function saveMemberAccountsToFirestore(accounts: KaryawanItem[]): P
   };
 
   try {
-    await setDoc(docRef, payload);
+    await setDoc(docRef, stripUndefinedForFirestore(payload));
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

@@ -2270,6 +2270,11 @@ export default function App() {
     saveJenisPerubahanDPR(updated);
   };
 
+  const handleBulkSaveJenisPerubahan = (updated: JenisPerubahanDharmaPatronItem[]) => {
+    setJenisPerubahanList(updated);
+    saveJenisPerubahanDPR(updated);
+  };
+
   // Volunteer A-AJAK Item S-SEBAR State & Handlers
   const [volunteerSSebarList, setVolunteerSSebarList] = useState<VolunteerSSebarItem[]>(() => {
     return loadVolunteerSSebar();
@@ -3450,6 +3455,38 @@ export default function App() {
       author: actorName,
     });
     showToast(`Sesi "${record.namaLengkap}" (${record.deviceLabel}) berhasil diputus.`);
+  };
+
+  const handleBulkUpdateLoginActivityLogs = (updated: LoginActivityRecord[]) => {
+    if (!requirePermission('manageAccountsAndRoles', 'memperbarui aktivitas sesi login admin')) return;
+    setLoginActivityLogs(updated);
+    saveLocalLoginActivityLogs(updated);
+    saveCollectionToCloud('login_activity_logs', updated, 0).catch(() => {});
+  };
+
+  const handleBulkUpdateCentralAuditLogs = (updated: CentralAuditLogEntry[]) => {
+    const canManage =
+      hasPermission(authenticatedUser, 'manageAnomalies', rbacConfig) ||
+      hasPermission(authenticatedUser, 'manageAccountsAndRoles', rbacConfig) ||
+      hasPermission(authenticatedUser, 'deleteData', rbacConfig);
+    if (!canManage) {
+      showToast('Akses ditolak: Anda tidak memiliki izin memperbarui audit log sistem.');
+      return;
+    }
+    setCentralAuditLogs(updated);
+    saveCentralAuditLogs(updated);
+  };
+
+  const handleTriggerAnomalyScan = () => {
+    const canScan =
+      hasPermission(authenticatedUser, 'manageAnomalies', rbacConfig) ||
+      hasPermission(authenticatedUser, 'manageAccountsAndRoles', rbacConfig);
+    if (!canScan) {
+      showToast('Akses ditolak: Anda tidak memiliki izin menjalankan pemindaian anomali.');
+      return;
+    }
+    const rep = auditAnomalyWorker.runScan();
+    setAnomalyReport(rep);
   };
 
   const [returnViewAfterAdd, setReturnViewAfterAdd] = useState<AppView | null>(null);
@@ -5411,39 +5448,41 @@ export default function App() {
 
     // 3. Mark session record as rolled back and strip heavy snapshot payload
     setMergeSessionRecords((prev) =>
-      prev.map((r) =>
-        r.id === mergeRecordId
-          ? {
-              ...r,
-              isRolledBack: true,
-              rolledBackAt: nowIso,
-              rolledBackBy: actorName,
-              rollbackSnapshot: undefined,
-            }
-          : r
-      )
+      prev.map((r) => {
+        if (r.id !== mergeRecordId) return r;
+        const { rollbackSnapshot: _omitted, ...rest } = r;
+        return {
+          ...rest,
+          isRolledBack: true,
+          rolledBackAt: nowIso,
+          rolledBackBy: actorName,
+        };
+      })
     );
 
     // 4. Mark original central audit log entry as rolled back
     setCentralAuditLogs((prev) =>
       prev.map((entry) => {
         if (entry.metadata?.mergeRecordId !== mergeRecordId) return entry;
-        return {
-          ...entry,
-          metadata: {
-            ...entry.metadata,
+        const { mergeSessionRecord: prevSessionRecord, ...restMeta } = entry.metadata;
+        let nextSessionRecord: MergeSessionRecord | undefined;
+        if (prevSessionRecord) {
+          const { rollbackSnapshot: _omittedSnap, ...restSession } = prevSessionRecord;
+          nextSessionRecord = {
+            ...restSession,
             isRolledBack: true,
             rolledBackAt: nowIso,
             rolledBackBy: actorName,
-            mergeSessionRecord: entry.metadata.mergeSessionRecord
-              ? {
-                  ...entry.metadata.mergeSessionRecord,
-                  isRolledBack: true,
-                  rolledBackAt: nowIso,
-                  rolledBackBy: actorName,
-                  rollbackSnapshot: undefined,
-                }
-              : undefined,
+          };
+        }
+        return {
+          ...entry,
+          metadata: {
+            ...restMeta,
+            isRolledBack: true,
+            rolledBackAt: nowIso,
+            rolledBackBy: actorName,
+            ...(nextSessionRecord ? { mergeSessionRecord: nextSessionRecord } : {}),
           },
         };
       })
@@ -7207,6 +7246,16 @@ export default function App() {
               divisiList={divisiList}
               kelompokBiayaCoaList={kelompokBiayaCoaList}
               onUpdateKelompokBiayaCoaList={handleBulkUpdateKelompokBiayaCoa}
+              jenisPerubahanDharmaPatronList={jenisPerubahanList}
+              onUpdateJenisPerubahanDharmaPatronList={handleBulkSaveJenisPerubahan}
+              rbacConfig={rbacConfig}
+              onUpdateRbacConfig={handleUpdateRbacConfig}
+              centralAuditLogs={centralAuditLogs}
+              onUpdateCentralAuditLogs={handleBulkUpdateCentralAuditLogs}
+              anomalyReport={anomalyReport}
+              onTriggerAnomalyScan={handleTriggerAnomalyScan}
+              currentSessionId={activeSessionIdRef.current}
+              onBulkUpdateLoginActivityLogs={handleBulkUpdateLoginActivityLogs}
             />
           )}
 
@@ -8227,6 +8276,13 @@ export default function App() {
                 accountList={accountList}
                 onUpdateAllProjectTodos={handleUpdateAllProjectTodos}
                 onBulkSaveAccounts={handleBulkSaveAccounts}
+                centralAuditLogs={centralAuditLogs}
+                anomalyReport={anomalyReport}
+                mergeSessionRecords={mergeSessionRecords}
+                onUpdateLoginActivityLogs={handleBulkUpdateLoginActivityLogs}
+                onUpdateCentralAuditLogs={handleBulkUpdateCentralAuditLogs}
+                onTriggerAnomalyScan={handleTriggerAnomalyScan}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -8285,6 +8341,21 @@ export default function App() {
                 onDeleteItem={handleDeleteAccountItem}
                 onToggleStatus={handleToggleAccountStatus}
                 onBulkSaveAccounts={handleBulkSaveAccounts}
+                rbacConfig={rbacConfig}
+                loginActivityLogs={loginActivityLogs}
+                centralAuditLogs={centralAuditLogs}
+                anomalyReport={anomalyReport}
+                mergeSessionRecords={mergeSessionRecords}
+                currentSessionId={activeSessionIdRef.current}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Super Admin Keamanan')}
+                canManageSecurity={hasPermission(authenticatedUser, 'manageAccountsAndRoles', rbacConfig)}
+                onBulkSaveKaryawan={handleBulkSaveKaryawan}
+                onUpdateRbacConfig={handleUpdateRbacConfig}
+                onUpdateLoginActivityLogs={handleBulkUpdateLoginActivityLogs}
+                onUpdateCentralAuditLogs={handleBulkUpdateCentralAuditLogs}
+                onTriggerAnomalyScan={handleTriggerAnomalyScan}
+                onRevokeSession={handleRevokeSession}
+                onNavigateView={handleNavigateView}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>
@@ -8475,6 +8546,12 @@ export default function App() {
                 onKirimPM={handleKirimPMToForm}
                 onCreateGroupFunneling={(ids) => handleNavigateToCreateGroupFunneling(ids, 'listDharmaPatronRutin')}
                 onTambahKeGroupFunnelingExisting={handleOpenTambahKeGroupFunnelingExisting}
+                jenisPerubahanList={jenisPerubahanList}
+                onBulkSavePatrons={handleBulkSaveDharmaPatron}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateMutasiItems={handleBulkUpdateMutasiItems}
+                onBulkSaveJenisPerubahan={handleBulkSaveJenisPerubahan}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -8485,8 +8562,19 @@ export default function App() {
               <JenisPerubahanDharmaPatronTable
                 items={jenisPerubahanList}
                 onSaveItem={handleSaveJenisPerubahan}
+                onBulkSaveItems={handleBulkSaveJenisPerubahan}
                 onDeleteItem={handleDeleteJenisPerubahan}
                 onShowToast={(msg) => showToast(msg)}
+                dharmaPatronList={dharmaPatronList}
+                donasiOrders={donasiOrders}
+                mutasiItems={mutasiItems}
+                identitasList={identitasList}
+                organisasiList={organisasiList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Donasi')}
+                onBulkSavePatrons={handleBulkSaveDharmaPatron}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateMutasiItems={handleBulkUpdateMutasiItems}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -9486,6 +9574,9 @@ export default function App() {
                 identitasList={identitasList}
                 organisasiList={organisasiList}
                 dharmaPatronList={dharmaPatronList}
+                onBulkSaveDharmaPatron={handleBulkSaveDharmaPatron}
+                jenisPerubahanList={jenisPerubahanList}
+                onBulkSaveJenisPerubahan={handleBulkSaveJenisPerubahan}
                 onLogWhatsappToListPM={handleLogWhatsappToListPM}
                 onNavigateView={handleNavigateView}
                 coaList={coaList}
@@ -10423,6 +10514,24 @@ export default function App() {
                 onNavigateToSalur={() => handleNavigateView('transaksiSalur')}
                 onNavigateToDonasi={() => handleNavigateView('transaksiDonasi')}
                 onNavigateToAjar={() => handleNavigateView('transaksiAjar')}
+                accountList={accountList}
+                karyawanList={karyawanList}
+                rbacConfig={rbacConfig}
+                loginActivityLogs={loginActivityLogs}
+                mergeSessionRecords={mergeSessionRecords}
+                currentSessionId={activeSessionIdRef.current}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Auditor Sistem YPPLN')}
+                canManageSecurity={
+                  hasPermission(authenticatedUser, 'manageAccountsAndRoles', rbacConfig) ||
+                  hasPermission(authenticatedUser, 'manageAnomalies', rbacConfig)
+                }
+                onBulkSaveAccounts={handleBulkSaveAccounts}
+                onBulkSaveKaryawan={handleBulkSaveKaryawan}
+                onUpdateRbacConfig={handleUpdateRbacConfig}
+                onUpdateLoginActivityLogs={handleBulkUpdateLoginActivityLogs}
+                onUpdateCentralAuditLogs={handleBulkUpdateCentralAuditLogs}
+                onRevokeSession={handleRevokeSession}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}

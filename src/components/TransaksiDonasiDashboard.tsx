@@ -45,6 +45,8 @@ import { CoaAccount } from '../accountingData';
 import { PosPemasukanGroup } from '../posPemasukanData';
 import { ViaTransaksiDonasiItem } from '../viaDonasiData';
 import { DonasiAllocationPelimpahanControlPanel } from './DonasiAllocationPelimpahanControlPanel';
+import { DharmaPatronAuditControlPanel } from './DharmaPatronAuditControlPanel';
+import { JenisPerubahanDharmaPatronItem } from '../types';
 
 interface TransaksiDonasiDashboardProps {
   orders: DonasiOrder[];
@@ -59,6 +61,9 @@ interface TransaksiDonasiDashboardProps {
   identitasList?: IdentitasItem[];
   organisasiList?: OrganisasiItem[];
   dharmaPatronList?: DharmaPatronRutinItem[];
+  onBulkSaveDharmaPatron?: (updated: DharmaPatronRutinItem[]) => void;
+  jenisPerubahanList?: JenisPerubahanDharmaPatronItem[];
+  onBulkSaveJenisPerubahan?: (updated: JenisPerubahanDharmaPatronItem[]) => void;
   onLogWhatsappToListPM?: (item: ListPMItem) => void;
   onNavigateView?: (view: AppView) => void;
   coaList?: CoaAccount[];
@@ -80,6 +85,9 @@ export const TransaksiDonasiDashboard: React.FC<TransaksiDonasiDashboardProps> =
   identitasList = [],
   organisasiList = [],
   dharmaPatronList = [],
+  onBulkSaveDharmaPatron,
+  jenisPerubahanList = [],
+  onBulkSaveJenisPerubahan,
   onLogWhatsappToListPM,
   onNavigateView,
   coaList = [],
@@ -542,6 +550,24 @@ export const TransaksiDonasiDashboard: React.FC<TransaksiDonasiDashboardProps> =
         onUpdateMutasiItems={onUpdateMutasiItems}
         onUpdateViaDonasiList={onUpdateViaDonasiList}
         onOpenConnectMutasiForOrder={handleOpenConnectMutasiModal}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
+      {/* Panel Kendali Audit Dharma Patron ↔ D-DONASI & Mutasi CR */}
+      <DharmaPatronAuditControlPanel
+        mode="donasi"
+        patrons={dharmaPatronList}
+        donasiOrders={orders}
+        mutasiItems={mutasiItems}
+        identitasList={identitasList}
+        organisasiList={organisasiList}
+        jenisPerubahanList={jenisPerubahanList}
+        currentActorName={currentActorName}
+        onUpdatePatrons={onBulkSaveDharmaPatron}
+        onUpdateDonasiOrders={onUpdateOrders}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onUpdateJenisPerubahan={onBulkSaveJenisPerubahan}
         onNavigateView={onNavigateView}
         onShowToast={onShowToast}
       />

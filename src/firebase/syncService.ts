@@ -1,6 +1,7 @@
 import { doc, setDoc, onSnapshot, Unsubscribe } from 'firebase/firestore';
 import { db } from './config';
 import { OperationType, handleFirestoreError } from './authAccountService';
+import { stripUndefinedForFirestore } from './firestoreSanitizer';
 
 export type SyncStatus = 'connecting' | 'synced' | 'syncing' | 'offline' | 'error';
 
@@ -40,7 +41,7 @@ export async function saveCollectionToCloud<T>(
         const payload: ErpCloudDoc<T> = {
           id: key,
           updatedAt: new Date().toISOString(),
-          items: items || [],
+          items: stripUndefinedForFirestore(items || []),
         };
 
         await setDoc(docRef, payload);
@@ -107,12 +108,13 @@ export function subscribeToCloudCollection<T>(
 
           if (itemsToSeed && itemsToSeed.length > 0) {
             onStatusChange?.('syncing');
+            const sanitizedSeed = stripUndefinedForFirestore(itemsToSeed);
             await setDoc(docRef, {
               id: key,
               updatedAt: new Date().toISOString(),
-              items: itemsToSeed,
+              items: sanitizedSeed,
             });
-            onUpdate(itemsToSeed);
+            onUpdate(sanitizedSeed);
           }
           onStatusChange?.('synced');
         } catch (seedErr) {

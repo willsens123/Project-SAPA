@@ -48,6 +48,7 @@ import {
   VolunteerAJarItem,
   VolunteerSSebarItem,
   DharmaPatronRutinItem,
+  JenisPerubahanDharmaPatronItem,
   PatronWhatsappBillingLog,
   RekeningItem,
   ComplaintItem,
@@ -87,6 +88,8 @@ import { CoaAccount } from '../accountingData';
 import { KebutuhanPengeluaranItem } from '../kebutuhanPengeluaranData';
 import { PosPengeluaranGroup } from '../posPengeluaranData';
 import {
+  AuditAnomalyJobReport,
+  CentralAuditLogEntry,
   DuplicatePair,
   JenisNonProyekItem,
   JenisPanggilanItem,
@@ -95,6 +98,7 @@ import {
   MengenalYpplnItem,
   MergeSessionRecord,
   PekerjaanItem,
+  RbacPolicyConfig,
   TemplatePMItem,
   TriyanaItem,
 } from '../types';
@@ -230,6 +234,18 @@ interface HomeViewProps {
   divisiList?: DivisiItem[];
   kelompokBiayaCoaList?: KelompokBiayaCoaItem[];
   onUpdateKelompokBiayaCoaList?: (updated: KelompokBiayaCoaItem[]) => void;
+  jenisPerubahanDharmaPatronList?: JenisPerubahanDharmaPatronItem[];
+  onUpdateJenisPerubahanDharmaPatronList?: (
+    updated: JenisPerubahanDharmaPatronItem[]
+  ) => void;
+  rbacConfig?: RbacPolicyConfig | null;
+  onUpdateRbacConfig?: (next: RbacPolicyConfig) => void;
+  centralAuditLogs?: CentralAuditLogEntry[];
+  onUpdateCentralAuditLogs?: (updated: CentralAuditLogEntry[]) => void;
+  anomalyReport?: AuditAnomalyJobReport;
+  onTriggerAnomalyScan?: () => void;
+  currentSessionId?: string;
+  onBulkUpdateLoginActivityLogs?: (updated: LoginActivityRecord[]) => void;
 }
 
 const MONTH_NAMES = [
@@ -390,6 +406,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
   divisiList = [],
   kelompokBiayaCoaList,
   onUpdateKelompokBiayaCoaList,
+  jenisPerubahanDharmaPatronList,
+  onUpdateJenisPerubahanDharmaPatronList,
+  rbacConfig,
+  onUpdateRbacConfig,
+  centralAuditLogs = [],
+  onUpdateCentralAuditLogs,
+  anomalyReport,
+  onTriggerAnomalyScan,
+  currentSessionId = '',
+  onBulkUpdateLoginActivityLogs,
 }) => {
   // Modal states
   const [isChangeUserOpen, setIsChangeUserOpen] = useState(false);
@@ -1240,6 +1266,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
         divisiList={divisiList}
         kelompokBiayaCoaList={kelompokBiayaCoaList}
         onUpdateKelompokBiayaCoaList={onUpdateKelompokBiayaCoaList}
+        jenisPerubahanDharmaPatronList={jenisPerubahanDharmaPatronList}
+        onUpdateJenisPerubahanDharmaPatronList={
+          onUpdateJenisPerubahanDharmaPatronList
+        }
+        rbacConfig={rbacConfig}
+        onUpdateRbacConfig={onUpdateRbacConfig}
+        centralAuditLogs={centralAuditLogs}
+        onUpdateCentralAuditLogs={onUpdateCentralAuditLogs}
+        anomalyReport={anomalyReport}
+        onTriggerAnomalyScan={onTriggerAnomalyScan}
+        currentSessionId={currentSessionId}
+        onBulkUpdateLoginActivityLogs={onBulkUpdateLoginActivityLogs}
       />
 
       {/* ============================================================== */}

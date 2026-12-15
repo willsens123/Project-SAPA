@@ -11,6 +11,8 @@ import {
   FileSpreadsheet,
   GitMerge,
   HeartHandshake,
+  History,
+  KeyRound,
   ListTodo,
   MessageCircle,
   Package,
@@ -19,6 +21,7 @@ import {
   Scale,
   Send,
   ShieldAlert,
+  ShieldCheck,
   ShoppingCart,
   Sparkles,
   Truck,
@@ -27,12 +30,15 @@ import {
 } from 'lucide-react';
 import {
   AppView,
+  AuditAnomalyJobReport,
+  CentralAuditLogEntry,
   ComplaintItem,
   DharmaPatronRutinItem,
   DivisiItem,
   DuplicatePair,
   JenisNonProyekItem,
   JenisPanggilanItem,
+  JenisPerubahanDharmaPatronItem,
   JenisProyekItem,
   KaryawanItem,
   ListPMItem,
@@ -44,6 +50,7 @@ import {
   PatronWhatsappBillingLog,
   PekerjaanItem,
   ProjectItem,
+  RbacPolicyConfig,
   RekeningItem,
   TemplatePMItem,
   TodoTaskItem,
@@ -266,6 +273,23 @@ import {
   executeOneClickHealExpenseMetadataAndProjects,
   executeOneClickSyncDebitMutasiAndCoa,
 } from '../utils/expenseBonPosCoaAuditHelper';
+import { loadJenisPerubahanDPR } from '../jenisPerubahanDharmaPatronData';
+import {
+  DHARMA_PATRON_AUDIT_UPDATED_EVENT,
+  buildDharmaPatronAuditDigest,
+  executeOneClickHealBillingComplianceAndMaster,
+  executeOneClickHealPatronContactsAndBlacklist,
+  executeOneClickReconcilePatronMutasiAndDonasi,
+  executeOneClickSyncPatronPiutangAndPemutihan,
+} from '../utils/dharmaPatronAuditHelper';
+import {
+  ACCOUNT_SECURITY_AUDIT_UPDATED_EVENT,
+  buildAccountSecurityRbacAuditDigest,
+  executeOneClickHealAccountCredentialsAndHolders,
+  executeOneClickHealAuditLogAndAnomalies,
+  executeOneClickHealLoginSessions,
+  executeOneClickHealRbacCompliance,
+} from '../utils/accountSecurityRbacAuditHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -364,6 +388,18 @@ interface HomeOperationalAlertsProps {
   divisiList?: DivisiItem[];
   kelompokBiayaCoaList?: KelompokBiayaCoaItem[];
   onUpdateKelompokBiayaCoaList?: (updated: KelompokBiayaCoaItem[]) => void;
+  jenisPerubahanDharmaPatronList?: JenisPerubahanDharmaPatronItem[];
+  onUpdateJenisPerubahanDharmaPatronList?: (
+    updated: JenisPerubahanDharmaPatronItem[]
+  ) => void;
+  rbacConfig?: RbacPolicyConfig | null;
+  onUpdateRbacConfig?: (next: RbacPolicyConfig) => void;
+  centralAuditLogs?: CentralAuditLogEntry[];
+  onUpdateCentralAuditLogs?: (updated: CentralAuditLogEntry[]) => void;
+  anomalyReport?: AuditAnomalyJobReport;
+  onTriggerAnomalyScan?: () => void;
+  currentSessionId?: string;
+  onBulkUpdateLoginActivityLogs?: (updated: LoginActivityRecord[]) => void;
 }
 
 interface DueTodoAlertItem {
@@ -426,7 +462,7 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onBulkSaveVolunteerAJar,
   onBulkUpdateCutis,
   onUpdateAllProjectTodos,
-  onBulkSaveKaryawan: _onBulkSaveKaryawan,
+  onBulkSaveKaryawan,
   onBulkSaveAccounts,
   onRecordWhatsappBilling,
   onUpdateComplaint,
@@ -484,6 +520,16 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   divisiList = [],
   kelompokBiayaCoaList,
   onUpdateKelompokBiayaCoaList,
+  jenisPerubahanDharmaPatronList,
+  onUpdateJenisPerubahanDharmaPatronList,
+  rbacConfig,
+  onUpdateRbacConfig,
+  centralAuditLogs = [],
+  onUpdateCentralAuditLogs,
+  anomalyReport,
+  onTriggerAnomalyScan,
+  currentSessionId = '',
+  onBulkUpdateLoginActivityLogs,
 }) => {
   const [reminderTab, setReminderTab] = useState<'todo' | 'patron' | 'komplain' | 'pm'>('todo');
   const [stockThreshold, setStockThreshold] = useState<number>(LOW_STOCK_THRESHOLD);
@@ -526,6 +572,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(MUTASI_REKENING_KONEKSI_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(EXECUTIVE_REPORT_AUDIT_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(DHARMA_PATRON_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(ACCOUNT_SECURITY_AUDIT_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -560,6 +608,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(MUTASI_REKENING_KONEKSI_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(EXECUTIVE_REPORT_AUDIT_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(DHARMA_PATRON_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(ACCOUNT_SECURITY_AUDIT_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -1256,6 +1306,60 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       mutasiItems,
       projects,
       jenisProyekList,
+      stokSyncTick,
+    ]
+  );
+
+  const resolvedJenisPerubahanDprList = useMemo(
+    () =>
+      jenisPerubahanDharmaPatronList && jenisPerubahanDharmaPatronList.length > 0
+        ? jenisPerubahanDharmaPatronList
+        : loadJenisPerubahanDPR(),
+    [jenisPerubahanDharmaPatronList, stokSyncTick]
+  );
+
+  const dharmaPatronAuditDigest = useMemo(
+    () =>
+      buildDharmaPatronAuditDigest({
+        patrons: dharmaPatronList,
+        donasiOrders,
+        mutasiItems,
+        identitasList,
+        organisasiList,
+        jenisPerubahanList: resolvedJenisPerubahanDprList,
+      }),
+    [
+      dharmaPatronList,
+      donasiOrders,
+      mutasiItems,
+      identitasList,
+      organisasiList,
+      resolvedJenisPerubahanDprList,
+      stokSyncTick,
+    ]
+  );
+
+  const securityRbacAuditDigest = useMemo(
+    () =>
+      buildAccountSecurityRbacAuditDigest({
+        accountList,
+        karyawanList,
+        rbacConfig,
+        loginActivityLogs,
+        centralAuditLogs,
+        mergeSessionRecords,
+        anomalyReport,
+        currentSessionId,
+      }),
+    [
+      accountList,
+      karyawanList,
+      rbacConfig,
+      loginActivityLogs,
+      centralAuditLogs,
+      mergeSessionRecords,
+      anomalyReport,
+      currentSessionId,
       stokSyncTick,
     ]
   );
@@ -5224,6 +5328,377 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Kelompok Biaya COA</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH BOTTOM STRIP: Kendali Audit Dharma Patron Rutin, Penagihan WA & Piutang */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400 flex items-center justify-center shrink-0">
+            <HeartHandshake className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+              Kendali Audit Dharma Patron Rutin, Penagihan WA &amp; Piutang
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <strong
+                className={
+                  dharmaPatronAuditDigest.pillar1IssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {dharmaPatronAuditDigest.pillar1IssueCount} kontak &amp; blacklist
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  dharmaPatronAuditDigest.pillar2IssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {dharmaPatronAuditDigest.pillar2IssueCount} piutang &amp; pemutihan
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  dharmaPatronAuditDigest.pillar3IssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {dharmaPatronAuditDigest.pillar3IssueCount} mutasi CR &amp; D-DONASI
+              </strong>
+              <span aria-hidden="true">·</span>
+              <strong
+                className={
+                  dharmaPatronAuditDigest.pillar4IssueCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }
+              >
+                {dharmaPatronAuditDigest.pillar4IssueCount} WA &amp; master
+              </strong>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {dharmaPatronAuditDigest.contactIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealPatronContactsAndBlacklist({
+                  issues: dharmaPatronAuditDigest.contactIssues,
+                  patrons: dharmaPatronList,
+                  onUpdatePatrons: onBulkSaveDharmaPatron,
+                  actorName: currentAdminName || 'Admin Dharma Patron',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Kontak & blacklist dirapikan: ${r.phoneFilledCount} HP ditarik, ${r.phoneNormalizedCount} format WA, ${r.blacklistSecuredCount} blacklist.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Kontak ({dharmaPatronAuditDigest.contactIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {dharmaPatronAuditDigest.piutangIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickSyncPatronPiutangAndPemutihan({
+                  issues: dharmaPatronAuditDigest.piutangIssues,
+                  patrons: dharmaPatronList,
+                  donasiOrders,
+                  mutasiItems,
+                  onUpdatePatrons: onBulkSaveDharmaPatron,
+                  actorName: currentAdminName || 'Admin Piutang Patron',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Piutang & pemutihan disinkronkan: ${r.piutangSyncedCount} saldo piutang, ${r.pemutihanFixedCount} pemutihan, ${r.berhentiLockedCount} berhenti.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>
+                Sinkron Piutang ({dharmaPatronAuditDigest.piutangIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {dharmaPatronAuditDigest.reconciliationIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickReconcilePatronMutasiAndDonasi({
+                  issues: dharmaPatronAuditDigest.reconciliationIssues,
+                  patrons: dharmaPatronList,
+                  donasiOrders,
+                  mutasiItems,
+                  onUpdatePatrons: onBulkSaveDharmaPatron,
+                  onUpdateDonasiOrders,
+                  onUpdateMutasiItems,
+                  actorName: currentAdminName || 'Tim Keuangan YPPLN',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Mutasi CR & D-DONASI selaras: ${r.mutasiMatchedCount} mutasi CR, ${r.coaFixedCount} COA 49997, ${r.pelimpahanSyncedCount} pelimpahan jasa.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>
+                Mutasi &amp; D-DONASI ({dharmaPatronAuditDigest.reconciliationIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {dharmaPatronAuditDigest.billingComplianceIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealBillingComplianceAndMaster({
+                  issues: dharmaPatronAuditDigest.billingComplianceIssues,
+                  patrons: dharmaPatronList,
+                  jenisPerubahanList: resolvedJenisPerubahanDprList,
+                  onUpdatePatrons: onBulkSaveDharmaPatron,
+                  onUpdateJenisPerubahan: onUpdateJenisPerubahanDharmaPatronList,
+                  actorName: currentAdminName || 'Admin Kepatuhan Patron',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `WA & master diselaraskan: ${r.waHistorySyncedCount} riwayat WA, ${r.promiseEscalatedCount} eskalasi janji, ${r.masterSeededCount} opsi master.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>
+                WA &amp; Master ({dharmaPatronAuditDigest.billingComplianceIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {patronAutomationDigest.batchEligiblePatrons.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setWhatsappTargetPatrons(patronAutomationDigest.batchEligiblePatrons);
+                setIsWhatsappModalOpen(true);
+              }}
+              className="px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100 text-xs font-semibold text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span className="font-mono tabular-nums">
+                Tagih WA ({patronAutomationDigest.batchEligiblePatrons.length})
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('jenisPerubahanDharmaPatron')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Jenis Perubahan
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('transaksiDonasi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Transaksi D-DONASI
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('listDharmaPatronRutin')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>List Dharma Patron</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Keamanan Akun, RBAC, Aktivitas Login & Audit Log */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              securityRbacAuditDigest.totalIssueCount > 0
+                ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
+                : 'bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400'
+            }`}
+          >
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+              Kendali Keamanan Akun, RBAC, Aktivitas Login &amp; Audit Log
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {securityRbacAuditDigest.pillar1IssueCount} kredensial &amp; PIC
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {securityRbacAuditDigest.pillar2IssueCount} RBAC &amp; divisi
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {securityRbacAuditDigest.pillar3IssueCount} sesi login
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {securityRbacAuditDigest.pillar4IssueCount} audit &amp; anomali
+              </span>
+              {securityRbacAuditDigest.criticalCount > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono tabular-nums font-semibold text-rose-600 dark:text-rose-400">
+                    {securityRbacAuditDigest.criticalCount} kritis
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {securityRbacAuditDigest.credentialIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={async () => {
+                const r = await executeOneClickHealAccountCredentialsAndHolders({
+                  issues: securityRbacAuditDigest.credentialIssues,
+                  accountList,
+                  karyawanList,
+                  onUpdateAccounts: onBulkSaveAccounts,
+                  onUpdateKaryawan: onBulkSaveKaryawan,
+                  actorName: currentAdminName || 'Super Admin Keamanan',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Kredensial dirapikan: ${r.rotatedServicePasswords} sandi layanan, ${r.memberPasswordsHashed} hash SHA-256, ${r.reassignedHolders} PIC.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Kredensial ({securityRbacAuditDigest.credentialIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {securityRbacAuditDigest.rbacIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealRbacCompliance({
+                  issues: securityRbacAuditDigest.rbacIssues,
+                  rbacConfig,
+                  karyawanList,
+                  accountList,
+                  onUpdateRbacConfig,
+                  onUpdateKaryawan: onBulkSaveKaryawan,
+                  actorName: currentAdminName || 'Super Admin RBAC',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `RBAC diselaraskan: ${r.divisionsRegistered} divisi baru, ${r.memberRolesAssigned} role eksplisit, ${r.riskyOverridesStripped} override dicabut.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>
+                Selaraskan RBAC ({securityRbacAuditDigest.rbacIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {securityRbacAuditDigest.sessionIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealLoginSessions({
+                  issues: securityRbacAuditDigest.sessionIssues,
+                  loginActivityLogs,
+                  karyawanList,
+                  currentSessionId,
+                  onUpdateLoginActivityLogs: onBulkUpdateLoginActivityLogs,
+                  actorName: currentAdminName || 'Super Admin Sesi',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Sesi dirapikan: ${r.inactiveSessionsRevoked} nonaktif, ${r.staleSessionsRevoked} usang, ${r.duplicateSessionsRevoked} duplikat diputus.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>
+                Putus Sesi Berisiko ({securityRbacAuditDigest.sessionIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {securityRbacAuditDigest.auditIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealAuditLogAndAnomalies({
+                  issues: securityRbacAuditDigest.auditIssues,
+                  centralAuditLogs,
+                  mergeSessionRecords,
+                  anomalyReport,
+                  onUpdateCentralAuditLogs,
+                  onTriggerAnomalyScan,
+                  actorName: currentAdminName || 'Auditor Sistem YPPLN',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Audit dirapikan: ${r.mergeLogsBackfilled} backfill merge, ${r.anomaliesAutoMarked} anomali ditandai, scan ulang selesai.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>
+                Audit &amp; Anomali ({securityRbacAuditDigest.auditIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('listAccount')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            List Account
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('karyawan')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Hak Akses &amp; Login
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('auditLog')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Audit Log</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

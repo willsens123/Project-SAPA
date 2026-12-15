@@ -10,21 +10,52 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { JenisPerubahanDharmaPatronItem } from '../types';
+import {
+  AppView,
+  DharmaPatronRutinItem,
+  JenisPerubahanDharmaPatronItem,
+  MutasiItem,
+  OrganisasiItem,
+} from '../types';
+import { IdentitasItem } from '../identitasData';
+import { DonasiOrder } from '../donasiData';
 import { AddEditJenisPerubahanDPRModal } from './AddEditJenisPerubahanDPRModal';
+import { DharmaPatronAuditControlPanel } from './DharmaPatronAuditControlPanel';
 
 interface JenisPerubahanDharmaPatronTableProps {
   items: JenisPerubahanDharmaPatronItem[];
   onSaveItem: (item: JenisPerubahanDharmaPatronItem) => void;
+  onBulkSaveItems?: (updated: JenisPerubahanDharmaPatronItem[]) => void;
   onDeleteItem: (id: string) => void;
   onShowToast?: (msg: string) => void;
+  dharmaPatronList?: DharmaPatronRutinItem[];
+  donasiOrders?: DonasiOrder[];
+  mutasiItems?: MutasiItem[];
+  identitasList?: IdentitasItem[];
+  organisasiList?: OrganisasiItem[];
+  currentActorName?: string;
+  onBulkSavePatrons?: (updated: DharmaPatronRutinItem[]) => void;
+  onUpdateDonasiOrders?: (updated: DonasiOrder[]) => void;
+  onUpdateMutasiItems?: (updated: MutasiItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const JenisPerubahanDharmaPatronTable: React.FC<JenisPerubahanDharmaPatronTableProps> = ({
   items,
   onSaveItem,
+  onBulkSaveItems,
   onDeleteItem,
   onShowToast,
+  dharmaPatronList = [],
+  donasiOrders = [],
+  mutasiItems = [],
+  identitasList = [],
+  organisasiList = [],
+  currentActorName,
+  onBulkSavePatrons,
+  onUpdateDonasiOrders,
+  onUpdateMutasiItems,
+  onNavigateView,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -170,6 +201,24 @@ export const JenisPerubahanDharmaPatronTable: React.FC<JenisPerubahanDharmaPatro
           <span>Add</span>
         </button>
       </div>
+
+      {/* Integrated Kendali Master Jenis Perubahan & Komitmen Dharma Patron */}
+      <DharmaPatronAuditControlPanel
+        mode="jenis_perubahan"
+        patrons={dharmaPatronList}
+        donasiOrders={donasiOrders}
+        mutasiItems={mutasiItems}
+        identitasList={identitasList}
+        organisasiList={organisasiList}
+        jenisPerubahanList={items}
+        currentActorName={currentActorName}
+        onUpdatePatrons={onBulkSavePatrons}
+        onUpdateDonasiOrders={onUpdateDonasiOrders}
+        onUpdateMutasiItems={onUpdateMutasiItems}
+        onUpdateJenisPerubahan={onBulkSaveItems}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
 
       {/* Table Section matching image.png exactly */}
       <div className="w-full max-w-xl">
