@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { EyeOff, Search, SlidersHorizontal, Plus, MoreVertical, X, Edit2, Trash2, ShoppingCart } from 'lucide-react';
 import { SubJenisItemSalurItem, JenisItemSalurItem } from '../types';
+import { PosPemasukanSubJenisMapping } from '../posPemasukanSubJenisData';
 
 interface SubJenisItemSalurTableProps {
   items: SubJenisItemSalurItem[];
   jenisItemList?: JenisItemSalurItem[];
+  posPemasukanSubJenisList?: PosPemasukanSubJenisMapping[];
   onAddClick: () => void;
   onEditItem: (item: SubJenisItemSalurItem) => void;
   onDeleteItem: (id: string) => void;
@@ -13,6 +15,7 @@ interface SubJenisItemSalurTableProps {
 export const SubJenisItemSalurTable: React.FC<SubJenisItemSalurTableProps> = ({
   items,
   jenisItemList = [],
+  posPemasukanSubJenisList = [],
   onAddClick,
   onEditItem,
   onDeleteItem,
@@ -136,7 +139,7 @@ export const SubJenisItemSalurTable: React.FC<SubJenisItemSalurTableProps> = ({
                 <th className="py-4 px-6">Sub-Jenis Item</th>
                 <th className="py-4 px-6">Jenis Item</th>
                 <th className="py-4 px-6">Kode</th>
-                <th className="py-4 px-6 text-center w-24"></th>
+                <th className="py-4 px-6">Pos Pemasukan</th>
                 <th className="py-4 px-6 text-right w-16"></th>
               </tr>
             </thead>
@@ -200,9 +203,29 @@ export const SubJenisItemSalurTable: React.FC<SubJenisItemSalurTableProps> = ({
                         {item.kode}
                       </td>
 
-                      {/* Column 4: Dash '-' */}
-                      <td className="py-4 px-6 text-center text-slate-400 text-base font-normal">
-                        -
+                      {/* Column 4: Live Pos Pemasukan Mapping */}
+                      <td className="py-4 px-6 text-xs">
+                        {(() => {
+                          const mapped = posPemasukanSubJenisList.find(
+                            (m) =>
+                              m.sourceModule === 'S-SALUR' &&
+                              (m.subJenisId === item.id ||
+                                m.namaSubJenis.toLowerCase().trim() ===
+                                  item.namaSubJenis.toLowerCase().trim())
+                          );
+                          if (mapped) {
+                            return (
+                              <span className="font-semibold text-teal-700">
+                                {mapped.namaPosPemasukan}
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="font-semibold text-rose-600">
+                              Belum Dipetakan
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       {/* Column 5: 3-dots action menu */}

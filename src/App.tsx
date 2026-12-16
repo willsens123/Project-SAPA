@@ -218,6 +218,7 @@ import {
   autoCreateCoaForJenisProyek,
   autoDeleteCoaForJenisProyek,
 } from './jenisProyekCoaHelper';
+import { SalurMasterGovernancePanel } from './components/SalurMasterGovernancePanel';
 import { RincianMutasiView } from './components/RincianMutasiView';
 import { RekonsiliasiMutasiView } from './components/RekonsiliasiMutasiView';
 import {
@@ -397,6 +398,11 @@ import {
   getJenisViaAjarFromStorage,
   saveJenisViaAjarToStorage,
 } from './viaAjarData';
+import {
+  ChannelViaRekeningControlPanel,
+  ChannelViaRekeningPanelMode,
+} from './components/ChannelViaRekeningControlPanel';
+import { AjarMasterGovernancePanel } from './components/AjarMasterGovernancePanel';
 import { ItemDonasiView } from './components/ItemDonasiView';
 import { ItemAjarView } from './components/ItemAjarView';
 import { TransaksiAjarDashboard } from './components/TransaksiAjarDashboard';
@@ -7256,6 +7262,31 @@ export default function App() {
               onTriggerAnomalyScan={handleTriggerAnomalyScan}
               currentSessionId={activeSessionIdRef.current}
               onBulkUpdateLoginActivityLogs={handleBulkUpdateLoginActivityLogs}
+              viaSalurList={viaSalurList}
+              jenisViaSalurList={jenisViaSalurList}
+              jenisViaDonasiList={jenisViaDonasiList}
+              viaAjarList={viaAjarList}
+              jenisViaAjarList={jenisViaAjarList}
+              onUpdateViaSalurList={setViaSalurList}
+              onUpdateJenisViaSalurList={setJenisViaSalurList}
+              onUpdateJenisViaDonasiList={setJenisViaDonasiList}
+              onUpdateViaAjarList={setViaAjarList}
+              onUpdateJenisViaAjarList={setJenisViaAjarList}
+              subJenisAjarList={subJenisAjarList}
+              jenisAcaraAjarList={jenisAcaraAjarList}
+              pengisiAcaraAjarList={pengisiAcaraAjarList}
+              onUpdateSubJenisAjarList={setSubJenisAjarList}
+              onUpdateJenisAcaraAjarList={setJenisAcaraAjarList}
+              onUpdatePengisiAcaraAjarList={setPengisiAcaraAjarList}
+              onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+              jenisItemSalurList={jenisItemList}
+              subJenisItemSalurList={subJenisItemList}
+              jenisKategoriSalurList={jenisKategoriList}
+              kategoriItemSalurList={kategoriItemList}
+              onUpdateJenisItemSalurList={setJenisItemList}
+              onUpdateSubJenisItemSalurList={setSubJenisItemList}
+              onUpdateJenisKategoriSalurList={setJenisKategoriList}
+              onUpdateKategoriItemSalurList={setKategoriItemList}
             />
           )}
 
@@ -7694,7 +7725,36 @@ export default function App() {
 
           {/* View: Rekening Bank Dashboard matching exact user image */}
           {currentView === 'rekening' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <ChannelViaRekeningControlPanel
+                mode="rekening"
+                viaSalurList={viaSalurList}
+                jenisViaSalurList={jenisViaSalurList}
+                viaDonasiList={viaDonasiList}
+                jenisViaDonasiList={jenisViaDonasiList}
+                viaAjarList={viaAjarList}
+                jenisViaAjarList={jenisViaAjarList}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                rekeningList={rekeningList}
+                kumpulanRekeningList={kumpulanRekeningList}
+                posKeuanganList={reconciledPosKeuanganList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Rekening')}
+                onUpdateViaSalurList={setViaSalurList}
+                onUpdateJenisViaSalurList={setJenisViaSalurList}
+                onUpdateViaDonasiList={setViaDonasiList}
+                onUpdateJenisViaDonasiList={setJenisViaDonasiList}
+                onUpdateViaAjarList={setViaAjarList}
+                onUpdateJenisViaAjarList={setJenisViaAjarList}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
+              />
               <RekeningDashboard
                 items={rekeningList}
                 onAddClick={() => {
@@ -8202,7 +8262,36 @@ export default function App() {
 
           {/* View: Kumpulan Rekening Table */}
           {currentView === 'kumpulanRekening' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <ChannelViaRekeningControlPanel
+                mode="kumpulan_rekening"
+                viaSalurList={viaSalurList}
+                jenisViaSalurList={jenisViaSalurList}
+                viaDonasiList={viaDonasiList}
+                jenisViaDonasiList={jenisViaDonasiList}
+                viaAjarList={viaAjarList}
+                jenisViaAjarList={jenisViaAjarList}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                rekeningList={rekeningList}
+                kumpulanRekeningList={kumpulanRekeningList}
+                posKeuanganList={reconciledPosKeuanganList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Rekening')}
+                onUpdateViaSalurList={setViaSalurList}
+                onUpdateJenisViaSalurList={setJenisViaSalurList}
+                onUpdateViaDonasiList={setViaDonasiList}
+                onUpdateJenisViaDonasiList={setJenisViaDonasiList}
+                onUpdateViaAjarList={setViaAjarList}
+                onUpdateJenisViaAjarList={setJenisViaAjarList}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
+              />
               <KumpulanRekeningTable
                 items={kumpulanRekeningList}
                 identitasList={identitasList}
@@ -9331,12 +9420,27 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <ItemSalurView
                 items={salurItems}
+                salurOrders={salurOrders}
                 identitasList={identitasList}
                 volunteerSSebarList={volunteerSSebarList}
                 onBulkSaveVolunteers={handleBulkSaveVolunteerSSebar}
                 currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
+                jenisItemList={jenisItemList}
                 subJenisList={subJenisItemList}
+                jenisKategoriList={jenisKategoriList}
+                kategoriItemList={kategoriItemList}
+                posPemasukanList={posPemasukanList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
+                coaList={coaList}
+                onUpdateSalurItems={setSalurItems}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateJenisItemList={setJenisItemList}
                 onUpdateSubJenisList={setSubJenisItemList}
+                onUpdateJenisKategoriList={setJenisKategoriList}
+                onUpdateKategoriItemList={setKategoriItemList}
+                onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+                onUpdateCoaList={handleUpdateCoaList}
+                onNavigateView={handleNavigateView}
                 onAddNewItem={() => setCurrentView('formItemSalur')}
                 onDeleteItem={(id) => {
                   const targetItem = salurItems.find((it) => it.id === id);
@@ -9715,7 +9819,30 @@ export default function App() {
 
           {/* View: Table Jenis Item S-SALUR */}
           {currentView === 'jenisItemSalur' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <SalurMasterGovernancePanel
+                mode="jenis_item"
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                jenisItemList={jenisItemList}
+                subJenisItemList={subJenisItemList}
+                jenisKategoriList={jenisKategoriList}
+                kategoriItemList={kategoriItemList}
+                posPemasukanList={posPemasukanList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
+                coaList={coaList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
+                onUpdateSalurItems={setSalurItems}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateJenisItemList={setJenisItemList}
+                onUpdateSubJenisItemList={setSubJenisItemList}
+                onUpdateJenisKategoriList={setJenisKategoriList}
+                onUpdateKategoriItemList={setKategoriItemList}
+                onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+                onUpdateCoaList={handleUpdateCoaList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <JenisItemSalurTable
                 items={jenisItemList}
                 onAddClick={() => {
@@ -9733,10 +9860,34 @@ export default function App() {
 
           {/* View: Table Sub-Jenis Item S-SALUR */}
           {currentView === 'subJenisItemSalur' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <SalurMasterGovernancePanel
+                mode="sub_jenis_item"
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                jenisItemList={jenisItemList}
+                subJenisItemList={subJenisItemList}
+                jenisKategoriList={jenisKategoriList}
+                kategoriItemList={kategoriItemList}
+                posPemasukanList={posPemasukanList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
+                coaList={coaList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
+                onUpdateSalurItems={setSalurItems}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateJenisItemList={setJenisItemList}
+                onUpdateSubJenisItemList={setSubJenisItemList}
+                onUpdateJenisKategoriList={setJenisKategoriList}
+                onUpdateKategoriItemList={setKategoriItemList}
+                onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+                onUpdateCoaList={handleUpdateCoaList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <SubJenisItemSalurTable
                 items={subJenisItemList}
                 jenisItemList={jenisItemList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
                 onAddClick={() => {
                   setEditingSubJenisItem(null);
                   setIsAddSubJenisItemOpen(true);
@@ -9752,7 +9903,30 @@ export default function App() {
 
           {/* View: Table Kategori Item S-SALUR */}
           {currentView === 'kategoriItemSalur' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <SalurMasterGovernancePanel
+                mode="kategori_item"
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                jenisItemList={jenisItemList}
+                subJenisItemList={subJenisItemList}
+                jenisKategoriList={jenisKategoriList}
+                kategoriItemList={kategoriItemList}
+                posPemasukanList={posPemasukanList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
+                coaList={coaList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
+                onUpdateSalurItems={setSalurItems}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateJenisItemList={setJenisItemList}
+                onUpdateSubJenisItemList={setSubJenisItemList}
+                onUpdateJenisKategoriList={setJenisKategoriList}
+                onUpdateKategoriItemList={setKategoriItemList}
+                onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+                onUpdateCoaList={handleUpdateCoaList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <KategoriItemSalurTable
                 items={kategoriItemList}
                 jenisKategoriList={jenisKategoriList}
@@ -9771,7 +9945,30 @@ export default function App() {
 
           {/* View: Table Jenis Kategori Item S-SALUR */}
           {currentView === 'jenisKategoriItemSalur' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <SalurMasterGovernancePanel
+                mode="jenis_kategori"
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                jenisItemList={jenisItemList}
+                subJenisItemList={subJenisItemList}
+                jenisKategoriList={jenisKategoriList}
+                kategoriItemList={kategoriItemList}
+                posPemasukanList={posPemasukanList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
+                coaList={coaList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
+                onUpdateSalurItems={setSalurItems}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateJenisItemList={setJenisItemList}
+                onUpdateSubJenisItemList={setSubJenisItemList}
+                onUpdateJenisKategoriList={setJenisKategoriList}
+                onUpdateKategoriItemList={setKategoriItemList}
+                onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+                onUpdateCoaList={handleUpdateCoaList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <JenisKategoriItemSalurTable
                 items={jenisKategoriList}
                 onAddClick={() => {
@@ -9789,7 +9986,36 @@ export default function App() {
 
           {/* View: Table Via Transaksi S-SALUR */}
           {currentView === 'viaTransaksiSalur' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <ChannelViaRekeningControlPanel
+                mode="via_salur"
+                viaSalurList={viaSalurList}
+                jenisViaSalurList={jenisViaSalurList}
+                viaDonasiList={viaDonasiList}
+                jenisViaDonasiList={jenisViaDonasiList}
+                viaAjarList={viaAjarList}
+                jenisViaAjarList={jenisViaAjarList}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                rekeningList={rekeningList}
+                kumpulanRekeningList={kumpulanRekeningList}
+                posKeuanganList={reconciledPosKeuanganList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
+                onUpdateViaSalurList={setViaSalurList}
+                onUpdateJenisViaSalurList={setJenisViaSalurList}
+                onUpdateViaDonasiList={setViaDonasiList}
+                onUpdateJenisViaDonasiList={setJenisViaDonasiList}
+                onUpdateViaAjarList={setViaAjarList}
+                onUpdateJenisViaAjarList={setJenisViaAjarList}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
+              />
               <ViaTransaksiSalurTable
                 items={viaSalurList}
                 onAddClick={() => {
@@ -9807,7 +10033,36 @@ export default function App() {
 
           {/* View: Table Jenis Via Transaksi S-SALUR */}
           {currentView === 'jenisViaTransaksiSalur' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <ChannelViaRekeningControlPanel
+                mode="via_salur"
+                viaSalurList={viaSalurList}
+                jenisViaSalurList={jenisViaSalurList}
+                viaDonasiList={viaDonasiList}
+                jenisViaDonasiList={jenisViaDonasiList}
+                viaAjarList={viaAjarList}
+                jenisViaAjarList={jenisViaAjarList}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                rekeningList={rekeningList}
+                kumpulanRekeningList={kumpulanRekeningList}
+                posKeuanganList={reconciledPosKeuanganList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin S-SALUR')}
+                onUpdateViaSalurList={setViaSalurList}
+                onUpdateJenisViaSalurList={setJenisViaSalurList}
+                onUpdateViaDonasiList={setViaDonasiList}
+                onUpdateJenisViaDonasiList={setJenisViaDonasiList}
+                onUpdateViaAjarList={setViaAjarList}
+                onUpdateJenisViaAjarList={setJenisViaAjarList}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
+              />
               <JenisViaTransaksiSalurTable
                 items={jenisViaSalurList}
                 onAddClick={() => {
@@ -9825,7 +10080,36 @@ export default function App() {
 
           {/* View: Table Via Transaksi D-DONASI */}
           {currentView === 'viaTransaksiDonasi' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <ChannelViaRekeningControlPanel
+                mode="via_donasi"
+                viaSalurList={viaSalurList}
+                jenisViaSalurList={jenisViaSalurList}
+                viaDonasiList={viaDonasiList}
+                jenisViaDonasiList={jenisViaDonasiList}
+                viaAjarList={viaAjarList}
+                jenisViaAjarList={jenisViaAjarList}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                rekeningList={rekeningList}
+                kumpulanRekeningList={kumpulanRekeningList}
+                posKeuanganList={reconciledPosKeuanganList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Donasi')}
+                onUpdateViaSalurList={setViaSalurList}
+                onUpdateJenisViaSalurList={setJenisViaSalurList}
+                onUpdateViaDonasiList={setViaDonasiList}
+                onUpdateJenisViaDonasiList={setJenisViaDonasiList}
+                onUpdateViaAjarList={setViaAjarList}
+                onUpdateJenisViaAjarList={setJenisViaAjarList}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
+              />
               <ViaTransaksiDonasiTable
                 items={viaDonasiList}
                 onAddClick={() => {
@@ -9854,7 +10138,36 @@ export default function App() {
 
           {/* View: Table Jenis Via Transaksi D-DONASI */}
           {currentView === 'jenisViaTransaksiDonasi' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <ChannelViaRekeningControlPanel
+                mode="via_donasi"
+                viaSalurList={viaSalurList}
+                jenisViaSalurList={jenisViaSalurList}
+                viaDonasiList={viaDonasiList}
+                jenisViaDonasiList={jenisViaDonasiList}
+                viaAjarList={viaAjarList}
+                jenisViaAjarList={jenisViaAjarList}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                rekeningList={rekeningList}
+                kumpulanRekeningList={kumpulanRekeningList}
+                posKeuanganList={reconciledPosKeuanganList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Donasi')}
+                onUpdateViaSalurList={setViaSalurList}
+                onUpdateJenisViaSalurList={setJenisViaSalurList}
+                onUpdateViaDonasiList={setViaDonasiList}
+                onUpdateJenisViaDonasiList={setJenisViaDonasiList}
+                onUpdateViaAjarList={setViaAjarList}
+                onUpdateJenisViaAjarList={setJenisViaAjarList}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
+              />
               <JenisViaTransaksiDonasiTable
                 items={jenisViaDonasiList}
                 onAddClick={() => {
@@ -10030,7 +10343,36 @@ export default function App() {
 
           {/* View: Table Via Transaksi A-AJAR */}
           {currentView === 'viaTransaksiAjar' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <ChannelViaRekeningControlPanel
+                mode="via_ajar"
+                viaSalurList={viaSalurList}
+                jenisViaSalurList={jenisViaSalurList}
+                viaDonasiList={viaDonasiList}
+                jenisViaDonasiList={jenisViaDonasiList}
+                viaAjarList={viaAjarList}
+                jenisViaAjarList={jenisViaAjarList}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                rekeningList={rekeningList}
+                kumpulanRekeningList={kumpulanRekeningList}
+                posKeuanganList={reconciledPosKeuanganList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Edukasi')}
+                onUpdateViaSalurList={setViaSalurList}
+                onUpdateJenisViaSalurList={setJenisViaSalurList}
+                onUpdateViaDonasiList={setViaDonasiList}
+                onUpdateJenisViaDonasiList={setJenisViaDonasiList}
+                onUpdateViaAjarList={setViaAjarList}
+                onUpdateJenisViaAjarList={setJenisViaAjarList}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
+              />
               <ViaTransaksiAjarTable
                 items={viaAjarList}
                 onAddClick={() => {
@@ -10048,7 +10390,36 @@ export default function App() {
 
           {/* View: Table Jenis Via Transaksi A-AJAR */}
           {currentView === 'jenisViaTransaksiAjar' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <ChannelViaRekeningControlPanel
+                mode="via_ajar"
+                viaSalurList={viaSalurList}
+                jenisViaSalurList={jenisViaSalurList}
+                viaDonasiList={viaDonasiList}
+                jenisViaDonasiList={jenisViaDonasiList}
+                viaAjarList={viaAjarList}
+                jenisViaAjarList={jenisViaAjarList}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                rekeningList={rekeningList}
+                kumpulanRekeningList={kumpulanRekeningList}
+                posKeuanganList={reconciledPosKeuanganList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Edukasi')}
+                onUpdateViaSalurList={setViaSalurList}
+                onUpdateJenisViaSalurList={setJenisViaSalurList}
+                onUpdateViaDonasiList={setViaDonasiList}
+                onUpdateJenisViaDonasiList={setJenisViaDonasiList}
+                onUpdateViaAjarList={setViaAjarList}
+                onUpdateJenisViaAjarList={setJenisViaAjarList}
+                onUpdateSalurOrders={handleUpdateSalurOrders}
+                onUpdateDonasiOrders={handleUpdateDonasiOrders}
+                onUpdateTransaksiAjar={handleUpdateTransaksiAjar}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onUpdateKumpulanRekeningList={handleBulkUpdateKumpulanRekening}
+                onNavigateView={handleNavigateView}
+                onShowToast={showToast}
+              />
               <JenisViaTransaksiAjarTable
                 items={jenisViaAjarList}
                 onAddClick={() => {
@@ -10075,6 +10446,18 @@ export default function App() {
                 onUpdateSubJenisList={setSubJenisAjarList}
                 projects={projects}
                 currentActorName={formatAuditActorName(authenticatedUser, 'Admin A-AJAR')}
+                jenisAcaraAjarList={jenisAcaraAjarList}
+                pengisiAcaraAjarList={pengisiAcaraAjarList}
+                posPemasukanList={posPemasukanList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
+                transaksiAjarList={transaksiAjarList}
+                karyawanList={karyawanList}
+                volunteerAJarList={volunteerAJarList}
+                onUpdateJenisAcaraAjarList={setJenisAcaraAjarList}
+                onUpdatePengisiAcaraAjarList={setPengisiAcaraAjarList}
+                onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+                onUpdateTransaksiAjar={setTransaksiAjarList}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -10111,6 +10494,27 @@ export default function App() {
           {/* View: Table Sub-Jenis Item A-AJAR matching Image 1 */}
           {currentView === 'subJenisItemAjar' && (
             <div className="mt-2 sm:mt-4">
+              <AjarMasterGovernancePanel
+                mode="sub_jenis"
+                subJenisAjarList={subJenisAjarList}
+                jenisAcaraAjarList={jenisAcaraAjarList}
+                pengisiAcaraAjarList={pengisiAcaraAjarList}
+                posPemasukanList={posPemasukanList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
+                transaksiAjarList={transaksiAjarList}
+                identitasList={identitasList}
+                karyawanList={karyawanList}
+                volunteerAJarList={volunteerAJarList}
+                projects={projects}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin A-AJAR')}
+                onUpdateSubJenisAjarList={setSubJenisAjarList}
+                onUpdateJenisAcaraAjarList={setJenisAcaraAjarList}
+                onUpdatePengisiAcaraAjarList={setPengisiAcaraAjarList}
+                onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+                onUpdateTransaksiAjar={setTransaksiAjarList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <SubJenisItemAjarTable
                 items={subJenisAjarList}
                 onAddClick={() => {
@@ -10130,6 +10534,27 @@ export default function App() {
           {/* View: Table Jenis Acara Item A-AJAR matching Image 2 */}
           {currentView === 'jenisAcaraItemAjar' && (
             <div className="mt-2 sm:mt-4">
+              <AjarMasterGovernancePanel
+                mode="jenis_acara"
+                subJenisAjarList={subJenisAjarList}
+                jenisAcaraAjarList={jenisAcaraAjarList}
+                pengisiAcaraAjarList={pengisiAcaraAjarList}
+                posPemasukanList={posPemasukanList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
+                transaksiAjarList={transaksiAjarList}
+                identitasList={identitasList}
+                karyawanList={karyawanList}
+                volunteerAJarList={volunteerAJarList}
+                projects={projects}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin A-AJAR')}
+                onUpdateSubJenisAjarList={setSubJenisAjarList}
+                onUpdateJenisAcaraAjarList={setJenisAcaraAjarList}
+                onUpdatePengisiAcaraAjarList={setPengisiAcaraAjarList}
+                onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+                onUpdateTransaksiAjar={setTransaksiAjarList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <JenisAcaraItemAjarTable
                 items={jenisAcaraAjarList}
                 onAddClick={() => {
@@ -10149,6 +10574,27 @@ export default function App() {
           {/* View: Table Pengisi Acara Item A-AJAR matching user image */}
           {currentView === 'pengisiAcaraItemAjar' && (
             <div className="mt-2 sm:mt-4">
+              <AjarMasterGovernancePanel
+                mode="pengisi_acara"
+                subJenisAjarList={subJenisAjarList}
+                jenisAcaraAjarList={jenisAcaraAjarList}
+                pengisiAcaraAjarList={pengisiAcaraAjarList}
+                posPemasukanList={posPemasukanList}
+                posPemasukanSubJenisList={posPemasukanSubJenisList}
+                transaksiAjarList={transaksiAjarList}
+                identitasList={identitasList}
+                karyawanList={karyawanList}
+                volunteerAJarList={volunteerAJarList}
+                projects={projects}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin A-AJAR')}
+                onUpdateSubJenisAjarList={setSubJenisAjarList}
+                onUpdateJenisAcaraAjarList={setJenisAcaraAjarList}
+                onUpdatePengisiAcaraAjarList={setPengisiAcaraAjarList}
+                onUpdatePosPemasukanSubJenisList={setPosPemasukanSubJenisList}
+                onUpdateTransaksiAjar={setTransaksiAjarList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <PengisiAcaraItemAjarTable
                 items={pengisiAcaraAjarList}
                 onAddClick={() => {

@@ -5,7 +5,10 @@ import {
   KategoriItemSalurItem,
 } from './types';
 
+export const JENIS_ITEM_SALUR_STORAGE_KEY = 'master_jenis_item_salur_v1';
 export const SUB_JENIS_ITEM_SALUR_STORAGE_KEY = 'master_sub_jenis_item_salur_v1';
+export const JENIS_KATEGORI_SALUR_STORAGE_KEY = 'master_jenis_kategori_salur_v1';
+export const KATEGORI_ITEM_SALUR_STORAGE_KEY = 'master_kategori_item_salur_v1';
 
 export const INITIAL_JENIS_ITEM_SALUR: JenisItemSalurItem[] = [
   {

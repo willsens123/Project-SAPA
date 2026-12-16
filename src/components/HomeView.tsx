@@ -91,14 +91,18 @@ import {
   AuditAnomalyJobReport,
   CentralAuditLogEntry,
   DuplicatePair,
+  JenisItemSalurItem,
+  JenisKategoriItemSalurItem,
   JenisNonProyekItem,
   JenisPanggilanItem,
   JenisProyekItem,
+  KategoriItemSalurItem,
   LoginActivityRecord,
   MengenalYpplnItem,
   MergeSessionRecord,
   PekerjaanItem,
   RbacPolicyConfig,
+  SubJenisItemSalurItem,
   TemplatePMItem,
   TriyanaItem,
 } from '../types';
@@ -109,10 +113,24 @@ import { HariKhususItem } from '../hariKhususData';
 import { QuickReplyItem } from '../quickReplyData';
 import { FaqItem, TentangFaqItem } from '../faqData';
 import { SubJenisItemDonasiItem } from '../subJenisDonasiData';
-import { ViaTransaksiDonasiItem } from '../viaDonasiData';
+import {
+  JenisViaDonasiItem,
+  ViaTransaksiDonasiItem,
+} from '../viaDonasiData';
+import {
+  JenisViaSalurItem,
+  ViaTransaksiSalurItem,
+} from '../viaSalurData';
+import {
+  JenisViaAjarItem,
+  ViaTransaksiAjarItem,
+} from '../viaAjarData';
 import { AgenResiItem } from '../agenResiData';
 import { KumpulanRekeningItem } from '../kumpulanRekeningData';
 import { KelompokBiayaCoaItem } from '../kelompokBiayaCoaData';
+import { SubJenisItemAjarItem } from '../subJenisAjarData';
+import { JenisAcaraItemAjarItem } from '../jenisAcaraAjarData';
+import { PengisiAcaraItemAjarItem } from '../pengisiAcaraAjarData';
 
 interface PersonalNote {
   id: string;
@@ -246,6 +264,35 @@ interface HomeViewProps {
   onTriggerAnomalyScan?: () => void;
   currentSessionId?: string;
   onBulkUpdateLoginActivityLogs?: (updated: LoginActivityRecord[]) => void;
+  viaSalurList?: ViaTransaksiSalurItem[];
+  jenisViaSalurList?: JenisViaSalurItem[];
+  jenisViaDonasiList?: JenisViaDonasiItem[];
+  viaAjarList?: ViaTransaksiAjarItem[];
+  jenisViaAjarList?: JenisViaAjarItem[];
+  onUpdateViaSalurList?: (updated: ViaTransaksiSalurItem[]) => void;
+  onUpdateJenisViaSalurList?: (updated: JenisViaSalurItem[]) => void;
+  onUpdateJenisViaDonasiList?: (updated: JenisViaDonasiItem[]) => void;
+  onUpdateViaAjarList?: (updated: ViaTransaksiAjarItem[]) => void;
+  onUpdateJenisViaAjarList?: (updated: JenisViaAjarItem[]) => void;
+  subJenisAjarList?: SubJenisItemAjarItem[];
+  jenisAcaraAjarList?: JenisAcaraItemAjarItem[];
+  pengisiAcaraAjarList?: PengisiAcaraItemAjarItem[];
+  onUpdateSubJenisAjarList?: (updated: SubJenisItemAjarItem[]) => void;
+  onUpdateJenisAcaraAjarList?: (updated: JenisAcaraItemAjarItem[]) => void;
+  onUpdatePengisiAcaraAjarList?: (updated: PengisiAcaraItemAjarItem[]) => void;
+  onUpdatePosPemasukanSubJenisList?: (
+    updated: PosPemasukanSubJenisMapping[]
+  ) => void;
+  jenisItemSalurList?: JenisItemSalurItem[];
+  subJenisItemSalurList?: SubJenisItemSalurItem[];
+  jenisKategoriSalurList?: JenisKategoriItemSalurItem[];
+  kategoriItemSalurList?: KategoriItemSalurItem[];
+  onUpdateJenisItemSalurList?: (updated: JenisItemSalurItem[]) => void;
+  onUpdateSubJenisItemSalurList?: (updated: SubJenisItemSalurItem[]) => void;
+  onUpdateJenisKategoriSalurList?: (
+    updated: JenisKategoriItemSalurItem[]
+  ) => void;
+  onUpdateKategoriItemSalurList?: (updated: KategoriItemSalurItem[]) => void;
 }
 
 const MONTH_NAMES = [
@@ -416,6 +463,31 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onTriggerAnomalyScan,
   currentSessionId = '',
   onBulkUpdateLoginActivityLogs,
+  viaSalurList,
+  jenisViaSalurList,
+  jenisViaDonasiList,
+  viaAjarList,
+  jenisViaAjarList,
+  onUpdateViaSalurList,
+  onUpdateJenisViaSalurList,
+  onUpdateJenisViaDonasiList,
+  onUpdateViaAjarList,
+  onUpdateJenisViaAjarList,
+  subJenisAjarList,
+  jenisAcaraAjarList,
+  pengisiAcaraAjarList,
+  onUpdateSubJenisAjarList,
+  onUpdateJenisAcaraAjarList,
+  onUpdatePengisiAcaraAjarList,
+  onUpdatePosPemasukanSubJenisList,
+  jenisItemSalurList,
+  subJenisItemSalurList,
+  jenisKategoriSalurList,
+  kategoriItemSalurList,
+  onUpdateJenisItemSalurList,
+  onUpdateSubJenisItemSalurList,
+  onUpdateJenisKategoriSalurList,
+  onUpdateKategoriItemSalurList,
 }) => {
   // Modal states
   const [isChangeUserOpen, setIsChangeUserOpen] = useState(false);
@@ -1278,6 +1350,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onTriggerAnomalyScan={onTriggerAnomalyScan}
         currentSessionId={currentSessionId}
         onBulkUpdateLoginActivityLogs={onBulkUpdateLoginActivityLogs}
+        viaSalurList={viaSalurList}
+        jenisViaSalurList={jenisViaSalurList}
+        jenisViaDonasiList={jenisViaDonasiList}
+        viaAjarList={viaAjarList}
+        jenisViaAjarList={jenisViaAjarList}
+        onUpdateViaSalurList={onUpdateViaSalurList}
+        onUpdateJenisViaSalurList={onUpdateJenisViaSalurList}
+        onUpdateJenisViaDonasiList={onUpdateJenisViaDonasiList}
+        onUpdateViaAjarList={onUpdateViaAjarList}
+        onUpdateJenisViaAjarList={onUpdateJenisViaAjarList}
+        posPemasukanSubJenisList={posPemasukanSubJenisList}
+        subJenisAjarList={subJenisAjarList}
+        jenisAcaraAjarList={jenisAcaraAjarList}
+        pengisiAcaraAjarList={pengisiAcaraAjarList}
+        onUpdateSubJenisAjarList={onUpdateSubJenisAjarList}
+        onUpdateJenisAcaraAjarList={onUpdateJenisAcaraAjarList}
+        onUpdatePengisiAcaraAjarList={onUpdatePengisiAcaraAjarList}
+        onUpdatePosPemasukanSubJenisList={onUpdatePosPemasukanSubJenisList}
+        jenisItemSalurList={jenisItemSalurList}
+        subJenisItemSalurList={subJenisItemSalurList}
+        jenisKategoriSalurList={jenisKategoriSalurList}
+        kategoriItemSalurList={kategoriItemSalurList}
+        onUpdateJenisItemSalurList={onUpdateJenisItemSalurList}
+        onUpdateSubJenisItemSalurList={onUpdateSubJenisItemSalurList}
+        onUpdateJenisKategoriSalurList={onUpdateJenisKategoriSalurList}
+        onUpdateKategoriItemSalurList={onUpdateKategoriItemSalurList}
       />
 
       {/* ============================================================== */}

@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   BarChart3,
   Bell,
+  BookOpen,
   CalendarCheck2,
   CheckCircle2,
   Clock,
@@ -13,8 +14,10 @@ import {
   HeartHandshake,
   History,
   KeyRound,
+  Layers,
   ListTodo,
   MessageCircle,
+  Mic,
   Package,
   Receipt,
   RefreshCw,
@@ -25,6 +28,7 @@ import {
   ShoppingCart,
   Sparkles,
   Truck,
+  Users,
   Wallet,
   Warehouse,
 } from 'lucide-react';
@@ -36,11 +40,14 @@ import {
   DharmaPatronRutinItem,
   DivisiItem,
   DuplicatePair,
+  JenisItemSalurItem,
+  JenisKategoriItemSalurItem,
   JenisNonProyekItem,
   JenisPanggilanItem,
   JenisPerubahanDharmaPatronItem,
   JenisProyekItem,
   KaryawanItem,
+  KategoriItemSalurItem,
   ListPMItem,
   LoginActivityRecord,
   MengenalYpplnItem,
@@ -52,6 +59,7 @@ import {
   ProjectItem,
   RbacPolicyConfig,
   RekeningItem,
+  SubJenisItemSalurItem,
   TemplatePMItem,
   TodoTaskItem,
   TriyanaItem,
@@ -290,6 +298,67 @@ import {
   executeOneClickHealLoginSessions,
   executeOneClickHealRbacCompliance,
 } from '../utils/accountSecurityRbacAuditHelper';
+import {
+  JenisViaSalurItem,
+  ViaTransaksiSalurItem,
+  INITIAL_VIA_TRANSAKSI_SALUR,
+  INITIAL_JENIS_VIA_SALUR,
+} from '../viaSalurData';
+import {
+  JenisViaDonasiItem,
+  INITIAL_VIA_TRANSAKSI_DONASI,
+  INITIAL_JENIS_VIA_DONASI,
+} from '../viaDonasiData';
+import {
+  JenisViaAjarItem,
+  ViaTransaksiAjarItem,
+  getViaAjarFromStorage,
+  getJenisViaAjarFromStorage,
+} from '../viaAjarData';
+import {
+  CHANNEL_VIA_REKENING_AUDIT_UPDATED_EVENT,
+  buildChannelViaRekeningAuditDigest,
+  executeOneClickHealChannelMasters,
+  executeOneClickHealKumpulanRekening,
+  executeOneClickHealOrderChannelRouting,
+  executeOneClickHealRekeningMaster,
+} from '../utils/channelViaRekeningAuditHelper';
+import {
+  PosPemasukanSubJenisMapping,
+  getPosPemasukanSubJenisFromStorage,
+} from '../posPemasukanSubJenisData';
+import {
+  SubJenisItemAjarItem,
+  getSubJenisAjarFromStorage,
+} from '../subJenisAjarData';
+import {
+  JenisAcaraItemAjarItem,
+  getJenisAcaraAjarFromStorage,
+} from '../jenisAcaraAjarData';
+import {
+  PengisiAcaraItemAjarItem,
+  getPengisiAcaraAjarFromStorage,
+} from '../pengisiAcaraAjarData';
+import {
+  AJAR_MASTER_GOVERNANCE_UPDATED_EVENT,
+  buildAjarMasterGovernanceDigest,
+  executeOneClickHealItemAjarCatalog,
+  executeOneClickHealKepanitiaanAndParticipantLinks,
+  executeOneClickHealPengisiAcaraMaster,
+  executeOneClickHealSubJenisAndJenisAcara,
+} from '../utils/ajarMasterGovernanceAuditHelper';
+import {
+  SALUR_MASTER_GOVERNANCE_UPDATED_EVENT,
+  buildSalurMasterGovernanceDigest,
+  executeOneClickHealJenisSubJenisAndPos,
+  executeOneClickHealKategoriAndJenisKategori,
+  executeOneClickHealSalurCatalogAndDuplicates,
+  executeOneClickHealSalurCoaAndPosAlignment,
+  getJenisItemSalurFromStorage,
+  getJenisKategoriSalurFromStorage,
+  getKategoriItemSalurFromStorage,
+  getSubJenisItemSalurFromStorage,
+} from '../utils/salurMasterGovernanceAuditHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -400,6 +469,36 @@ interface HomeOperationalAlertsProps {
   onTriggerAnomalyScan?: () => void;
   currentSessionId?: string;
   onBulkUpdateLoginActivityLogs?: (updated: LoginActivityRecord[]) => void;
+  viaSalurList?: ViaTransaksiSalurItem[];
+  jenisViaSalurList?: JenisViaSalurItem[];
+  jenisViaDonasiList?: JenisViaDonasiItem[];
+  viaAjarList?: ViaTransaksiAjarItem[];
+  jenisViaAjarList?: JenisViaAjarItem[];
+  onUpdateViaSalurList?: (updated: ViaTransaksiSalurItem[]) => void;
+  onUpdateJenisViaSalurList?: (updated: JenisViaSalurItem[]) => void;
+  onUpdateJenisViaDonasiList?: (updated: JenisViaDonasiItem[]) => void;
+  onUpdateViaAjarList?: (updated: ViaTransaksiAjarItem[]) => void;
+  onUpdateJenisViaAjarList?: (updated: JenisViaAjarItem[]) => void;
+  posPemasukanSubJenisList?: PosPemasukanSubJenisMapping[];
+  subJenisAjarList?: SubJenisItemAjarItem[];
+  jenisAcaraAjarList?: JenisAcaraItemAjarItem[];
+  pengisiAcaraAjarList?: PengisiAcaraItemAjarItem[];
+  onUpdateSubJenisAjarList?: (updated: SubJenisItemAjarItem[]) => void;
+  onUpdateJenisAcaraAjarList?: (updated: JenisAcaraItemAjarItem[]) => void;
+  onUpdatePengisiAcaraAjarList?: (updated: PengisiAcaraItemAjarItem[]) => void;
+  onUpdatePosPemasukanSubJenisList?: (
+    updated: PosPemasukanSubJenisMapping[]
+  ) => void;
+  jenisItemSalurList?: JenisItemSalurItem[];
+  subJenisItemSalurList?: SubJenisItemSalurItem[];
+  jenisKategoriSalurList?: JenisKategoriItemSalurItem[];
+  kategoriItemSalurList?: KategoriItemSalurItem[];
+  onUpdateJenisItemSalurList?: (updated: JenisItemSalurItem[]) => void;
+  onUpdateSubJenisItemSalurList?: (updated: SubJenisItemSalurItem[]) => void;
+  onUpdateJenisKategoriSalurList?: (
+    updated: JenisKategoriItemSalurItem[]
+  ) => void;
+  onUpdateKategoriItemSalurList?: (updated: KategoriItemSalurItem[]) => void;
 }
 
 interface DueTodoAlertItem {
@@ -492,7 +591,7 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   subJenisDonasiList,
   onUpdateSubJenisDonasi,
   viaDonasiList,
-  onUpdateViaDonasiList: _onUpdateViaDonasiList,
+  onUpdateViaDonasiList,
   duplicatePairs = [],
   mergeSessionRecords = [],
   onMergePairsBatch,
@@ -530,6 +629,32 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onTriggerAnomalyScan,
   currentSessionId = '',
   onBulkUpdateLoginActivityLogs,
+  viaSalurList,
+  jenisViaSalurList,
+  jenisViaDonasiList,
+  viaAjarList,
+  jenisViaAjarList,
+  onUpdateViaSalurList,
+  onUpdateJenisViaSalurList,
+  onUpdateJenisViaDonasiList,
+  onUpdateViaAjarList,
+  onUpdateJenisViaAjarList,
+  posPemasukanSubJenisList,
+  subJenisAjarList,
+  jenisAcaraAjarList,
+  pengisiAcaraAjarList,
+  onUpdateSubJenisAjarList,
+  onUpdateJenisAcaraAjarList,
+  onUpdatePengisiAcaraAjarList,
+  onUpdatePosPemasukanSubJenisList,
+  jenisItemSalurList,
+  subJenisItemSalurList,
+  jenisKategoriSalurList,
+  kategoriItemSalurList,
+  onUpdateJenisItemSalurList,
+  onUpdateSubJenisItemSalurList,
+  onUpdateJenisKategoriSalurList,
+  onUpdateKategoriItemSalurList,
 }) => {
   const [reminderTab, setReminderTab] = useState<'todo' | 'patron' | 'komplain' | 'pm'>('todo');
   const [stockThreshold, setStockThreshold] = useState<number>(LOW_STOCK_THRESHOLD);
@@ -574,6 +699,9 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(DHARMA_PATRON_AUDIT_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(ACCOUNT_SECURITY_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(CHANNEL_VIA_REKENING_AUDIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(AJAR_MASTER_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(SALUR_MASTER_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -610,6 +738,9 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(EXPENSE_BON_POS_COA_AUDIT_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(DHARMA_PATRON_AUDIT_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(ACCOUNT_SECURITY_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(CHANNEL_VIA_REKENING_AUDIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(AJAR_MASTER_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(SALUR_MASTER_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -1360,6 +1491,152 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       mergeSessionRecords,
       anomalyReport,
       currentSessionId,
+      stokSyncTick,
+    ]
+  );
+
+  const resolvedViaSalurList = useMemo(
+    () => viaSalurList ?? INITIAL_VIA_TRANSAKSI_SALUR,
+    [viaSalurList, stokSyncTick]
+  );
+  const resolvedJenisViaSalurList = useMemo(
+    () => jenisViaSalurList ?? INITIAL_JENIS_VIA_SALUR,
+    [jenisViaSalurList, stokSyncTick]
+  );
+  const resolvedViaDonasiList = useMemo(
+    () => viaDonasiList ?? INITIAL_VIA_TRANSAKSI_DONASI,
+    [viaDonasiList, stokSyncTick]
+  );
+  const resolvedJenisViaDonasiList = useMemo(
+    () => jenisViaDonasiList ?? INITIAL_JENIS_VIA_DONASI,
+    [jenisViaDonasiList, stokSyncTick]
+  );
+  const resolvedViaAjarList = useMemo(
+    () => viaAjarList ?? getViaAjarFromStorage(),
+    [viaAjarList, stokSyncTick]
+  );
+  const resolvedJenisViaAjarList = useMemo(
+    () => jenisViaAjarList ?? getJenisViaAjarFromStorage(),
+    [jenisViaAjarList, stokSyncTick]
+  );
+
+  const channelViaRekeningDigest = useMemo(
+    () =>
+      buildChannelViaRekeningAuditDigest({
+        viaSalurList: resolvedViaSalurList,
+        jenisViaSalurList: resolvedJenisViaSalurList,
+        viaDonasiList: resolvedViaDonasiList,
+        jenisViaDonasiList: resolvedJenisViaDonasiList,
+        viaAjarList: resolvedViaAjarList,
+        jenisViaAjarList: resolvedJenisViaAjarList,
+        salurOrders,
+        donasiOrders,
+        transaksiAjarList,
+        rekeningList,
+        kumpulanRekeningList: resolvedKumpulanRekeningList,
+        posKeuanganList,
+      }),
+    [
+      resolvedViaSalurList,
+      resolvedJenisViaSalurList,
+      resolvedViaDonasiList,
+      resolvedJenisViaDonasiList,
+      resolvedViaAjarList,
+      resolvedJenisViaAjarList,
+      salurOrders,
+      donasiOrders,
+      transaksiAjarList,
+      rekeningList,
+      resolvedKumpulanRekeningList,
+      posKeuanganList,
+      stokSyncTick,
+    ]
+  );
+
+  const resolvedSubJenisAjarList = useMemo(
+    () => subJenisAjarList ?? getSubJenisAjarFromStorage(),
+    [subJenisAjarList, stokSyncTick]
+  );
+  const resolvedJenisAcaraAjarList = useMemo(
+    () => jenisAcaraAjarList ?? getJenisAcaraAjarFromStorage(),
+    [jenisAcaraAjarList, stokSyncTick]
+  );
+  const resolvedPengisiAcaraAjarList = useMemo(
+    () => pengisiAcaraAjarList ?? getPengisiAcaraAjarFromStorage(),
+    [pengisiAcaraAjarList, stokSyncTick]
+  );
+  const resolvedPosPemasukanSubJenisList = useMemo(
+    () => posPemasukanSubJenisList ?? getPosPemasukanSubJenisFromStorage(),
+    [posPemasukanSubJenisList, stokSyncTick]
+  );
+
+  const ajarMasterGovernanceDigest = useMemo(
+    () =>
+      buildAjarMasterGovernanceDigest({
+        subJenisAjarList: resolvedSubJenisAjarList,
+        jenisAcaraAjarList: resolvedJenisAcaraAjarList,
+        pengisiAcaraAjarList: resolvedPengisiAcaraAjarList,
+        posPemasukanList,
+        posPemasukanSubJenisList: resolvedPosPemasukanSubJenisList,
+        transaksiAjarList,
+        identitasList,
+        karyawanList,
+        volunteerAJarList,
+        projects,
+      }),
+    [
+      resolvedSubJenisAjarList,
+      resolvedJenisAcaraAjarList,
+      resolvedPengisiAcaraAjarList,
+      posPemasukanList,
+      resolvedPosPemasukanSubJenisList,
+      transaksiAjarList,
+      identitasList,
+      karyawanList,
+      volunteerAJarList,
+      projects,
+      stokSyncTick,
+    ]
+  );
+
+  const resolvedJenisItemSalurList = useMemo(
+    () => jenisItemSalurList ?? getJenisItemSalurFromStorage(),
+    [jenisItemSalurList, stokSyncTick]
+  );
+  const resolvedSubJenisItemSalurList = useMemo(
+    () => subJenisItemSalurList ?? getSubJenisItemSalurFromStorage(),
+    [subJenisItemSalurList, stokSyncTick]
+  );
+  const resolvedJenisKategoriSalurList = useMemo(
+    () => jenisKategoriSalurList ?? getJenisKategoriSalurFromStorage(),
+    [jenisKategoriSalurList, stokSyncTick]
+  );
+  const resolvedKategoriItemSalurList = useMemo(
+    () => kategoriItemSalurList ?? getKategoriItemSalurFromStorage(),
+    [kategoriItemSalurList, stokSyncTick]
+  );
+
+  const salurMasterGovernanceDigest = useMemo(
+    () =>
+      buildSalurMasterGovernanceDigest({
+        salurItems,
+        jenisItemList: resolvedJenisItemSalurList,
+        subJenisItemList: resolvedSubJenisItemSalurList,
+        jenisKategoriList: resolvedJenisKategoriSalurList,
+        kategoriItemList: resolvedKategoriItemSalurList,
+        posPemasukanList,
+        posPemasukanSubJenisList: resolvedPosPemasukanSubJenisList,
+        coaList,
+      }),
+    [
+      salurItems,
+      resolvedJenisItemSalurList,
+      resolvedSubJenisItemSalurList,
+      resolvedJenisKategoriSalurList,
+      resolvedKategoriItemSalurList,
+      posPemasukanList,
+      resolvedPosPemasukanSubJenisList,
+      coaList,
       stokSyncTick,
     ]
   );
@@ -5699,6 +5976,564 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Audit Log</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Terpadu Master Kanal Bayar, Via Transaksi & Rekening */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              channelViaRekeningDigest.totalIssueCount > 0
+                ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
+                : 'bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400'
+            }`}
+          >
+            <Wallet className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+              Kendali Terpadu Master Kanal Bayar, Via Transaksi &amp; Rekening
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {channelViaRekeningDigest.channelMasterIssues.length} master via &amp; jenis
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {channelViaRekeningDigest.orderRoutingIssues.length} order &amp; SayPaid
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {channelViaRekeningDigest.rekeningMasterIssues.length} rekening yayasan
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {channelViaRekeningDigest.kumpulanRekeningIssues.length} kumpulan rekening
+              </span>
+              {channelViaRekeningDigest.criticalCount > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono tabular-nums font-semibold text-rose-600 dark:text-rose-400">
+                    {channelViaRekeningDigest.criticalCount} kritis
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {channelViaRekeningDigest.channelMasterIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealChannelMasters({
+                  viaSalurList: resolvedViaSalurList,
+                  jenisViaSalurList: resolvedJenisViaSalurList,
+                  viaDonasiList: resolvedViaDonasiList,
+                  jenisViaDonasiList: resolvedJenisViaDonasiList,
+                  viaAjarList: resolvedViaAjarList,
+                  jenisViaAjarList: resolvedJenisViaAjarList,
+                  onUpdateViaSalurList,
+                  onUpdateJenisViaSalurList,
+                  onUpdateViaDonasiList,
+                  onUpdateJenisViaDonasiList,
+                  onUpdateViaAjarList,
+                  onUpdateJenisViaAjarList,
+                  actorName: currentAdminName || 'Admin Kanal Bayar',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Master Via dirapikan: ${r.jenisRegistered} jenis didaftarkan, ${r.duplicatesMerged} duplikat digabung, ${r.modesAligned} mode, ${r.receiptPolicyEnabled} kebijakan resi.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <GitMerge className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Master Via ({channelViaRekeningDigest.channelMasterIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {channelViaRekeningDigest.orderRoutingIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealOrderChannelRouting({
+                  viaSalurList: resolvedViaSalurList,
+                  viaDonasiList: resolvedViaDonasiList,
+                  viaAjarList: resolvedViaAjarList,
+                  salurOrders,
+                  donasiOrders,
+                  transaksiAjarList,
+                  rekeningList,
+                  onUpdateViaSalurList,
+                  onUpdateViaDonasiList,
+                  onUpdateViaAjarList,
+                  onUpdateSalurOrders,
+                  onUpdateDonasiOrders,
+                  onUpdateTransaksiAjar,
+                  actorName: currentAdminName || 'Admin Routing Transaksi',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Order & SayPaid diselaraskan: ${r.channelsAutoRegistered} kanal baru, ${r.ordersViaHealed} via order, ${r.orderCodesStandardized} kode, ${r.sayPaidRekeningHealed} SayPaid.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>
+                Selaraskan Order &amp; SayPaid ({channelViaRekeningDigest.orderRoutingIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {channelViaRekeningDigest.rekeningMasterIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealRekeningMaster({
+                  rekeningList,
+                  onUpdateRekeningList,
+                  actorName: currentAdminName || 'Bendahara Master Rekening',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Rekening yayasan dirapikan: ${r.duplicatesResolved} nomor kembar dibedakan, ${r.identitiesAligned} identitas bank diselaraskan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <CreditCard className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Rekening Yayasan ({channelViaRekeningDigest.rekeningMasterIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {channelViaRekeningDigest.kumpulanRekeningIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealKumpulanRekening({
+                  kumpulanRekeningList: resolvedKumpulanRekeningList,
+                  onUpdateKumpulanRekeningList,
+                  actorName: currentAdminName || 'Admin Kumpulan Rekening',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Kumpulan rekening dirapikan: ${r.banksStandardized} bank distandarisasi, ${r.numbersCleaned} nomor dibersihkan, ${r.duplicatesMerged} duplikat.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>
+                Rapikan Kumpulan Rek. ({channelViaRekeningDigest.kumpulanRekeningIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('viaTransaksiSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Via Salur
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('viaTransaksiDonasi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Via Donasi
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('viaTransaksiAjar')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Via Ajar
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('rekening')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Master Rekening
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('kumpulanRekening')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Kumpulan Rekening</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Terpadu Master Acara, Item Ajar, Pengisi & Kepanitiaan */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              ajarMasterGovernanceDigest.totalIssueCount > 0
+                ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
+                : 'bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400'
+            }`}
+          >
+            <BookOpen className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+              Kendali Terpadu Master Acara, Item Ajar, Pengisi &amp; Kepanitiaan
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {ajarMasterGovernanceDigest.subJenisJenisAcaraIssues.length} sub-jenis &amp; jenis
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {ajarMasterGovernanceDigest.itemAjarCatalogIssues.length} katalog item ajar
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {ajarMasterGovernanceDigest.pengisiAcaraIssues.length} pengisi acara
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {ajarMasterGovernanceDigest.kepanitiaanPesertaIssues.length} kepanitiaan &amp; peserta
+              </span>
+              {ajarMasterGovernanceDigest.criticalCount > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono tabular-nums font-semibold text-rose-600 dark:text-rose-400">
+                    {ajarMasterGovernanceDigest.criticalCount} kritis
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {ajarMasterGovernanceDigest.subJenisJenisAcaraIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealSubJenisAndJenisAcara({
+                  subJenisAjarList: resolvedSubJenisAjarList,
+                  jenisAcaraAjarList: resolvedJenisAcaraAjarList,
+                  posPemasukanList,
+                  posPemasukanSubJenisList: resolvedPosPemasukanSubJenisList,
+                  onUpdateSubJenisAjarList,
+                  onUpdateJenisAcaraAjarList,
+                  onUpdatePosPemasukanSubJenisList,
+                  actorName: currentAdminName || 'Admin Master A-AJAR',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Sub-Jenis & Jenis Acara dirapikan: ${r.subJenisPosMapped} pos sub-jenis, ${r.jenisAcaraFixed} kode/pos jenis acara, ${r.jenisAcaraAdded} kategori baru, ${r.posMappingsSynced} mapping Pos.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Sub-Jenis &amp; Jenis ({ajarMasterGovernanceDigest.subJenisJenisAcaraIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {ajarMasterGovernanceDigest.itemAjarCatalogIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealItemAjarCatalog({
+                  subJenisAjarList: resolvedSubJenisAjarList,
+                  projects,
+                  actorName: currentAdminName || 'Admin Katalog A-AJAR',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Katalog Item Ajar dirapikan: ${r.legacyVariablesFixed} tahun variabel, ${r.curriculumVarsFilled} kurikulum, ${r.metadataLinked} tautan divisi/proyek, ${r.childDescriptionsEnriched} deskripsi sub-item.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>
+                Lengkapi Katalog ({ajarMasterGovernanceDigest.itemAjarCatalogIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {ajarMasterGovernanceDigest.pengisiAcaraIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealPengisiAcaraMaster({
+                  pengisiAcaraAjarList: resolvedPengisiAcaraAjarList,
+                  onUpdatePengisiAcaraAjarList,
+                  actorName: currentAdminName || 'Admin Pengisi A-AJAR',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Master Pengisi Acara dirapikan: ${r.descriptionsFilled} keterangan diisi, ${r.duplicatesMerged} duplikat, ${r.coreRolesAdded} peran inti ditambahkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span>
+                Standarisasi Pengisi ({ajarMasterGovernanceDigest.pengisiAcaraIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {ajarMasterGovernanceDigest.kepanitiaanPesertaIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealKepanitiaanAndParticipantLinks({
+                  identitasList,
+                  volunteerAJarList,
+                  transaksiAjarList,
+                  onUpdateTransaksiAjar,
+                  actorName: currentAdminName || 'Admin Kepanitiaan A-AJAR',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Kepanitiaan & Peserta diselaraskan: ${r.eventsRebalanced} acara diseimbangkan, ${r.rolesRedistributed} peran didistribusi, ${r.coreDivisionsAdded} divisi inti, ${r.transaksiAligned} transaksi.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>
+                Seimbangkan Panitia ({ajarMasterGovernanceDigest.kepanitiaanPesertaIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('subJenisItemAjar')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Sub-Jenis A-AJAR
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('jenisAcaraItemAjar')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Jenis Acara
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('pengisiAcaraItemAjar')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Pengisi Acara
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('itemAjar')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Item A-AJAR</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Terpadu Master Item S-SALUR, Jenis & Kategori */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xs px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+              salurMasterGovernanceDigest.totalIssueCount > 0
+                ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400'
+                : 'bg-teal-50 dark:bg-teal-950/60 text-[#05828e] dark:text-teal-400'
+            }`}
+          >
+            <Package className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+              Kendali Terpadu Master Item S-SALUR, Jenis &amp; Kategori
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {salurMasterGovernanceDigest.jenisSubJenisPosIssues.length} jenis &amp; pos
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {salurMasterGovernanceDigest.kategoriTaksonomiIssues.length} kategori
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {salurMasterGovernanceDigest.katalogSkuBeratIssues.length} SKU &amp; berat
+              </span>
+              <span>·</span>
+              <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+                {salurMasterGovernanceDigest.coaRelasiIssues.length} COA &amp; relasi
+              </span>
+              {salurMasterGovernanceDigest.criticalCount > 0 && (
+                <>
+                  <span>·</span>
+                  <span className="font-mono tabular-nums font-semibold text-rose-600 dark:text-rose-400">
+                    {salurMasterGovernanceDigest.criticalCount} kritis
+                  </span>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {salurMasterGovernanceDigest.jenisSubJenisPosIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealJenisSubJenisAndPos({
+                  jenisItemList: resolvedJenisItemSalurList,
+                  subJenisItemList: resolvedSubJenisItemSalurList,
+                  salurItems,
+                  posPemasukanList,
+                  posPemasukanSubJenisList: resolvedPosPemasukanSubJenisList,
+                  onUpdateJenisItemList: onUpdateJenisItemSalurList,
+                  onUpdateSubJenisItemList: onUpdateSubJenisItemSalurList,
+                  onUpdatePosPemasukanSubJenisList,
+                  actorName: currentAdminName || 'Admin Master S-SALUR',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Jenis & Sub-Jenis S-SALUR dirapikan: ${r.jenisFixed} jenis, ${r.subJenisFixed} sub-jenis, ${r.posMappingsAdded} Pos Pemasukan dipetakan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Jenis &amp; Pos ({salurMasterGovernanceDigest.jenisSubJenisPosIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {salurMasterGovernanceDigest.kategoriTaksonomiIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealKategoriAndJenisKategori({
+                  jenisKategoriList: resolvedJenisKategoriSalurList,
+                  kategoriItemList: resolvedKategoriItemSalurList,
+                  salurItems,
+                  onUpdateJenisKategoriList: onUpdateJenisKategoriSalurList,
+                  onUpdateKategoriItemList: onUpdateKategoriItemSalurList,
+                  onUpdateSalurItems,
+                  actorName: currentAdminName || 'Admin Master Kategori S-SALUR',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Taksonomi Kategori S-SALUR diselaraskan: ${r.jenisKategoriCleaned} label dibersihkan, ${r.defaultKategoriesSeeded} opsi kategori diisi, ${r.productTagsRegistered} tag didaftarkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Kategori ({salurMasterGovernanceDigest.kategoriTaksonomiIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {salurMasterGovernanceDigest.katalogSkuBeratIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealSalurCatalogAndDuplicates({
+                  salurItems,
+                  salurOrders,
+                  onUpdateSalurItems,
+                  onUpdateSalurOrders,
+                  actorName: currentAdminName || 'Admin Katalog S-SALUR',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Katalog Item S-SALUR dirapikan: ${r.duplicatesConsolidated} duplikat dikonsolidasi, ${r.subJenisAndCodesFilled} sub-jenis/SKU, ${r.weightsAndDivisionsFilled} berat & divisi dilengkapi.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>
+                Lengkapi Katalog ({salurMasterGovernanceDigest.katalogSkuBeratIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {salurMasterGovernanceDigest.coaRelasiIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealSalurCoaAndPosAlignment({
+                  salurItems,
+                  coaList,
+                  posPemasukanList,
+                  posPemasukanSubJenisList: resolvedPosPemasukanSubJenisList,
+                  onUpdateSalurItems,
+                  onUpdateCoaList,
+                  onUpdatePosPemasukanSubJenisList,
+                  actorName: currentAdminName || 'Admin Akuntansi S-SALUR',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `COA & Pos S-SALUR disinkronkan: ${r.coaCollisionsResolved} bentrok COA diurai, ${r.coaAccountsSynced} akun baru, ${r.posRefsRepaired} Pos diperbaiki.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>
+                Sinkronkan COA ({salurMasterGovernanceDigest.coaRelasiIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('jenisItemSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Jenis Item
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('subJenisItemSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Sub-Jenis Item
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('kategoriItemSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            Kategori
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateView('itemSalur')}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Item S-SALUR</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

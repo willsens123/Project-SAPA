@@ -52,14 +52,20 @@ export const SubJenisItemAjarTable: React.FC<SubJenisItemAjarTableProps> = ({
     <div className="w-full font-['Plus_Jakarta_Sans',sans-serif] animate-in fade-in duration-200">
       {/* Top Section matching Image 1: Pos Pemasukan stat card on left, toolbar on right */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        {/* Left Stat Card: Pos Pemasukan (2 buah) with teal ShoppingCart icon */}
-        <div className="bg-white border border-slate-100 rounded-2xl px-5 py-3.5 flex items-center justify-between w-full sm:w-60 shadow-2xs">
+        {/* Left Stat Card: Pos Pemasukan terpetakan aktual */}
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl px-5 py-3.5 flex items-center justify-between w-full sm:w-64 shadow-2xs">
           <div className="flex flex-col">
             <span className="text-xs text-slate-400 font-medium tracking-tight">
-              Pos Pemasukan
+              Pos Pemasukan Terpetakan
             </span>
-            <span className="text-xl font-bold text-slate-800 tracking-tight mt-0.5">
-              2 buah
+            <span className="text-xl font-bold font-mono tabular-nums text-slate-800 dark:text-white tracking-tight mt-0.5">
+              {
+                items.filter((it) => {
+                  const p = (it.pos || '').trim();
+                  return Boolean(p) && p !== '-' && p !== '?';
+                }).length
+              }{' '}
+              / {items.length} Pos
             </span>
           </div>
           <div className="w-11 h-11 rounded-xl bg-[#008d91] flex items-center justify-center text-white shadow-xs shrink-0">

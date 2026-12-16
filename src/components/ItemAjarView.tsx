@@ -45,8 +45,16 @@ import {
 import { IdentitasItem, INITIAL_IDENTITAS } from '../identitasData';
 import { ModalStrukturKepanitiaanAjar } from './ModalStrukturKepanitiaanAjar';
 import { AjarSSebarControlPanel } from './AjarSSebarControlPanel';
-import { ProjectItem } from '../types';
+import { AjarMasterGovernancePanel } from './AjarMasterGovernancePanel';
+import { JenisAcaraItemAjarItem } from '../jenisAcaraAjarData';
+import { PengisiAcaraItemAjarItem } from '../pengisiAcaraAjarData';
+import { PosPemasukanGroup } from '../posPemasukanData';
+import { PosPemasukanSubJenisMapping } from '../posPemasukanSubJenisData';
+import { TransaksiAjarItem } from '../transaksiAjarData';
+import { AppView, KaryawanItem, ProjectItem, VolunteerAJarItem } from '../types';
 import { INITIAL_PROJECTS } from '../data';
+import { AJAR_MASTER_GOVERNANCE_UPDATED_EVENT } from '../utils/ajarMasterGovernanceAuditHelper';
+import { loadItemAjarEventsMerged } from '../utils/ajarSSebarAuditHelper';
 
 interface ItemAjarViewProps {
   onShowToast?: (msg: string) => void;
@@ -56,6 +64,20 @@ interface ItemAjarViewProps {
   onUpdateSubJenisList?: (items: SubJenisItemAjarItem[]) => void;
   projects?: ProjectItem[];
   currentActorName?: string;
+  jenisAcaraAjarList?: JenisAcaraItemAjarItem[];
+  pengisiAcaraAjarList?: PengisiAcaraItemAjarItem[];
+  posPemasukanList?: PosPemasukanGroup[];
+  posPemasukanSubJenisList?: PosPemasukanSubJenisMapping[];
+  transaksiAjarList?: TransaksiAjarItem[];
+  karyawanList?: KaryawanItem[];
+  volunteerAJarList?: VolunteerAJarItem[];
+  onUpdateJenisAcaraAjarList?: (updated: JenisAcaraItemAjarItem[]) => void;
+  onUpdatePengisiAcaraAjarList?: (updated: PengisiAcaraItemAjarItem[]) => void;
+  onUpdatePosPemasukanSubJenisList?: (
+    updated: PosPemasukanSubJenisMapping[]
+  ) => void;
+  onUpdateTransaksiAjar?: (updated: TransaksiAjarItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const ItemAjarView: React.FC<ItemAjarViewProps> = ({
@@ -66,6 +88,18 @@ export const ItemAjarView: React.FC<ItemAjarViewProps> = ({
   onUpdateSubJenisList,
   projects: projectsProp,
   currentActorName,
+  jenisAcaraAjarList,
+  pengisiAcaraAjarList,
+  posPemasukanList,
+  posPemasukanSubJenisList,
+  transaksiAjarList,
+  karyawanList,
+  volunteerAJarList,
+  onUpdateJenisAcaraAjarList,
+  onUpdatePengisiAcaraAjarList,
+  onUpdatePosPemasukanSubJenisList,
+  onUpdateTransaksiAjar,
+  onNavigateView,
 }) => {
   // Active Tab: 'variable' | 'paket'
   const [activeTab, setActiveTab] = useState<'variable' | 'paket'>('variable');
@@ -161,6 +195,22 @@ export const ItemAjarView: React.FC<ItemAjarViewProps> = ({
       console.error(e);
     }
   };
+
+  useEffect(() => {
+    const syncFromMasterGovernance = () => {
+      setEvents(loadItemAjarEventsMerged());
+    };
+    window.addEventListener(
+      AJAR_MASTER_GOVERNANCE_UPDATED_EVENT,
+      syncFromMasterGovernance
+    );
+    return () => {
+      window.removeEventListener(
+        AJAR_MASTER_GOVERNANCE_UPDATED_EVENT,
+        syncFromMasterGovernance
+      );
+    };
+  }, []);
 
   // Sub-Jenis Item A-AJAR state
   const [subJenisItems, setSubJenisItems] = useState<SubJenisItemAjarItem[]>(() => {
@@ -917,6 +967,34 @@ export const ItemAjarView: React.FC<ItemAjarViewProps> = ({
           setSelectedEventForKepanitiaan(evt);
           setIsKepanitiaanModalOpen(true);
         }}
+        onShowToast={onShowToast}
+      />
+
+      {/* Kendali Katalog Item Ajar, Kurikulum, Pengisi & Kepanitiaan */}
+      <AjarMasterGovernancePanel
+        mode="item_ajar"
+        subJenisAjarList={subJenisItems}
+        jenisAcaraAjarList={jenisAcaraAjarList}
+        pengisiAcaraAjarList={pengisiAcaraAjarList}
+        events={events}
+        posPemasukanList={posPemasukanList}
+        posPemasukanSubJenisList={posPemasukanSubJenisList}
+        transaksiAjarList={transaksiAjarList}
+        identitasList={identitasList}
+        karyawanList={karyawanList}
+        volunteerAJarList={volunteerAJarList}
+        projects={effectiveProjects}
+        currentActorName={currentActorName}
+        onUpdateSubJenisAjarList={(updated) => {
+          setSubJenisItems(updated);
+          onUpdateSubJenisList?.(updated);
+        }}
+        onUpdateJenisAcaraAjarList={onUpdateJenisAcaraAjarList}
+        onUpdatePengisiAcaraAjarList={onUpdatePengisiAcaraAjarList}
+        onEventsUpdated={(updated) => saveEvents(updated)}
+        onUpdatePosPemasukanSubJenisList={onUpdatePosPemasukanSubJenisList}
+        onUpdateTransaksiAjar={onUpdateTransaksiAjar}
+        onNavigateView={onNavigateView}
         onShowToast={onShowToast}
       />
 

@@ -34,13 +34,25 @@ import {
 } from 'lucide-react';
 import { INITIAL_BOOKS, CROSS_SELLING_BOOKS, SalurProduct } from '../salurData';
 import { IdentitasItem, INITIAL_IDENTITAS } from '../identitasData';
-import { SubJenisItemSalurItem, VolunteerSSebarItem } from '../types';
+import {
+  AppView,
+  JenisItemSalurItem,
+  JenisKategoriItemSalurItem,
+  KategoriItemSalurItem,
+  SubJenisItemSalurItem,
+  VolunteerSSebarItem,
+} from '../types';
+import { SalurOrder } from '../salurData';
+import { PosPemasukanGroup } from '../posPemasukanData';
+import { PosPemasukanSubJenisMapping } from '../posPemasukanSubJenisData';
+import { CoaAccount } from '../accountingData';
 import { SUB_JENIS_ITEM_SALUR_STORAGE_KEY, INITIAL_SUB_JENIS_ITEM_SALUR } from '../salurMasterData';
 import { BookCover } from './BookCover';
 import { ModalTambahAAjakItemSalur } from './ModalTambahAAjakItemSalur';
 import { ModalLihatListAAjakItemSalur } from './ModalLihatListAAjakItemSalur';
 import { ModalKatalogItemSalur } from './ModalKatalogItemSalur';
 import { AjarSSebarControlPanel } from './AjarSSebarControlPanel';
+import { SalurMasterGovernancePanel } from './SalurMasterGovernancePanel';
 import {
   getStoredStokSalurItems,
   StokSalurItem,
@@ -49,12 +61,27 @@ import {
 
 interface ItemSalurViewProps {
   items?: SalurProduct[];
+  salurOrders?: SalurOrder[];
   identitasList?: IdentitasItem[];
   volunteerSSebarList?: VolunteerSSebarItem[];
   onBulkSaveVolunteers?: (updated: VolunteerSSebarItem[]) => void;
   currentActorName?: string;
+  jenisItemList?: JenisItemSalurItem[];
   subJenisList?: SubJenisItemSalurItem[];
+  jenisKategoriList?: JenisKategoriItemSalurItem[];
+  kategoriItemList?: KategoriItemSalurItem[];
+  posPemasukanList?: PosPemasukanGroup[];
+  posPemasukanSubJenisList?: PosPemasukanSubJenisMapping[];
+  coaList?: CoaAccount[];
+  onUpdateSalurItems?: (updated: SalurProduct[]) => void;
+  onUpdateSalurOrders?: (updated: SalurOrder[]) => void;
+  onUpdateJenisItemList?: (updated: JenisItemSalurItem[]) => void;
   onUpdateSubJenisList?: (items: SubJenisItemSalurItem[]) => void;
+  onUpdateJenisKategoriList?: (updated: JenisKategoriItemSalurItem[]) => void;
+  onUpdateKategoriItemList?: (updated: KategoriItemSalurItem[]) => void;
+  onUpdatePosPemasukanSubJenisList?: (updated: PosPemasukanSubJenisMapping[]) => void;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
+  onNavigateView?: (view: AppView) => void;
   onAddNewItem?: () => void;
   onDeleteItem?: (id: string) => void;
   onShowToast?: (msg: string) => void;
@@ -71,12 +98,27 @@ interface ItemSalurViewProps {
 
 export const ItemSalurView: React.FC<ItemSalurViewProps> = ({
   items: propsItems,
+  salurOrders,
   identitasList = INITIAL_IDENTITAS,
   volunteerSSebarList = [],
   onBulkSaveVolunteers,
   currentActorName,
+  jenisItemList,
   subJenisList: propsSubJenisList,
+  jenisKategoriList,
+  kategoriItemList = [],
+  posPemasukanList,
+  posPemasukanSubJenisList,
+  coaList,
+  onUpdateSalurItems,
+  onUpdateSalurOrders,
+  onUpdateJenisItemList,
   onUpdateSubJenisList,
+  onUpdateJenisKategoriList,
+  onUpdateKategoriItemList,
+  onUpdatePosPemasukanSubJenisList,
+  onUpdateCoaList,
+  onNavigateView,
   onAddNewItem,
   onDeleteItem,
   onShowToast = (_msg: string) => {},
@@ -495,6 +537,31 @@ export const ItemSalurView: React.FC<ItemSalurViewProps> = ({
         </button>
       </div>
 
+      {/* Kendali Master Item S-SALUR, Jenis & Kategori */}
+      <SalurMasterGovernancePanel
+        mode="item_salur"
+        salurItems={items}
+        salurOrders={salurOrders}
+        jenisItemList={jenisItemList}
+        subJenisItemList={subJenisItems}
+        jenisKategoriList={jenisKategoriList}
+        kategoriItemList={kategoriItemList}
+        posPemasukanList={posPemasukanList}
+        posPemasukanSubJenisList={posPemasukanSubJenisList}
+        coaList={coaList}
+        currentActorName={currentActorName}
+        onUpdateSalurItems={onUpdateSalurItems}
+        onUpdateSalurOrders={onUpdateSalurOrders}
+        onUpdateJenisItemList={onUpdateJenisItemList}
+        onUpdateSubJenisItemList={onUpdateSubJenisList}
+        onUpdateJenisKategoriList={onUpdateJenisKategoriList}
+        onUpdateKategoriItemList={onUpdateKategoriItemList}
+        onUpdatePosPemasukanSubJenisList={onUpdatePosPemasukanSubJenisList}
+        onUpdateCoaList={onUpdateCoaList}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* Kendali Job Advance & Tim A-AJAK Item S-SEBAR */}
       <AjarSSebarControlPanel
         mode="job_advance_salur"
@@ -515,7 +582,16 @@ export const ItemSalurView: React.FC<ItemSalurViewProps> = ({
         <div className="flex items-center justify-end px-1 -mt-2">
           <div className="bg-white rounded-xl border border-slate-200 shadow-md p-3 flex flex-wrap items-center gap-2 text-xs">
             <span className="font-semibold text-slate-700 mr-1">Kategori:</span>
-            {['all', 'TJMP', 'Welas Asih', 'Umum', 'Leadership'].map((cat) => (
+            {Array.from(
+              new Set([
+                'all',
+                ...kategoriItemList.map((k) => k.namaKategori).filter(Boolean),
+                ...items.flatMap((it) => [
+                  ...(it.category ? [it.category] : []),
+                  ...(it.categories || []),
+                ]).filter(Boolean),
+              ])
+            ).map((cat) => (
               <button
                 key={cat}
                 type="button"
