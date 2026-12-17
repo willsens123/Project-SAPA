@@ -67,13 +67,22 @@ export const ChatAutoKhususSSalurView: React.FC<ChatAutoKhususSSalurViewProps> =
   // Master Data
   const [rules, setRules] = useState<ChatAutoRule[]>(() => loadChatAutoRules());
   const [logs, setLogs] = useState<ChatAutoLogItem[]>(() => loadChatAutoLogs());
-  const [templates] = useState<TemplatePMItem[]>(() => loadTemplatePM());
+  const [templates, setTemplates] = useState<TemplatePMItem[]>(() => loadTemplatePM());
   const [viaList] = useState<ViaTransaksiSalurItem[]>(INITIAL_VIA_TRANSAKSI_SALUR);
   const [resiList] = useState<ResiItem[]>(() => loadResiItems());
 
-  // Automatically sync to List PM on component mount
+  // Automatically sync to List PM on component mount & listen for governance updates
   React.useEffect(() => {
     syncChatAutoRulesToListPM(rules, resiList);
+    const refresh = () => {
+      setRules(loadChatAutoRules());
+      setLogs(loadChatAutoLogs());
+      setTemplates(loadTemplatePM());
+    };
+    window.addEventListener('yppln_promo_pm_chat_governance_updated', refresh);
+    return () => {
+      window.removeEventListener('yppln_promo_pm_chat_governance_updated', refresh);
+    };
   }, []);
 
   // Active Tab

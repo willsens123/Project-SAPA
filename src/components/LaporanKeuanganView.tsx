@@ -40,9 +40,22 @@ import { RingkasanJurnalConsolidatedView } from './RingkasanJurnalConsolidatedVi
 import { BukuBesarGeneralLedgerView } from './BukuBesarGeneralLedgerView';
 import { GrafikPemasukanPengeluaranBulanan } from './GrafikPemasukanPengeluaranBulanan';
 import { DashboardArusKas } from './DashboardArusKas';
-import { AppView, ComplaintItem, MutasiItem, PengeluaranItem, ProjectItem, JenisProyekItem, TodoTaskItem } from '../types';
+import { DivisiCashflowGovernancePanel } from './DivisiCashflowGovernancePanel';
+import {
+  AppView,
+  ComplaintItem,
+  DharmaPatronRutinItem,
+  MutasiItem,
+  PengeluaranItem,
+  ProjectItem,
+  JenisProyekItem,
+  RekeningItem,
+  TodoTaskItem,
+  VolunteerSSebarItem,
+} from '../types';
 import { PosKeuanganItem } from '../posKeuanganData';
-import { SalurOrder } from '../salurData';
+import { IdentitasItem } from '../identitasData';
+import { SalurOrder, SalurProduct } from '../salurData';
 import { DonasiOrder } from '../donasiData';
 import { TransaksiAjarItem } from '../transaksiAjarData';
 import { PosPemasukanGroup } from '../posPemasukanData';
@@ -111,6 +124,14 @@ interface LaporanKeuanganViewProps {
   onNavigateToRekonsiliasi?: () => void;
   onNavigateToPengeluaran?: () => void;
   onNavigateToLaporanProyekKeuangan?: () => void;
+  salurItems?: SalurProduct[];
+  dharmaPatronList?: DharmaPatronRutinItem[];
+  identitasList?: IdentitasItem[];
+  rekeningList?: RekeningItem[];
+  volunteerSSebarList?: VolunteerSSebarItem[];
+  onUpdateSalurItems?: (updated: SalurProduct[]) => void;
+  onUpdateRekeningList?: (updated: RekeningItem[]) => void;
+  onBulkSaveVolunteerSSebar?: (updated: VolunteerSSebarItem[]) => void;
 }
 
 export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
@@ -150,6 +171,14 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
   onNavigateToRekonsiliasi,
   onNavigateToPengeluaran,
   onNavigateToLaporanProyekKeuangan,
+  salurItems,
+  dharmaPatronList = [],
+  identitasList = [],
+  rekeningList,
+  volunteerSSebarList,
+  onUpdateSalurItems,
+  onUpdateRekeningList,
+  onBulkSaveVolunteerSSebar,
 }) => {
   // Navigation Tabs: COA, Jurnal, Tabel Mutasi, Buku Besar, Ringkasan Jurnal, ARUS KAS, GRAFIK BULANAN, MANAJEMEN, SUMMARY, SALDO AKHIR, Saldo Per Rekening
   const [activeTab, setActiveTab] = useState<
@@ -160,6 +189,14 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
   const [jurnalViewMode, setJurnalViewMode] = useState<'kronologis' | 'bukuBesar' | 'ringkasan'>('kronologis');
 
   React.useEffect(() => {
+    try {
+      const requestedTab = window.sessionStorage.getItem('sapa_laporan_keuangan_next_tab');
+      if (requestedTab === 'arusKas') {
+        window.sessionStorage.removeItem('sapa_laporan_keuangan_next_tab');
+        setActiveTab('arusKas');
+        return;
+      }
+    } catch {}
     if (initialTab) {
       setActiveTab(initialTab);
     }
@@ -3076,18 +3113,44 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
       {/* TAB 7: DASHBOARD ARUS KAS (CASH FLOW) DENGAN RECHARTS */}
       {/* ============================================================== */}
       {activeTab === 'arusKas' && (
-        <DashboardArusKas
-          mutasiItems={dateFilteredMutasiItems}
-          pengeluaranList={dateFilteredPengeluaranList}
-          salurOrders={dateFilteredSalurOrders}
-          donasiOrders={dateFilteredDonasiOrders}
-          transaksiAjarList={dateFilteredTransaksiAjarList}
-          journalEntries={journalEntries}
-          coaList={computedCoaList}
-          isPrivacyMasked={isPrivacyMasked}
-          startDate={startDate}
-          endDate={endDate}
-        />
+        <div className="space-y-5">
+          <DivisiCashflowGovernancePanel
+            mode="arus_kas"
+            salurItems={salurItems}
+            salurOrders={salurOrders}
+            donasiOrders={donasiOrders}
+            transaksiAjarList={transaksiAjarList}
+            dharmaPatronList={dharmaPatronList}
+            identitasList={identitasList}
+            posKeuanganList={posKeuanganList}
+            mutasiItems={mutasiItems}
+            pengeluaranList={pengeluaranList}
+            rekeningList={rekeningList}
+            volunteerSSebarList={volunteerSSebarList}
+            currentActorName={currentActorName}
+            onUpdateSalurItems={onUpdateSalurItems}
+            onUpdateSalurOrders={onUpdateSalurOrders}
+            onUpdatePosKeuanganList={onUpdatePosKeuangan}
+            onUpdatePengeluaranList={onUpdatePengeluaran}
+            onUpdateRekeningList={onUpdateRekeningList}
+            onBulkSaveVolunteerSSebar={onBulkSaveVolunteerSSebar}
+            onUpdateMutasiItems={onUpdateMutasi}
+            onNavigateView={onNavigateView}
+            onShowToast={onShowToast}
+          />
+          <DashboardArusKas
+            mutasiItems={dateFilteredMutasiItems}
+            pengeluaranList={dateFilteredPengeluaranList}
+            salurOrders={dateFilteredSalurOrders}
+            donasiOrders={dateFilteredDonasiOrders}
+            transaksiAjarList={dateFilteredTransaksiAjarList}
+            journalEntries={journalEntries}
+            coaList={computedCoaList}
+            isPrivacyMasked={isPrivacyMasked}
+            startDate={startDate}
+            endDate={endDate}
+          />
+        </div>
       )}
 
       {/* ============================================================== */}

@@ -68,6 +68,10 @@ import { ReportDivisiKeu } from './ReportDivisiKeu';
 import { ReportDivisiPnb } from './ReportDivisiPnb';
 import { ReportDivisiFun } from './ReportDivisiFun';
 import { ReportDivisiMad } from './ReportDivisiMad';
+import {
+  DivisiCashflowGovernancePanel,
+  DivisiCashflowPanelMode,
+} from './DivisiCashflowGovernancePanel';
 import { SalurProduct } from '../salurData';
 import { HomeFinancialSummaryCards } from './HomeFinancialSummaryCards';
 import {
@@ -97,6 +101,7 @@ import {
   JenisPanggilanItem,
   JenisProyekItem,
   KategoriItemSalurItem,
+  KontenPromosiItem,
   LoginActivityRecord,
   MengenalYpplnItem,
   MergeSessionRecord,
@@ -293,6 +298,10 @@ interface HomeViewProps {
     updated: JenisKategoriItemSalurItem[]
   ) => void;
   onUpdateKategoriItemSalurList?: (updated: KategoriItemSalurItem[]) => void;
+  kontenPromosiList?: KontenPromosiItem[];
+  onUpdateKontenPromosiList?: (updated: KontenPromosiItem[]) => void;
+  onUpdateTemplatePMList?: (updated: TemplatePMItem[]) => void;
+  onUpdateListPMList?: (updated: ListPMItem[]) => void;
 }
 
 const MONTH_NAMES = [
@@ -488,6 +497,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onUpdateSubJenisItemSalurList,
   onUpdateJenisKategoriSalurList,
   onUpdateKategoriItemSalurList,
+  kontenPromosiList,
+  onUpdateKontenPromosiList,
+  onUpdateTemplatePMList,
+  onUpdateListPMList,
 }) => {
   // Modal states
   const [isChangeUserOpen, setIsChangeUserOpen] = useState(false);
@@ -1376,6 +1389,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onUpdateSubJenisItemSalurList={onUpdateSubJenisItemSalurList}
         onUpdateJenisKategoriSalurList={onUpdateJenisKategoriSalurList}
         onUpdateKategoriItemSalurList={onUpdateKategoriItemSalurList}
+        kontenPromosiList={kontenPromosiList}
+        onUpdateKontenPromosiList={onUpdateKontenPromosiList}
+        onUpdateTemplatePMList={onUpdateTemplatePMList}
+        onUpdateListPMList={onUpdateListPMList}
+        onJumpToDivisiReport={(div) => {
+          setActiveDivisi(div);
+          window.setTimeout(() => {
+            document
+              .getElementById('home-report-divisi')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 60);
+        }}
       />
 
       {/* ============================================================== */}
@@ -2116,7 +2141,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* "Bagian bawah adalah report untuk masing-masing divisi.        */}
       {/* Yang dicontohkan adalah report untuk divisi MAD."              */}
       {/* ============================================================== */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-8 shadow-xs space-y-6">
+      <div
+        id="home-report-divisi"
+        className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 sm:p-8 shadow-xs space-y-6"
+      >
         {/* Header with Divisi Tabs */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
@@ -2181,6 +2209,38 @@ export const HomeView: React.FC<HomeViewProps> = ({
             ))}
           </div>
         </div>
+
+        {(activeDivisi === 'KEU' ||
+          activeDivisi === 'PNB' ||
+          activeDivisi === 'FUN' ||
+          activeDivisi === 'MAD') && (
+          <DivisiCashflowGovernancePanel
+            mode={activeDivisi.toLowerCase() as DivisiCashflowPanelMode}
+            salurItems={salurItems}
+            salurOrders={salurOrders}
+            donasiOrders={donasiOrders}
+            transaksiAjarList={transaksiAjarList}
+            dharmaPatronList={dharmaPatronList}
+            identitasList={identitasList}
+            posKeuanganList={posKeuanganList}
+            mutasiItems={mutasiItems}
+            pengeluaranList={pengeluaranList}
+            rekeningList={rekeningList}
+            volunteerSSebarList={volunteerSSebarList}
+            currentActorName={
+              currentAdminName || currentUser?.namaLengkap || currentUser?.namaPanggilan
+            }
+            onUpdateSalurItems={onUpdateSalurItems}
+            onUpdateSalurOrders={onUpdateSalurOrders}
+            onUpdatePosKeuanganList={onUpdatePosKeuanganList}
+            onUpdatePengeluaranList={onUpdatePengeluaranList}
+            onUpdateRekeningList={onUpdateRekeningList}
+            onBulkSaveVolunteerSSebar={onBulkSaveVolunteerSSebar}
+            onUpdateMutasiItems={onUpdateMutasiItems}
+            onNavigateView={onNavigateView}
+            onShowToast={onShowToast}
+          />
+        )}
 
         {activeDivisi === 'KEU' ? (
           <ReportDivisiKeu

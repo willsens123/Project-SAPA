@@ -219,6 +219,7 @@ import {
   autoDeleteCoaForJenisProyek,
 } from './jenisProyekCoaHelper';
 import { SalurMasterGovernancePanel } from './components/SalurMasterGovernancePanel';
+import { PromoPmChatGovernancePanel } from './components/PromoPmChatGovernancePanel';
 import { RincianMutasiView } from './components/RincianMutasiView';
 import { RekonsiliasiMutasiView } from './components/RekonsiliasiMutasiView';
 import {
@@ -7287,6 +7288,10 @@ export default function App() {
               onUpdateSubJenisItemSalurList={setSubJenisItemList}
               onUpdateJenisKategoriSalurList={setJenisKategoriList}
               onUpdateKategoriItemSalurList={setKategoriItemList}
+              kontenPromosiList={kontenPromosiList}
+              onUpdateKontenPromosiList={setKontenPromosiList}
+              onUpdateTemplatePMList={setTemplatePMList}
+              onUpdateListPMList={setListPMList}
             />
           )}
 
@@ -7933,6 +7938,14 @@ export default function App() {
                 onNavigateToLaporanProyekKeuangan={() => {
                   setCurrentView('laporanProyekKeuangan');
                 }}
+                salurItems={salurItems}
+                dharmaPatronList={dharmaPatronList}
+                identitasList={identitasList}
+                rekeningList={rekeningList}
+                volunteerSSebarList={volunteerSSebarList}
+                onUpdateSalurItems={setSalurItems}
+                onUpdateRekeningList={handleBulkUpdateRekening}
+                onBulkSaveVolunteerSSebar={handleBulkSaveVolunteerSSebar}
               />
             </div>
           )}
@@ -8759,7 +8772,25 @@ export default function App() {
 
           {/* View: Konten Promosi matching image.png */}
           {currentView === 'kontenPromosi' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <PromoPmChatGovernancePanel
+                mode="konten_promosi"
+                kontenPromosiList={kontenPromosiList}
+                templatePMList={templatePMList}
+                listPMList={listPMList}
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                identitasList={identitasList}
+                viaSalurList={viaSalurList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Konten Promosi')}
+                onUpdateKontenPromosiList={setKontenPromosiList}
+                onUpdateTemplatePMList={setTemplatePMList}
+                onUpdateListPMList={setListPMList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <KontenPromosiView
                 items={kontenPromosiList}
                 salurOrders={salurOrders}
@@ -8807,7 +8838,25 @@ export default function App() {
 
           {/* View: Rincian List PM matching image_9f4ade77.png */}
           {(currentView === 'rincianListPM' || currentView === 'detailListPM') && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <PromoPmChatGovernancePanel
+                mode="rincian_timeline"
+                kontenPromosiList={kontenPromosiList}
+                templatePMList={templatePMList}
+                listPMList={listPMList}
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                identitasList={identitasList}
+                viaSalurList={viaSalurList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Rincian PM')}
+                onUpdateKontenPromosiList={setKontenPromosiList}
+                onUpdateTemplatePMList={setTemplatePMList}
+                onUpdateListPMList={setListPMList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <RincianListPMView
                 items={listPMList}
                 identitasList={identitasList}
@@ -8829,7 +8878,25 @@ export default function App() {
 
           {/* View: Pipeline List PM */}
           {currentView === 'pipelinePM' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <PromoPmChatGovernancePanel
+                mode="pipeline_pm"
+                kontenPromosiList={kontenPromosiList}
+                templatePMList={templatePMList}
+                listPMList={listPMList}
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                identitasList={identitasList}
+                viaSalurList={viaSalurList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Pipeline PM')}
+                onUpdateKontenPromosiList={setKontenPromosiList}
+                onUpdateTemplatePMList={setTemplatePMList}
+                onUpdateListPMList={setListPMList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <PipelineListPMView
                 items={listPMList}
                 identitasList={identitasList}
@@ -8857,7 +8924,25 @@ export default function App() {
 
           {/* View: Auto Input List PM Khusus S-SALUR */}
           {currentView === 'autoInputListPMKhususSalur' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <PromoPmChatGovernancePanel
+                mode="chat_auto"
+                kontenPromosiList={kontenPromosiList}
+                templatePMList={templatePMList}
+                listPMList={listPMList}
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                identitasList={identitasList}
+                viaSalurList={viaSalurList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Auto PM')}
+                onUpdateKontenPromosiList={setKontenPromosiList}
+                onUpdateTemplatePMList={setTemplatePMList}
+                onUpdateListPMList={setListPMList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <AutoInputListPMSalurView
                 templatePMList={templatePMList}
                 salurOrders={salurOrders}
@@ -8899,7 +8984,25 @@ export default function App() {
 
           {/* View: Template PM matching user's screenshot */}
           {currentView === 'templatePM' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <PromoPmChatGovernancePanel
+                mode="template_pm"
+                kontenPromosiList={kontenPromosiList}
+                templatePMList={templatePMList}
+                listPMList={listPMList}
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                identitasList={identitasList}
+                viaSalurList={viaSalurList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Template PM')}
+                onUpdateKontenPromosiList={setKontenPromosiList}
+                onUpdateTemplatePMList={setTemplatePMList}
+                onUpdateListPMList={setListPMList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <TemplatePMView
                 items={templatePMList}
                 listPMItems={listPMList}
@@ -8947,7 +9050,25 @@ export default function App() {
 
           {/* View: Timeline PM matching user's image.png */}
           {currentView === 'timelinePM' && (
-            <div className="mt-2 sm:mt-4">
+            <div className="mt-2 sm:mt-4 space-y-4">
+              <PromoPmChatGovernancePanel
+                mode="rincian_timeline"
+                kontenPromosiList={kontenPromosiList}
+                templatePMList={templatePMList}
+                listPMList={listPMList}
+                salurItems={salurItems}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                identitasList={identitasList}
+                viaSalurList={viaSalurList}
+                currentActorName={formatAuditActorName(authenticatedUser, 'Admin Timeline PM')}
+                onUpdateKontenPromosiList={setKontenPromosiList}
+                onUpdateTemplatePMList={setTemplatePMList}
+                onUpdateListPMList={setListPMList}
+                onNavigateView={handleNavigateView}
+                onShowToast={(msg) => showToast(msg)}
+              />
               <TimelinePMView
                 onNavigateView={(view) => setCurrentView(view)}
                 onShowToast={(msg) => showToast(msg)}
@@ -9483,12 +9604,15 @@ export default function App() {
                 onShowToast={(msg) => showToast(msg)}
                 onNavigateToItemSalur={() => setCurrentView('itemSalur')}
                 onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
+                onNavigateToLokasiStokSalur={() => setCurrentView('lokasiStokItemSalur')}
                 onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
                 onNavigateToStockInOutSalur={() => setCurrentView('stockInOutSalur')}
+                onNavigateToJenisPerubahanSalur={() => setCurrentView('jenisPerubahanStockSalur')}
                 onNavigateToNamaPercetakan={() => {
                   setPreviousStockView('stockInOutSalur');
                   setCurrentView('namaPercetakanStockSalur');
                 }}
+                onUpdateSalurItems={setSalurItems}
               />
             </div>
           )}
@@ -9565,10 +9689,16 @@ export default function App() {
                   setCurrentView('formStockInOutSalur');
                 }}
                 onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
+                onNavigateToJenisPerubahanSalur={() => setCurrentView('jenisPerubahanStockSalur')}
+                onNavigateToNamaPercetakan={() => {
+                  setPreviousStockView('stokItemSalur');
+                  setCurrentView('namaPercetakanStockSalur');
+                }}
                 initialGudangFilter={activeStokSalurGudangFilter}
                 subJenisList={subJenisItemList}
                 salurItems={salurItems}
                 salurOrders={salurOrders}
+                onUpdateSalurItems={setSalurItems}
               />
             </div>
           )}
@@ -9583,8 +9713,15 @@ export default function App() {
                   setCurrentView('stokItemSalur');
                 }}
                 onNavigateToStockInOutSalur={() => setCurrentView('stockInOutSalur')}
+                onNavigateToJenisPerubahanSalur={() => setCurrentView('jenisPerubahanStockSalur')}
+                onNavigateToNamaPercetakan={() => {
+                  setPreviousStockView('lokasiStokItemSalur');
+                  setCurrentView('namaPercetakanStockSalur');
+                }}
                 onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
                 onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
+                salurItems={salurItems}
+                onUpdateSalurItems={setSalurItems}
               />
             </div>
           )}
@@ -9612,6 +9749,8 @@ export default function App() {
                   setPreviousStockView('stockInOutSalur');
                   setCurrentView('formStockInOutSalur');
                 }}
+                salurItems={salurItems}
+                onUpdateSalurItems={setSalurItems}
               />
             </div>
           )}
@@ -9642,8 +9781,13 @@ export default function App() {
                   setCurrentView('formStockInOutSalur');
                 }}
                 onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
+                onNavigateToLokasiStokSalur={() => setCurrentView('lokasiStokItemSalur')}
+                onNavigateToStockInOutSalur={() => setCurrentView('stockInOutSalur')}
+                onNavigateToJenisPerubahanSalur={() => setCurrentView('jenisPerubahanStockSalur')}
                 onNavigateToModalItemSalur={() => setCurrentView('modalItemSalur')}
                 onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
+                salurItems={salurItems}
+                onUpdateSalurItems={setSalurItems}
               />
             </div>
           )}
@@ -9658,6 +9802,14 @@ export default function App() {
                   setCurrentView('stockInOutSalur');
                 }}
                 onNavigateToStokItemSalur={() => setCurrentView('stokItemSalur')}
+                onNavigateToLokasiStokSalur={() => setCurrentView('lokasiStokItemSalur')}
+                onNavigateToNamaPercetakan={() => {
+                  setPreviousStockView('jenisPerubahanStockSalur');
+                  setCurrentView('namaPercetakanStockSalur');
+                }}
+                onNavigateToOngoingCreateItem={() => setCurrentView('ongoingCreateItemSalur')}
+                salurItems={salurItems}
+                onUpdateSalurItems={setSalurItems}
               />
             </div>
           )}

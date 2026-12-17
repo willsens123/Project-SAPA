@@ -22,17 +22,29 @@ import {
   updateJenisPerubahanSalur,
   deleteJenisPerubahanSalur,
 } from '../stokSalurData';
+import { StokInOutOngoingGovernancePanel } from './StokInOutOngoingGovernancePanel';
+import { SalurProduct } from '../salurData';
 
 interface JenisPerubahanStockSalurViewProps {
   onShowToast: (message: string) => void;
   onNavigateToStockInOutSalur?: (selectedJenisPerubahan?: string) => void;
   onNavigateToStokItemSalur?: () => void;
+  onNavigateToLokasiStokSalur?: () => void;
+  onNavigateToNamaPercetakan?: () => void;
+  onNavigateToOngoingCreateItem?: () => void;
+  salurItems?: SalurProduct[];
+  onUpdateSalurItems?: (updated: SalurProduct[]) => void;
 }
 
 export const JenisPerubahanStockSalurView: React.FC<JenisPerubahanStockSalurViewProps> = ({
   onShowToast,
   onNavigateToStockInOutSalur,
   onNavigateToStokItemSalur,
+  onNavigateToLokasiStokSalur,
+  onNavigateToNamaPercetakan,
+  onNavigateToOngoingCreateItem,
+  salurItems,
+  onUpdateSalurItems,
 }) => {
   const [records, setRecords] = useState<JenisPerubahanStockSalur[]>(() =>
     getStoredJenisPerubahanSalur()
@@ -311,6 +323,21 @@ export const JenisPerubahanStockSalurView: React.FC<JenisPerubahanStockSalurView
           </button>
         </div>
       </div>
+
+      {/* Kendali Terpadu Jenis Perubahan Stock & Kepatuhan Stock In/Out */}
+      <StokInOutOngoingGovernancePanel
+        mode="jenis_perubahan"
+        salurItems={salurItems}
+        jenisPerubahanList={records}
+        onUpdateSalurItems={onUpdateSalurItems}
+        onShowToast={onShowToast}
+        onRefreshParentData={reloadData}
+        onNavigateToStok={onNavigateToStokItemSalur}
+        onNavigateToLokasi={onNavigateToLokasiStokSalur}
+        onNavigateToStockInOut={() => onNavigateToStockInOutSalur?.()}
+        onNavigateToPercetakan={onNavigateToNamaPercetakan}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
+      />
 
       {/* Main Table Container matching image.png */}
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sm:p-6 overflow-x-auto">

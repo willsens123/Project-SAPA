@@ -27,7 +27,9 @@ import {
   getStoredJenisPerubahanSalur,
 } from '../stokSalurData';
 import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
+import { StokInOutOngoingGovernancePanel } from './StokInOutOngoingGovernancePanel';
 import { INVENTORY_MODAL_AUDIT_UPDATED_EVENT } from '../utils/inventoryModalPrintAuditHelper';
+import { SalurProduct } from '../salurData';
 
 interface StockInOutSalurViewProps {
   onShowToast: (message: string) => void;
@@ -39,6 +41,8 @@ interface StockInOutSalurViewProps {
   onNavigateToModalItemSalur?: () => void;
   onNavigateToOngoingCreateItem?: () => void;
   initialJenisPerubahanFilter?: string;
+  salurItems?: SalurProduct[];
+  onUpdateSalurItems?: (updated: SalurProduct[]) => void;
 }
 
 export const StockInOutSalurView: React.FC<StockInOutSalurViewProps> = ({
@@ -51,6 +55,8 @@ export const StockInOutSalurView: React.FC<StockInOutSalurViewProps> = ({
   onNavigateToModalItemSalur,
   onNavigateToOngoingCreateItem,
   initialJenisPerubahanFilter,
+  salurItems,
+  onUpdateSalurItems,
 }) => {
   const [records, setRecords] = useState<StockInOutSalurRecord[]>(() =>
     getStoredStockInOutSalur()
@@ -445,6 +451,20 @@ export const StockInOutSalurView: React.FC<StockInOutSalurViewProps> = ({
         onNavigateToModal={onNavigateToModalItemSalur}
         onNavigateToOngoing={onNavigateToOngoingCreateItem}
         onNavigateToPercetakan={onNavigateToNamaPercetakan}
+      />
+
+      <StokInOutOngoingGovernancePanel
+        mode="stock_io"
+        salurItems={salurItems}
+        stockIoRecords={records}
+        onUpdateSalurItems={onUpdateSalurItems}
+        onShowToast={onShowToast}
+        onRefreshParentData={reloadData}
+        onNavigateToStok={() => onNavigateToStokItemSalur?.()}
+        onNavigateToLokasi={onNavigateToLokasiStokSalur}
+        onNavigateToJenisPerubahan={onNavigateToJenisPerubahanSalur}
+        onNavigateToPercetakan={onNavigateToNamaPercetakan}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
       />
 
       {/* Main Table Container matching image.png */}

@@ -26,22 +26,34 @@ import {
   deletePercetakanSalur,
 } from '../percetakanSalurData';
 import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
+import { StokInOutOngoingGovernancePanel } from './StokInOutOngoingGovernancePanel';
 import { INVENTORY_MODAL_AUDIT_UPDATED_EVENT } from '../utils/inventoryModalPrintAuditHelper';
+import { SalurProduct } from '../salurData';
 
 interface NamaPercetakanStockSalurViewProps {
   onShowToast: (message: string) => void;
   onNavigateToFormStockInOutSalur?: (selectedPercetakan?: string) => void;
   onNavigateToStokItemSalur?: () => void;
+  onNavigateToLokasiStokSalur?: () => void;
+  onNavigateToStockInOutSalur?: () => void;
+  onNavigateToJenisPerubahanSalur?: () => void;
   onNavigateToModalItemSalur?: () => void;
   onNavigateToOngoingCreateItem?: () => void;
+  salurItems?: SalurProduct[];
+  onUpdateSalurItems?: (updated: SalurProduct[]) => void;
 }
 
 export const NamaPercetakanStockSalurView: React.FC<NamaPercetakanStockSalurViewProps> = ({
   onShowToast,
   onNavigateToFormStockInOutSalur,
   onNavigateToStokItemSalur,
+  onNavigateToLokasiStokSalur,
+  onNavigateToStockInOutSalur,
+  onNavigateToJenisPerubahanSalur,
   onNavigateToModalItemSalur,
   onNavigateToOngoingCreateItem,
+  salurItems,
+  onUpdateSalurItems,
 }) => {
   const [records, setRecords] = useState<PercetakanSalurItem[]>(() =>
     getStoredPercetakanSalur()
@@ -337,6 +349,20 @@ export const NamaPercetakanStockSalurView: React.FC<NamaPercetakanStockSalurView
         onRefreshParentData={reloadData}
         onNavigateToStok={onNavigateToStokItemSalur}
         onNavigateToModal={onNavigateToModalItemSalur}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
+      />
+
+      <StokInOutOngoingGovernancePanel
+        mode="percetakan"
+        salurItems={salurItems}
+        percetakanList={records}
+        onUpdateSalurItems={onUpdateSalurItems}
+        onShowToast={onShowToast}
+        onRefreshParentData={reloadData}
+        onNavigateToStok={onNavigateToStokItemSalur}
+        onNavigateToLokasi={onNavigateToLokasiStokSalur}
+        onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onNavigateToJenisPerubahan={onNavigateToJenisPerubahanSalur}
         onNavigateToOngoing={onNavigateToOngoingCreateItem}
       />
 

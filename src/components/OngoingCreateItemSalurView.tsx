@@ -52,6 +52,7 @@ import { PapanTrelloView } from './PapanTrelloView';
 import { SalurOrder, SalurProduct } from '../salurData';
 import { PrintProcurementProjectionPanel } from './PrintProcurementProjectionPanel';
 import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
+import { StokInOutOngoingGovernancePanel } from './StokInOutOngoingGovernancePanel';
 import { ONGOING_SALUR_UPDATED_EVENT } from '../utils/printProcurementProjectionHelper';
 
 interface OngoingCreateItemSalurViewProps {
@@ -67,11 +68,14 @@ interface OngoingCreateItemSalurViewProps {
   onShowToast?: (msg: string) => void;
   onNavigateToItemSalur?: () => void;
   onNavigateToStokItemSalur?: () => void;
+  onNavigateToLokasiStokSalur?: () => void;
   onNavigateToModalItemSalur?: () => void;
   onNavigateToStockInOutSalur?: () => void;
+  onNavigateToJenisPerubahanSalur?: () => void;
   onNavigateToNamaPercetakan?: () => void;
   salurItems?: SalurProduct[];
   salurOrders?: SalurOrder[];
+  onUpdateSalurItems?: (updated: SalurProduct[]) => void;
   forcedTab?: 'kanban' | 'list' | 'tracker';
   onTabChange?: (tab: 'kanban' | 'list' | 'tracker') => void;
   onUpdateTasks?: (projectId: string, tasks: TodoTaskItem[]) => void;
@@ -91,11 +95,14 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
   onShowToast = (_msg: string) => {},
   onNavigateToItemSalur,
   onNavigateToStokItemSalur,
+  onNavigateToLokasiStokSalur,
   onNavigateToModalItemSalur,
   onNavigateToStockInOutSalur,
+  onNavigateToJenisPerubahanSalur,
   onNavigateToNamaPercetakan,
   salurItems,
   salurOrders,
+  onUpdateSalurItems,
   forcedTab,
   onTabChange,
   onUpdateTasks,
@@ -1365,6 +1372,21 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
         onNavigateToStok={onNavigateToStokItemSalur}
         onNavigateToModal={onNavigateToModalItemSalur}
         onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onNavigateToPercetakan={onNavigateToNamaPercetakan}
+      />
+
+      {/* Deteksi Dini Hambatan Pipeline, Dependensi & Kendala Ongoing S-SALUR */}
+      <StokInOutOngoingGovernancePanel
+        mode="ongoing"
+        salurItems={salurItems}
+        ongoingCards={cards}
+        onUpdateSalurItems={onUpdateSalurItems}
+        onShowToast={onShowToast}
+        onRefreshParentData={() => setCards(getOngoingItemSalurFromStorage())}
+        onNavigateToStok={onNavigateToStokItemSalur}
+        onNavigateToLokasi={onNavigateToLokasiStokSalur}
+        onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onNavigateToJenisPerubahan={onNavigateToJenisPerubahanSalur}
         onNavigateToPercetakan={onNavigateToNamaPercetakan}
       />
 

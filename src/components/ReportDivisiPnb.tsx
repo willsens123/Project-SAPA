@@ -17,6 +17,7 @@ import { AppView, VolunteerSSebarItem } from '../types';
 import { loadVolunteerSSebar } from '../volunteerSSebarData';
 import { AAjakSSalurLogo } from './AAjakSSalurLogo';
 import { ModalUbahLogoAAjakSalur } from './ModalUbahLogoAAjakSalur';
+import { DIVISI_CASHFLOW_GOVERNANCE_UPDATED_EVENT } from '../utils/divisiCashflowGovernanceAuditHelper';
 
 interface ReportDivisiPnbProps {
   salurItems?: SalurProduct[];
@@ -77,13 +78,20 @@ export const ReportDivisiPnb: React.FC<ReportDivisiPnbProps> = ({
     return loadVolunteerSSebar();
   });
 
-  // Listen to storage events so when volunteer items are updated anywhere, it reacts immediately
+  const [syncTick, setSyncTick] = useState(0);
+
+  // Listen to storage events so when volunteer items or ongoing items are updated anywhere, it reacts immediately
   useEffect(() => {
     const handleStorage = () => {
       setInternalVolunteers(loadVolunteerSSebar());
+      setSyncTick((t) => t + 1);
     };
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener(DIVISI_CASHFLOW_GOVERNANCE_UPDATED_EVENT, handleStorage);
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(DIVISI_CASHFLOW_GOVERNANCE_UPDATED_EVENT, handleStorage);
+    };
   }, []);
 
   const activeVolunteerList = useMemo(() => {
@@ -96,7 +104,7 @@ export const ReportDivisiPnb: React.FC<ReportDivisiPnbProps> = ({
   // Ongoing items for real-time creation tracking
   const ongoingCards = useMemo(() => {
     return getOngoingItemSalurFromStorage();
-  }, []);
+  }, [syncTick]);
 
   // Selected period state (default "1 Jan 2021 - 15 Nov 2021")
   const [selectedPeriod, setSelectedPeriod] = useState<string>('1 Jan 2021 - 15 Nov 2021');

@@ -23,22 +23,32 @@ import {
   getStoredGudangSalurData,
 } from '../stokSalurData';
 import { InventoryModalPrintControlPanel } from './InventoryModalPrintControlPanel';
+import { StokInOutOngoingGovernancePanel } from './StokInOutOngoingGovernancePanel';
 import { INVENTORY_MODAL_AUDIT_UPDATED_EVENT } from '../utils/inventoryModalPrintAuditHelper';
+import { SalurProduct } from '../salurData';
 
 interface LokasiStokItemSalurViewProps {
   onShowToast: (message: string) => void;
   onNavigateToStokItemSalur?: (selectedGudang?: string) => void;
   onNavigateToStockInOutSalur?: () => void;
+  onNavigateToJenisPerubahanSalur?: () => void;
+  onNavigateToNamaPercetakan?: () => void;
   onNavigateToModalItemSalur?: () => void;
   onNavigateToOngoingCreateItem?: () => void;
+  salurItems?: SalurProduct[];
+  onUpdateSalurItems?: (updated: SalurProduct[]) => void;
 }
 
 export const LokasiStokItemSalurView: React.FC<LokasiStokItemSalurViewProps> = ({
   onShowToast,
   onNavigateToStokItemSalur,
   onNavigateToStockInOutSalur,
+  onNavigateToJenisPerubahanSalur,
+  onNavigateToNamaPercetakan,
   onNavigateToModalItemSalur,
   onNavigateToOngoingCreateItem,
+  salurItems,
+  onUpdateSalurItems,
 }) => {
   const [locations, setLocations] = useState<LokasiStokItemSalur[]>(() =>
     getStoredLokasiStokSalur()
@@ -342,6 +352,20 @@ export const LokasiStokItemSalurView: React.FC<LokasiStokItemSalurViewProps> = (
         onNavigateToStok={() => onNavigateToStokItemSalur?.()}
         onNavigateToStockInOut={onNavigateToStockInOutSalur}
         onNavigateToModal={onNavigateToModalItemSalur}
+        onNavigateToOngoing={onNavigateToOngoingCreateItem}
+      />
+
+      <StokInOutOngoingGovernancePanel
+        mode="lokasi_stok"
+        salurItems={salurItems}
+        lokasiList={locations}
+        onUpdateSalurItems={onUpdateSalurItems}
+        onShowToast={onShowToast}
+        onRefreshParentData={reloadData}
+        onNavigateToStok={() => onNavigateToStokItemSalur?.()}
+        onNavigateToStockInOut={onNavigateToStockInOutSalur}
+        onNavigateToJenisPerubahan={onNavigateToJenisPerubahanSalur}
+        onNavigateToPercetakan={onNavigateToNamaPercetakan}
         onNavigateToOngoing={onNavigateToOngoingCreateItem}
       />
 
