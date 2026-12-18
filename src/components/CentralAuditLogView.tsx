@@ -51,9 +51,18 @@ import {
   SuspiciousAuditFlag,
   SuspiciousStatus,
   AuditAnomalyJobReport,
+  IdentitasChangeLog,
+  MutasiItem,
+  PengeluaranItem,
+  ProjectItem,
 } from '../types';
+import { SalurOrder } from '../salurData';
+import { DonasiOrder } from '../donasiData';
+import { TransaksiAjarItem } from '../transaksiAjarData';
+import { AllApplicationData } from '../utils/exportAllDataHelper';
 import { AccountItem } from '../accountData';
 import { AccountSecurityRbacAuditControlPanel } from './AccountSecurityRbacAuditControlPanel';
+import { AuditBackupGovernancePanel } from './AuditBackupGovernancePanel';
 import { dispatchAuditEvent, formatAuditTimestamp } from '../utils/auditEventBus';
 import {
   auditAnomalyWorker,
@@ -106,6 +115,16 @@ interface CentralAuditLogViewProps {
   onUpdateCentralAuditLogs?: (updated: CentralAuditLogEntry[]) => void;
   onRevokeSession?: (record: LoginActivityRecord) => void;
   onNavigateView?: (view: AppView) => void;
+  changeLogs?: IdentitasChangeLog[];
+  salurOrders?: SalurOrder[];
+  donasiOrders?: DonasiOrder[];
+  transaksiAjarList?: TransaksiAjarItem[];
+  pengeluaranList?: PengeluaranItem[];
+  mutasiItems?: MutasiItem[];
+  projects?: ProjectItem[];
+  allApplicationData?: AllApplicationData;
+  onUpdateChangeLogs?: (updated: IdentitasChangeLog[]) => void;
+  onOpenBackupModal?: () => void;
 }
 
 type DatePresetKey = 'all' | 'today' | '7d' | '30d' | 'month' | 'custom';
@@ -291,6 +310,16 @@ export const CentralAuditLogView: React.FC<CentralAuditLogViewProps> = ({
   onUpdateCentralAuditLogs,
   onRevokeSession,
   onNavigateView,
+  changeLogs,
+  salurOrders,
+  donasiOrders,
+  transaksiAjarList,
+  pengeluaranList,
+  mutasiItems,
+  projects,
+  allApplicationData,
+  onUpdateChangeLogs,
+  onOpenBackupModal,
 }) => {
   // View mode: 'timeline' vs 'table'
   const [viewMode, setViewMode] = useState<'timeline' | 'table'>('timeline');
@@ -1099,6 +1128,27 @@ export const CentralAuditLogView: React.FC<CentralAuditLogViewProps> = ({
         onTriggerAnomalyScan={onTriggerJobScan}
         onRevokeSession={onRevokeSession}
         onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
+      <AuditBackupGovernancePanel
+        mode="audit_log"
+        centralAuditLogs={logs}
+        anomalyReport={anomalyReport}
+        changeLogs={changeLogs}
+        salurOrders={salurOrders}
+        donasiOrders={donasiOrders}
+        transaksiAjarList={transaksiAjarList}
+        pengeluaranList={pengeluaranList}
+        mutasiItems={mutasiItems}
+        projects={projects}
+        allData={allApplicationData}
+        currentAdminName={currentActorName}
+        onUpdateCentralAuditLogs={onUpdateCentralAuditLogs}
+        onUpdateChangeLogs={onUpdateChangeLogs}
+        onTriggerAnomalyScan={onTriggerJobScan}
+        onNavigateView={onNavigateView}
+        onOpenBackupModal={onOpenBackupModal}
         onShowToast={onShowToast}
       />
 

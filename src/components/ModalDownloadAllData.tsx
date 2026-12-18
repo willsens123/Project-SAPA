@@ -39,6 +39,18 @@ import {
   RestoreMode,
   parseBackupJsonAndPreview,
 } from '../utils/restoreBackupHelper';
+import {
+  AuditAnomalyJobReport,
+  CentralAuditLogEntry,
+  IdentitasChangeLog,
+  MutasiItem,
+  PengeluaranItem,
+  ProjectItem,
+} from '../types';
+import { SalurOrder } from '../salurData';
+import { DonasiOrder } from '../donasiData';
+import { TransaksiAjarItem } from '../transaksiAjarData';
+import { AuditBackupGovernancePanel } from './AuditBackupGovernancePanel';
 
 interface ModalDownloadAllDataProps {
   isOpen: boolean;
@@ -49,6 +61,19 @@ interface ModalDownloadAllDataProps {
     req: RestoreBackupRequest
   ) => Promise<RestoreBackupExecutionResult> | RestoreBackupExecutionResult;
   canRestoreAccounts?: boolean;
+  centralAuditLogs?: CentralAuditLogEntry[];
+  anomalyReport?: AuditAnomalyJobReport;
+  changeLogs?: IdentitasChangeLog[];
+  salurOrders?: SalurOrder[];
+  donasiOrders?: DonasiOrder[];
+  transaksiAjarList?: TransaksiAjarItem[];
+  pengeluaranList?: PengeluaranItem[];
+  mutasiItems?: MutasiItem[];
+  projects?: ProjectItem[];
+  currentAdminName?: string;
+  onUpdateCentralAuditLogs?: (updated: CentralAuditLogEntry[]) => void;
+  onUpdateChangeLogs?: (updated: IdentitasChangeLog[]) => void;
+  onTriggerAnomalyScan?: () => void;
 }
 
 export const ModalDownloadAllData: React.FC<ModalDownloadAllDataProps> = ({
@@ -58,6 +83,19 @@ export const ModalDownloadAllData: React.FC<ModalDownloadAllDataProps> = ({
   onShowToast,
   onRestoreBackup,
   canRestoreAccounts = false,
+  centralAuditLogs,
+  anomalyReport,
+  changeLogs,
+  salurOrders,
+  donasiOrders,
+  transaksiAjarList,
+  pengeluaranList,
+  mutasiItems,
+  projects,
+  currentAdminName,
+  onUpdateCentralAuditLogs,
+  onUpdateChangeLogs,
+  onTriggerAnomalyScan,
 }) => {
   const [activeTab, setActiveTab] = useState<'export' | 'restore'>('export');
   const [downloadingFormat, setDownloadingFormat] = useState<'json' | 'csv' | null>(null);
@@ -260,11 +298,12 @@ export const ModalDownloadAllData: React.FC<ModalDownloadAllDataProps> = ({
     { label: 'Organisasi Mitra', count: counts.organisasi, icon: Building2, color: 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800' },
     { label: 'To-Do Tasks', count: counts.todoTasks, icon: Layers, color: 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/60' },
     { label: 'Karyawan Yayasan', count: counts.karyawan, icon: Users, color: 'text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/60' },
+    { label: 'Audit Log Terpusat', count: counts.centralAuditLogs || allData.centralAuditLogs?.length || 0, icon: ShieldCheck, color: 'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60' },
   ];
 
   const categoriesOrder: Array<
-    'Proyek & Tugas' | 'Relawan & HR' | 'Keuangan & Akuntansi' | 'S-SALUR & Gudang' | 'Layanan & PM'
-  > = ['Proyek & Tugas', 'Relawan & HR', 'Keuangan & Akuntansi', 'S-SALUR & Gudang', 'Layanan & PM'];
+    'Proyek & Tugas' | 'Relawan & HR' | 'Keuangan & Akuntansi' | 'S-SALUR & Gudang' | 'Layanan & PM' | 'Audit & Kepatuhan'
+  > = ['Proyek & Tugas', 'Relawan & HR', 'Keuangan & Akuntansi', 'S-SALUR & Gudang', 'Layanan & PM', 'Audit & Kepatuhan'];
 
   return (
     <div
@@ -367,6 +406,25 @@ export const ModalDownloadAllData: React.FC<ModalDownloadAllDataProps> = ({
                   </span>
                 </div>
               </div>
+
+              <AuditBackupGovernancePanel
+                mode="backup_modal"
+                centralAuditLogs={centralAuditLogs}
+                anomalyReport={anomalyReport}
+                changeLogs={changeLogs}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                pengeluaranList={pengeluaranList}
+                mutasiItems={mutasiItems}
+                projects={projects}
+                allData={allData}
+                currentAdminName={currentAdminName}
+                onUpdateCentralAuditLogs={onUpdateCentralAuditLogs}
+                onUpdateChangeLogs={onUpdateChangeLogs}
+                onTriggerAnomalyScan={onTriggerAnomalyScan}
+                onShowToast={onShowToast}
+              />
 
               {/* Data Modules Grid Preview */}
               <div>

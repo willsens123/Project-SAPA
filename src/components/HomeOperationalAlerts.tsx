@@ -11,10 +11,12 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  DatabaseBackup,
   FileSpreadsheet,
   FileText,
   GitBranch,
   GitMerge,
+  HardDrive,
   HeartHandshake,
   History,
   KeyRound,
@@ -26,6 +28,7 @@ import {
   Mic,
   Package,
   Printer,
+  Radar,
   Receipt,
   RefreshCw,
   Scale,
@@ -39,6 +42,7 @@ import {
   Users,
   Wallet,
   Warehouse,
+  Wrench,
 } from 'lucide-react';
 import {
   AppView,
@@ -48,6 +52,7 @@ import {
   DharmaPatronRutinItem,
   DivisiItem,
   DuplicatePair,
+  IdentitasChangeLog,
   JenisItemSalurItem,
   JenisKategoriItemSalurItem,
   JenisNonProyekItem,
@@ -394,6 +399,15 @@ import {
   executeOneClickHealPercetakanMaster,
   executeOneClickHealStockIoAndJenisPerubahan,
 } from '../utils/stokInOutOngoingGovernanceHelper';
+import { AllApplicationData } from '../utils/exportAllDataHelper';
+import {
+  AUDIT_BACKUP_GOVERNANCE_UPDATED_EVENT,
+  buildAuditBackupGovernanceDigest,
+  executeOneClickHealAuditCoverageAndCleanup,
+  executeOneClickHealBackupReadiness,
+  executeOneClickHealCrossModuleAnomalies,
+  executeOneClickHealStorageAndSyncHealth,
+} from '../utils/auditBackupGovernanceHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -539,6 +553,10 @@ interface HomeOperationalAlertsProps {
   onUpdateTemplatePMList?: (updated: TemplatePMItem[]) => void;
   onUpdateListPMList?: (updated: ListPMItem[]) => void;
   onJumpToDivisiReport?: (div: 'FUN' | 'KEU' | 'MAD' | 'PNB') => void;
+  changeLogs?: IdentitasChangeLog[];
+  onUpdateChangeLogs?: (updated: IdentitasChangeLog[]) => void;
+  allApplicationData?: AllApplicationData;
+  onOpenDownloadAllData?: () => void;
 }
 
 interface DueTodoAlertItem {
@@ -700,6 +718,10 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
   onUpdateTemplatePMList,
   onUpdateListPMList,
   onJumpToDivisiReport,
+  changeLogs = [],
+  onUpdateChangeLogs,
+  allApplicationData,
+  onOpenDownloadAllData,
 }) => {
   const [reminderTab, setReminderTab] = useState<'todo' | 'patron' | 'komplain' | 'pm'>('todo');
   const [stockThreshold, setStockThreshold] = useState<number>(LOW_STOCK_THRESHOLD);
@@ -750,6 +772,9 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(PROMO_PM_CHAT_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(DIVISI_CASHFLOW_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(STOK_IN_OUT_ONGOING_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(AUDIT_BACKUP_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener('yppln_backup_snapshot_recorded', handleStokUpdated);
+    window.addEventListener('yppln_audit_anomalies_updated', handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -792,6 +817,9 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(PROMO_PM_CHAT_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(DIVISI_CASHFLOW_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(STOK_IN_OUT_ONGOING_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(AUDIT_BACKUP_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener('yppln_backup_snapshot_recorded', handleStokUpdated);
+      window.removeEventListener('yppln_audit_anomalies_updated', handleStokUpdated);
     };
   }, []);
 
@@ -1767,6 +1795,35 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
         ongoingCards: getOngoingItemSalurFromStorage(),
       }),
     [salurItems, stokSyncTick]
+  );
+
+  const auditBackupGovernanceDigest = useMemo(
+    () =>
+      buildAuditBackupGovernanceDigest({
+        centralAuditLogs,
+        anomalyReport,
+        changeLogs,
+        salurOrders,
+        donasiOrders,
+        transaksiAjarList,
+        pengeluaranList,
+        mutasiItems,
+        projects,
+        allDataTotalRecords: allApplicationData?.metadata?.totalRecords,
+      }),
+    [
+      centralAuditLogs,
+      anomalyReport,
+      changeLogs,
+      salurOrders,
+      donasiOrders,
+      transaksiAjarList,
+      pengeluaranList,
+      mutasiItems,
+      projects,
+      allApplicationData?.metadata?.totalRecords,
+      stokSyncTick,
+    ]
   );
 
   return (
@@ -7222,6 +7279,185 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Ongoing S-SALUR</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Terpadu Audit Log Terpusat, Anomali & Backup Data */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${
+              auditBackupGovernanceDigest.criticalCount > 0
+                ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border-rose-200 dark:border-rose-800'
+                : auditBackupGovernanceDigest.totalIssueCount > 0
+                ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'
+                : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+            }`}
+          >
+            <DatabaseBackup className="w-4.5 h-4.5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Kendali Terpadu Audit Log Terpusat, Anomali &amp; Backup Data
+              </h3>
+              <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                •{' '}
+                {auditBackupGovernanceDigest.totalIssueCount > 0
+                  ? `${auditBackupGovernanceDigest.totalIssueCount} temuan (${auditBackupGovernanceDigest.criticalCount} kritis)`
+                  : 'Cakupan audit, deteksi anomali lintas modul & kesiapan snapshot dalam kondisi sehat'}
+              </span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+              <span>
+                Jejak Audit:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {auditBackupGovernanceDigest.summaryMetrics.missingCoverageCount} belum tercatat
+                </strong>
+              </span>
+              <span>
+                Anomali Lintas Modul:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {auditBackupGovernanceDigest.summaryMetrics.crossModuleAnomalyCount} pola
+                </strong>
+              </span>
+              <span>
+                Snapshot Backup:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {auditBackupGovernanceDigest.summaryMetrics.lastBackupFormatted}
+                </strong>
+              </span>
+              <span>
+                Cache/Cloud:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {auditBackupGovernanceDigest.summaryMetrics.cloudAuditRatioPercent}% kapasitas log
+                </strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {auditBackupGovernanceDigest.auditCoverageIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickHealAuditCoverageAndCleanup({
+                  centralAuditLogs,
+                  changeLogs,
+                  salurOrders,
+                  donasiOrders,
+                  transaksiAjarList,
+                  pengeluaranList,
+                  onUpdateCentralAuditLogs,
+                  actorName: currentAdminName || 'Auditor Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Cakupan Audit disinkronkan: ${res.backfilledCount} jejak ditambahkan & ${res.removedSimulatedCount} log simulasi dibersihkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>
+                Sinkronkan Jejak ({auditBackupGovernanceDigest.auditCoverageIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {auditBackupGovernanceDigest.crossModuleAnomalyIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickHealCrossModuleAnomalies({
+                  centralAuditLogs,
+                  anomalyReport,
+                  onTriggerJobScan: onTriggerAnomalyScan,
+                  actorName: currentAdminName || 'Auditor Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Pemindaian Lintas Modul selesai: ${res.dismissedSimFlagsCount} flag simulasi ditutup & ${res.escalatedCrossAlertsCount} pola dievaluasi.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Radar className="w-3.5 h-3.5" />
+              <span>
+                Pindai Anomali ({auditBackupGovernanceDigest.crossModuleAnomalyIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {auditBackupGovernanceDigest.backupReadinessIssues.some((i) => i.canAutoFix) &&
+            allApplicationData && (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = executeOneClickHealBackupReadiness({
+                    allData: allApplicationData,
+                    actorName: currentAdminName || 'Admin Backup Beranda',
+                  });
+                  setStokSyncTick((t) => t + 1);
+                  onShowToast?.(
+                    `Snapshot JSON (${res.totalRecords} rekaman) berhasil diunduh: ${res.filename}.`
+                  );
+                }}
+                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <DatabaseBackup className="w-3.5 h-3.5" />
+                <span>Unduh Snapshot JSON</span>
+              </button>
+            )}
+
+          {auditBackupGovernanceDigest.storageSyncHealthIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickHealStorageAndSyncHealth({
+                  anomalyReport,
+                  changeLogs,
+                  onUpdateChangeLogs,
+                  actorName: currentAdminName || 'Auditor Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Cache & Cloud dioptimalkan: ${res.orphansRemovedCount} residu status & ${res.changeLogsTrimmedCount} log berlebih dirapikan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>
+                Optimalkan Cache ({auditBackupGovernanceDigest.storageSyncHealthIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('auditLog')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <HardDrive className="w-3.5 h-3.5" />
+            <span>Audit Log Terpusat</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (onOpenDownloadAllData) {
+                onOpenDownloadAllData();
+              } else {
+                window.dispatchEvent(new CustomEvent('app-open-download-all-data'));
+              }
+            }}
+            className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Backup &amp; Pulihkan</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

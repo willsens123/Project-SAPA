@@ -95,6 +95,7 @@ import {
   AuditAnomalyJobReport,
   CentralAuditLogEntry,
   DuplicatePair,
+  IdentitasChangeLog,
   JenisItemSalurItem,
   JenisKategoriItemSalurItem,
   JenisNonProyekItem,
@@ -136,6 +137,7 @@ import { KelompokBiayaCoaItem } from '../kelompokBiayaCoaData';
 import { SubJenisItemAjarItem } from '../subJenisAjarData';
 import { JenisAcaraItemAjarItem } from '../jenisAcaraAjarData';
 import { PengisiAcaraItemAjarItem } from '../pengisiAcaraAjarData';
+import { AllApplicationData } from '../utils/exportAllDataHelper';
 
 interface PersonalNote {
   id: string;
@@ -302,6 +304,10 @@ interface HomeViewProps {
   onUpdateKontenPromosiList?: (updated: KontenPromosiItem[]) => void;
   onUpdateTemplatePMList?: (updated: TemplatePMItem[]) => void;
   onUpdateListPMList?: (updated: ListPMItem[]) => void;
+  changeLogs?: IdentitasChangeLog[];
+  onUpdateChangeLogs?: (updated: IdentitasChangeLog[]) => void;
+  allApplicationData?: AllApplicationData;
+  onOpenDownloadAllData?: () => void;
 }
 
 const MONTH_NAMES = [
@@ -501,6 +507,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onUpdateKontenPromosiList,
   onUpdateTemplatePMList,
   onUpdateListPMList,
+  changeLogs = [],
+  onUpdateChangeLogs,
+  allApplicationData,
+  onOpenDownloadAllData,
 }) => {
   // Modal states
   const [isChangeUserOpen, setIsChangeUserOpen] = useState(false);
@@ -1393,6 +1403,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
         onUpdateKontenPromosiList={onUpdateKontenPromosiList}
         onUpdateTemplatePMList={onUpdateTemplatePMList}
         onUpdateListPMList={onUpdateListPMList}
+        changeLogs={changeLogs}
+        onUpdateChangeLogs={onUpdateChangeLogs}
+        allApplicationData={allApplicationData}
+        onOpenDownloadAllData={onOpenDownloadAllData}
         onJumpToDivisiReport={(div) => {
           setActiveDivisi(div);
           window.setTimeout(() => {

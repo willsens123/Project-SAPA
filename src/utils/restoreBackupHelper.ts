@@ -16,6 +16,8 @@ export type BackupModuleKey =
   | 'stockInOutSalur'
   | 'lokasiStokSalur'
   | 'jenisPerubahanSalur'
+  | 'percetakanSalur'
+  | 'ongoingItemSalur'
   | 'transaksiDonasi'
   | 'dharmaPatronRutin'
   | 'transaksiAjar'
@@ -35,12 +37,19 @@ export type BackupModuleKey =
   | 'volunteersSSebar'
   | 'volunteersAJar'
   | 'cutiKaryawan'
-  | 'karyawan';
+  | 'karyawan'
+  | 'centralAuditLogs';
 
 export interface BackupModuleDefinition {
   key: BackupModuleKey;
   label: string;
-  category: 'Proyek & Tugas' | 'Relawan & HR' | 'Keuangan & Akuntansi' | 'S-SALUR & Gudang' | 'Layanan & PM';
+  category:
+    | 'Proyek & Tugas'
+    | 'Relawan & HR'
+    | 'Keuangan & Akuntansi'
+    | 'S-SALUR & Gudang'
+    | 'Layanan & PM'
+    | 'Audit & Kepatuhan';
   isTodoMap?: boolean;
   isSensitiveAccount?: boolean;
 }
@@ -78,11 +87,15 @@ export const BACKUP_MODULE_DEFINITIONS: BackupModuleDefinition[] = [
   { key: 'stockInOutSalur', label: 'Log Stock In-Out S-SALUR', category: 'S-SALUR & Gudang' },
   { key: 'lokasiStokSalur', label: 'Master Lokasi Stok S-SALUR', category: 'S-SALUR & Gudang' },
   { key: 'jenisPerubahanSalur', label: 'Jenis Perubahan Stok S-SALUR', category: 'S-SALUR & Gudang' },
+  { key: 'percetakanSalur', label: 'Master Percetakan S-SALUR', category: 'S-SALUR & Gudang' },
+  { key: 'ongoingItemSalur', label: 'Ongoing Item S-SALUR', category: 'S-SALUR & Gudang' },
 
   { key: 'listPM', label: 'List PM (Pesan Masuk/Keluar)', category: 'Layanan & PM' },
   { key: 'complaints', label: 'Komplain / Keluhan', category: 'Layanan & PM' },
   { key: 'quickReplies', label: 'Quick Reply CS', category: 'Layanan & PM' },
   { key: 'faqs', label: 'Daftar FAQ', category: 'Layanan & PM' },
+
+  { key: 'centralAuditLogs', label: 'Audit Log Terpusat', category: 'Audit & Kepatuhan' },
 ];
 
 export interface ModuleBackupPreviewItem {

@@ -198,7 +198,7 @@ export function buildStokInOutOngoingGovernanceDigest(
     params.salurItems && params.salurItems.length > 0
       ? params.salurItems
       : getStoredSalurProducts();
-  const activeCatalog = salurItems.filter((p) => !p.isDeleted);
+  const activeCatalog = salurItems.filter((p) => Boolean(p.id && p.title));
   const stokItems =
     params.stokItems && params.stokItems.length > 0
       ? params.stokItems
@@ -317,7 +317,7 @@ export function buildStokInOutOngoingGovernanceDigest(
 
   const gudangLocTotals = new Map<string, number>();
   gudangList.forEach((g) => {
-    const key = (g.lokasi || '').trim().toLowerCase();
+    const key = (g.namaLokasi || '').trim().toLowerCase();
     const total = g.containers.reduce(
       (s, c) =>
         s + c.items.reduce((siSum, it) => siSum + (Number(it.stok) || 0), 0),
@@ -327,7 +327,7 @@ export function buildStokInOutOngoingGovernanceDigest(
   });
 
   const emptyMasterLocations = lokasiList.filter(
-    (l) => (gudangLocTotals.get((l.namaLokasi || '').trim().toLowerCase()) || 0) === 0
+    (l) => (gudangLocTotals.get((l.lokasi || '').trim().toLowerCase()) || 0) === 0
   );
   if (emptyMasterLocations.length > 0) {
     gudangKatalogIssues.push({
@@ -337,7 +337,7 @@ export function buildStokInOutOngoingGovernanceDigest(
       title: `${emptyMasterLocations.length} lokasi gudang terdaftar berstatus saldo 0 pcs`,
       detail: `Lokasi tanpa stok aktif saat ini: ${emptyMasterLocations
         .slice(0, 3)
-        .map((l) => l.namaLokasi)
+        .map((l) => l.lokasi)
         .join(', ')}.`,
       impact:
         'Berguna sebagai informasi kapasitas kosong sebelum menerima barang masuk/pindahan.',
@@ -724,7 +724,7 @@ export function executeOneClickHealGudangCatalogSync(params: {
   const gudangList = getStoredGudangSalurData();
 
   const defaultLocName =
-    sourceLokasi[0]?.namaLokasi || gudangList[0]?.lokasi || 'Rumah Tsa-Tsa';
+    sourceLokasi[0]?.lokasi || gudangList[0]?.namaLokasi || 'Rumah Tsa-Tsa';
   const defaultLocType = sourceLokasi[0]?.jenisLokasi || 'Gudang YPPLN';
 
   let catalogSyncedCount = 0;
@@ -743,7 +743,6 @@ export function executeOneClickHealGudangCatalogSync(params: {
   }));
 
   const updatedCatalog: SalurProduct[] = sourceCatalog.map((prod) => {
-    if (prod.isDeleted) return prod;
     const idx = updatedStok.findIndex(
       (si) =>
         si.productId === prod.id || isMatchingSalurItem(si.namaItem, prod.title)
@@ -764,7 +763,7 @@ export function executeOneClickHealGudangCatalogSync(params: {
         id: `stok-auto-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         productId: prod.id,
         namaItem: prod.title,
-        subtitle: `${prod.subJenis || 'Buku'}, ${prod.detailedInfo?.code || prod.id} - ${prod.detailedInfo?.year || new Date().getFullYear()}`,
+        subtitle: `${prod.subJenis || 'Buku'}, ${prod.code || prod.id} - ${prod.detailedInfo?.year || new Date().getFullYear()}`,
         subJenis: prod.subJenis || 'Buku Berbayar',
         tanggal: formatDateDisplayId(),
         stok: initQty,
@@ -783,6 +782,11 @@ export function executeOneClickHealGudangCatalogSync(params: {
           gTarget.containers.push({
             id: `gcont-${Date.now()}`,
             namaContainer: 'Container Utama',
+            lokasiGudang: gTarget.namaLokasi || defaultLocName,
+            jenisLokasi: gTarget.jenisLokasi || defaultLocType,
+            judulItem: 0,
+            stok: 0,
+            keterangan: '-',
             items: [],
           });
         }
@@ -794,11 +798,18 @@ export function executeOneClickHealGudangCatalogSync(params: {
         ) {
           targetCont.items.push({
             id: `git-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+            itemId: newStokRow.id,
             namaItem: prod.title,
             subtitle: newStokRow.subtitle,
+            stokTotal: initQty,
             stok: initQty,
             keterangan: 'Alokasi otomatis katalog',
           });
+          targetCont.judulItem = targetCont.items.length;
+          targetCont.stok = targetCont.items.reduce(
+            (sum, it) => sum + (Number(it.stok) || 0),
+            0
+          );
         }
       }
       return prod;
@@ -836,7 +847,7 @@ export function executeOneClickHealGudangCatalogSync(params: {
       ...loc,
       jenisLokasi: emptyJenis ? 'Gudang YPPLN' : loc.jenisLokasi,
       keterangan: emptyKet
-        ? `Lokasi penyimpanan aktif (${loc.namaLokasi})`
+        ? `Lokasi penyimpanan aktif (${loc.lokasi})`
         : loc.keterangan,
     });
   });

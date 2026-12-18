@@ -15,13 +15,22 @@ import {
 } from 'lucide-react';
 import {
   AppView,
+  AuditAnomalyJobReport,
+  CentralAuditLogEntry,
   ComplaintItem,
+  IdentitasChangeLog,
   ListPMItem,
+  MutasiItem,
   OrganisasiItem,
+  PengeluaranItem,
+  ProjectItem,
   WhatsappDispatchLog,
 } from '../types';
 import { IdentitasItem } from '../identitasData';
-import { SalurProduct } from '../salurData';
+import { SalurOrder, SalurProduct } from '../salurData';
+import { DonasiOrder } from '../donasiData';
+import { TransaksiAjarItem } from '../transaksiAjarData';
+import { AllApplicationData } from '../utils/exportAllDataHelper';
 import { dispatchAuditEvent } from '../utils/auditEventBus';
 import {
   ComplaintReminderItem,
@@ -34,6 +43,7 @@ import {
   CustomerDirectTargetInput,
   ModalKirimWhatsappOtomatis,
 } from './ModalKirimWhatsappOtomatis';
+import { AuditBackupGovernancePanel } from './AuditBackupGovernancePanel';
 
 export type OperationalNotificationTab = 'semua' | 'komplain' | 'pm' | 'stok';
 
@@ -58,6 +68,20 @@ interface OperationalNotificationCenterDrawerProps {
   }) => void;
   onNavigateView: (view: AppView) => void;
   onShowToast?: (msg: string) => void;
+  centralAuditLogs?: CentralAuditLogEntry[];
+  anomalyReport?: AuditAnomalyJobReport;
+  changeLogs?: IdentitasChangeLog[];
+  salurOrders?: SalurOrder[];
+  donasiOrders?: DonasiOrder[];
+  transaksiAjarList?: TransaksiAjarItem[];
+  pengeluaranList?: PengeluaranItem[];
+  mutasiItems?: MutasiItem[];
+  projects?: ProjectItem[];
+  allApplicationData?: AllApplicationData;
+  onUpdateCentralAuditLogs?: (updated: CentralAuditLogEntry[]) => void;
+  onUpdateChangeLogs?: (updated: IdentitasChangeLog[]) => void;
+  onTriggerAnomalyScan?: () => void;
+  onOpenBackupModal?: () => void;
 }
 
 export const OperationalNotificationCenterDrawer: React.FC<
@@ -77,6 +101,20 @@ export const OperationalNotificationCenterDrawer: React.FC<
   onCustomerWhatsappDispatchCompleted,
   onNavigateView,
   onShowToast,
+  centralAuditLogs,
+  anomalyReport,
+  changeLogs,
+  salurOrders,
+  donasiOrders,
+  transaksiAjarList,
+  pengeluaranList,
+  mutasiItems,
+  projects,
+  allApplicationData,
+  onUpdateCentralAuditLogs,
+  onUpdateChangeLogs,
+  onTriggerAnomalyScan,
+  onOpenBackupModal,
 }) => {
   const [activeTab, setActiveTab] = useState<OperationalNotificationTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState('');
@@ -371,6 +409,35 @@ export const OperationalNotificationCenterDrawer: React.FC<
 
           {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+            {activeTab === 'semua' && (
+              <AuditBackupGovernancePanel
+                mode="notification_drawer"
+                centralAuditLogs={centralAuditLogs}
+                anomalyReport={anomalyReport}
+                changeLogs={changeLogs}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                pengeluaranList={pengeluaranList}
+                mutasiItems={mutasiItems}
+                projects={projects}
+                allData={allApplicationData}
+                currentAdminName={currentActorName}
+                onUpdateCentralAuditLogs={onUpdateCentralAuditLogs}
+                onUpdateChangeLogs={onUpdateChangeLogs}
+                onTriggerAnomalyScan={onTriggerAnomalyScan}
+                onNavigateView={(view) => {
+                  onClose();
+                  onNavigateView(view);
+                }}
+                onOpenBackupModal={() => {
+                  onClose();
+                  onOpenBackupModal?.();
+                }}
+                onShowToast={onShowToast}
+              />
+            )}
+
             {visibleCount === 0 && (
               <div className="py-16 text-center">
                 <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-2.5" />

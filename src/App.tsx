@@ -60,6 +60,14 @@ import {
   isMatchingSalurItem,
 } from './stokSalurData';
 import { JenisPerubahanStockSalurView } from './components/JenisPerubahanStockSalurView';
+import {
+  getStoredPercetakanSalur,
+  saveStoredPercetakanSalur,
+} from './percetakanSalurData';
+import {
+  getOngoingItemSalurFromStorage,
+  saveOngoingItemSalurToStorage,
+} from './ongoingItemSalurData';
 import { FormItemSalur } from './components/FormItemSalur';
 import { IdentitasDashboard } from './components/IdentitasDashboard';
 import { FormIdentitas } from './components/FormIdentitas';
@@ -6173,6 +6181,9 @@ export default function App() {
       stockInOutSalur: getStoredStockInOutSalur(),
       lokasiStokSalur: getStoredLokasiStokSalur(),
       jenisPerubahanSalur: getStoredJenisPerubahanSalur(),
+      percetakanSalur: getStoredPercetakanSalur(),
+      ongoingItemSalur: getOngoingItemSalurFromStorage(),
+      centralAuditLogs,
     });
   }, [
     isDownloadAllDataOpen,
@@ -6205,6 +6216,7 @@ export default function App() {
     listPMList,
     volunteerSSebarList,
     volunteerAJarList,
+    centralAuditLogs,
   ]);
 
   const handleRestoreAllDataBackup = async (
@@ -6221,6 +6233,8 @@ export default function App() {
     const freshStockInOutSalur = getStoredStockInOutSalur();
     const freshLokasiStokSalur = getStoredLokasiStokSalur();
     const freshJenisPerubahanSalur = getStoredJenisPerubahanSalur();
+    const freshPercetakanSalur = getStoredPercetakanSalur();
+    const freshOngoingItemSalur = getOngoingItemSalurFromStorage();
 
     // 1. Auto-backup kondisi saat ini sebelum menerapkan pemulihan
     let autoBackupFilename = '';
@@ -6260,6 +6274,9 @@ export default function App() {
         stockInOutSalur: freshStockInOutSalur,
         lokasiStokSalur: freshLokasiStokSalur,
         jenisPerubahanSalur: freshJenisPerubahanSalur,
+        percetakanSalur: freshPercetakanSalur,
+        ongoingItemSalur: freshOngoingItemSalur,
+        centralAuditLogs,
       });
       autoBackupFilename = downloadAllDataAsJson(
         preRestoreSnapshot,
@@ -6560,6 +6577,26 @@ export default function App() {
           const next = resolveNextArray(moduleKey, freshJenisPerubahanSalur, rawIncoming);
           saveStoredJenisPerubahanSalur(next, { skipCloudPush: true });
           queueCloudDoc('jenis_perubahan_salur', next);
+          totalRestoredRecords += next.length;
+          break;
+        }
+        case 'percetakanSalur': {
+          const next = resolveNextArray(moduleKey, freshPercetakanSalur, rawIncoming);
+          saveStoredPercetakanSalur(next);
+          totalRestoredRecords += next.length;
+          break;
+        }
+        case 'ongoingItemSalur': {
+          const next = resolveNextArray(moduleKey, freshOngoingItemSalur, rawIncoming);
+          saveOngoingItemSalurToStorage(next);
+          totalRestoredRecords += next.length;
+          break;
+        }
+        case 'centralAuditLogs': {
+          const next = resolveNextArray(moduleKey, centralAuditLogs, rawIncoming);
+          setCentralAuditLogs(next);
+          saveCentralAuditLogs(next);
+          queueCloudDoc('central_audit_logs', next.slice(0, 500));
           totalRestoredRecords += next.length;
           break;
         }
@@ -7292,6 +7329,10 @@ export default function App() {
               onUpdateKontenPromosiList={setKontenPromosiList}
               onUpdateTemplatePMList={setTemplatePMList}
               onUpdateListPMList={setListPMList}
+              changeLogs={changeLogs}
+              onUpdateChangeLogs={setChangeLogs}
+              allApplicationData={allApplicationData}
+              onOpenDownloadAllData={() => setIsDownloadAllDataOpen(true)}
             />
           )}
 
@@ -11130,6 +11171,16 @@ export default function App() {
                 onUpdateCentralAuditLogs={handleBulkUpdateCentralAuditLogs}
                 onRevokeSession={handleRevokeSession}
                 onNavigateView={handleNavigateView}
+                changeLogs={changeLogs}
+                salurOrders={salurOrders}
+                donasiOrders={donasiOrders}
+                transaksiAjarList={transaksiAjarList}
+                pengeluaranList={pengeluaranList}
+                mutasiItems={mutasiItems}
+                projects={projects}
+                allApplicationData={allApplicationData}
+                onUpdateChangeLogs={setChangeLogs}
+                onOpenBackupModal={() => setIsDownloadAllDataOpen(true)}
               />
             </div>
           )}
@@ -11836,6 +11887,19 @@ export default function App() {
           'manageAccountsAndRoles',
           rbacConfig
         )}
+        centralAuditLogs={centralAuditLogs}
+        anomalyReport={anomalyReport}
+        changeLogs={changeLogs}
+        salurOrders={salurOrders}
+        donasiOrders={donasiOrders}
+        transaksiAjarList={transaksiAjarList}
+        pengeluaranList={pengeluaranList}
+        mutasiItems={mutasiItems}
+        projects={projects}
+        currentAdminName={formatAuditActorName(authenticatedUser, 'Admin YPPLN')}
+        onUpdateCentralAuditLogs={handleBulkUpdateCentralAuditLogs}
+        onUpdateChangeLogs={setChangeLogs}
+        onTriggerAnomalyScan={handleTriggerAnomalyScan}
       />
 
       {/* Modal Ganti Password Akun */}
@@ -11877,6 +11941,20 @@ export default function App() {
         onCustomerWhatsappDispatchCompleted={handleCustomerWhatsappDispatchCompleted}
         onNavigateView={handleNavigateView}
         onShowToast={showToast}
+        centralAuditLogs={centralAuditLogs}
+        anomalyReport={anomalyReport}
+        changeLogs={changeLogs}
+        salurOrders={salurOrders}
+        donasiOrders={donasiOrders}
+        transaksiAjarList={transaksiAjarList}
+        pengeluaranList={pengeluaranList}
+        mutasiItems={mutasiItems}
+        projects={projects}
+        allApplicationData={allApplicationData}
+        onUpdateCentralAuditLogs={handleBulkUpdateCentralAuditLogs}
+        onUpdateChangeLogs={setChangeLogs}
+        onTriggerAnomalyScan={handleTriggerAnomalyScan}
+        onOpenBackupModal={() => setIsDownloadAllDataOpen(true)}
       />
     </div>
   );

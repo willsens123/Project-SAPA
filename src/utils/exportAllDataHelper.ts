@@ -15,6 +15,64 @@ export interface ExportMetadata {
   totalRecords: number;
 }
 
+export const BACKUP_SNAPSHOT_META_STORAGE_KEY = 'yppln_backup_snapshot_meta_v1';
+
+export interface BackupSnapshotMeta {
+  lastExportAtIso: string;
+  lastExportAtFormatted: string;
+  lastExportFormat: 'JSON' | 'CSV' | 'AUTO_BACKUP';
+  lastExportedBy: string;
+  lastFilename: string;
+  lastTotalRecords: number;
+  exportCount: number;
+}
+
+export function getStoredBackupSnapshotMeta(): BackupSnapshotMeta | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(BACKUP_SNAPSHOT_META_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.lastExportAtIso) return null;
+    return parsed as BackupSnapshotMeta;
+  } catch {
+    return null;
+  }
+}
+
+export function recordBackupSnapshotMeta(params: {
+  format: 'JSON' | 'CSV' | 'AUTO_BACKUP';
+  exportedBy?: string;
+  filename: string;
+  totalRecords: number;
+  exportedAtIso?: string;
+  exportedAtFormatted?: string;
+}): BackupSnapshotMeta | null {
+  if (typeof window === 'undefined') return null;
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const defaultFormatted = `${now.getDate()} ${
+    ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'][now.getMonth()]
+  } ${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
+  const prev = getStoredBackupSnapshotMeta();
+  const next: BackupSnapshotMeta = {
+    lastExportAtIso: params.exportedAtIso || now.toISOString(),
+    lastExportAtFormatted: params.exportedAtFormatted || defaultFormatted,
+    lastExportFormat: params.format,
+    lastExportedBy: params.exportedBy || 'Admin YPPLN',
+    lastFilename: params.filename,
+    lastTotalRecords: params.totalRecords,
+    exportCount: (prev?.exportCount || 0) + 1,
+  };
+  try {
+    window.localStorage.setItem(BACKUP_SNAPSHOT_META_STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent('yppln_backup_snapshot_recorded', { detail: next }));
+  } catch {
+    // Ignore storage quota error
+  }
+  return next;
+}
+
 export interface AllApplicationData {
   metadata: ExportMetadata;
   projects: any[];
@@ -50,6 +108,9 @@ export interface AllApplicationData {
   stockInOutSalur?: any[];
   lokasiStokSalur?: any[];
   jenisPerubahanSalur?: any[];
+  percetakanSalur?: any[];
+  ongoingItemSalur?: any[];
+  centralAuditLogs?: any[];
 }
 
 export interface BuildAllDataParams {
@@ -87,6 +148,9 @@ export interface BuildAllDataParams {
   stockInOutSalur?: any[];
   lokasiStokSalur?: any[];
   jenisPerubahanSalur?: any[];
+  percetakanSalur?: any[];
+  ongoingItemSalur?: any[];
+  centralAuditLogs?: any[];
 }
 
 /**
@@ -103,6 +167,7 @@ export function buildAllApplicationData(params: BuildAllDataParams): AllApplicat
     projects: params.projects?.length || 0,
     jenisProyek: params.jenisProyekList?.length || 0,
     identitas: params.identitasList?.length || 0,
+    identitasChangeLogs: params.changeLogs?.length || 0,
     organisasi: params.organisasiList?.length || 0,
     mutasiBank: params.mutasiItems?.length || 0,
     transaksiSalur: params.salurOrders?.length || 0,
@@ -117,14 +182,24 @@ export function buildAllApplicationData(params: BuildAllDataParams): AllApplicat
     cutiKaryawan: params.cutiKaryawanList?.length || 0,
     kumpulanRekening: params.kumpulanRekeningList?.length || 0,
     rekeningList: params.rekeningList?.length || 0,
+    kebutuhanPengeluaran: params.kebutuhanPengeluaranList?.length || 0,
+    posPengeluaran: params.posPengeluaranList?.length || 0,
+    posPemasukan: params.posPemasukanList?.length || 0,
     todoTasks: Object.values(params.todoTasks || {}).reduce((acc, tasks) => acc + (tasks?.length || 0), 0),
     complaints: params.complaints?.length || 0,
     quickReplies: params.quickReplyList?.length || 0,
     faqs: params.faqList?.length || 0,
     listPM: params.listPMList?.length || 0,
+    volunteersSSebar: params.volunteerSSebarList?.length || 0,
+    volunteersAJar: params.volunteerAJarList?.length || 0,
     stokSalurItems: params.stokSalurItems?.length || 0,
     gudangSalurData: params.gudangSalurData?.length || 0,
     stockInOutSalur: params.stockInOutSalur?.length || 0,
+    lokasiStokSalur: params.lokasiStokSalur?.length || 0,
+    jenisPerubahanSalur: params.jenisPerubahanSalur?.length || 0,
+    percetakanSalur: params.percetakanSalur?.length || 0,
+    ongoingItemSalur: params.ongoingItemSalur?.length || 0,
+    centralAuditLogs: params.centralAuditLogs?.length || 0,
   };
 
   const totalRecords = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -176,6 +251,9 @@ export function buildAllApplicationData(params: BuildAllDataParams): AllApplicat
     stockInOutSalur: params.stockInOutSalur || [],
     lokasiStokSalur: params.lokasiStokSalur || [],
     jenisPerubahanSalur: params.jenisPerubahanSalur || [],
+    percetakanSalur: params.percetakanSalur || [],
+    ongoingItemSalur: params.ongoingItemSalur || [],
+    centralAuditLogs: params.centralAuditLogs || [],
   };
 }
 
@@ -442,6 +520,14 @@ export function downloadAllDataAsJson(
 
   const jsonString = JSON.stringify(backup, null, 2);
   triggerBrowserDownload(jsonString, filename, 'application/json;charset=utf-8');
+  recordBackupSnapshotMeta({
+    format: filenamePrefix.includes('PRE_RESTORE') ? 'AUTO_BACKUP' : 'JSON',
+    exportedBy: backup.metadata?.exportedBy,
+    filename,
+    totalRecords: backup.metadata?.totalRecords || 0,
+    exportedAtIso: now.toISOString(),
+    exportedAtFormatted: backup.metadata?.exportedAtFormatted,
+  });
   return filename;
 }
 
@@ -456,5 +542,13 @@ export function downloadAllDataAsCsv(backup: AllApplicationData): string {
 
   const csvContent = generateConsolidatedCsv(backup);
   triggerBrowserDownload(csvContent, filename, 'text/csv;charset=utf-8');
+  recordBackupSnapshotMeta({
+    format: 'CSV',
+    exportedBy: backup.metadata?.exportedBy,
+    filename,
+    totalRecords: backup.metadata?.totalRecords || 0,
+    exportedAtIso: now.toISOString(),
+    exportedAtFormatted: backup.metadata?.exportedAtFormatted,
+  });
   return filename;
 }
