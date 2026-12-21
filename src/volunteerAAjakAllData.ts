@@ -125,9 +125,18 @@ export const loadVolunteerAAjakAll = (): VolunteerAAjakAllItem[] => {
   return INITIAL_VOLUNTEER_AAJAK_ALL;
 };
 
+export const VOLUNTEER_AAJAK_ALL_UPDATED_EVENT = 'sapa:volunteer-aajak-all-updated';
+
+export function emitVolunteerAAjakAllUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(VOLUNTEER_AAJAK_ALL_UPDATED_EVENT));
+  }
+}
+
 export const saveVolunteerAAjakAll = (items: VolunteerAAjakAllItem[]): void => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    emitVolunteerAAjakAllUpdated();
   } catch (e) {
     console.error('Failed to save A-AJAK All volunteers to storage', e);
   }

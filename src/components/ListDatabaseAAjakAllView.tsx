@@ -27,6 +27,8 @@ import {
 } from '../volunteerAAjakAllData';
 import { FunnelingActionBar } from './FunnelingActionBar';
 import { ModalEditCvLink } from './ModalEditCvLink';
+import { subscribePmPipelineAAjakEvents } from '../utils/pmPipelineAAjakGovernanceHelper';
+import { PmPipelineAAjakControlPanel } from './PmPipelineAAjakControlPanel';
 
 interface ListDatabaseAAjakAllViewProps {
   onShowToast?: (msg: string) => void;
@@ -76,10 +78,10 @@ export const ListDatabaseAAjakAllView: React.FC<ListDatabaseAAjakAllViewProps> =
     cvUrl: '',
   });
 
-  // Custom Stat cards
+  // Custom Stat cards (labels preserved; default categories show live counts from items)
   const [statCards, setStatCards] = useState([
-    { id: 'stat-1', label: 'Penerjemah', count: '600 orang', active: '100 Aktif' },
-    { id: 'stat-2', label: 'Gambar', count: '300 orang', active: '200 Aktif' },
+    { id: 'stat-1', label: 'Penerjemah', count: '', active: '' },
+    { id: 'stat-2', label: 'Gambar', count: '', active: '' },
   ]);
   const [isAddStatOpen, setIsAddStatOpen] = useState(false);
   const [newStatLabel, setNewStatLabel] = useState('');
@@ -89,7 +91,13 @@ export const ListDatabaseAAjakAllView: React.FC<ListDatabaseAAjakAllViewProps> =
   useEffect(() => {
     const handleOutsideClick = () => setActiveMenuId(null);
     window.addEventListener('click', handleOutsideClick);
-    return () => window.removeEventListener('click', handleOutsideClick);
+    const unsub = subscribePmPipelineAAjakEvents(() => {
+      setItems(loadVolunteerAAjakAll());
+    });
+    return () => {
+      window.removeEventListener('click', handleOutsideClick);
+      unsub();
+    };
   }, []);
 
   const handleOpenAdd = () => {
@@ -337,6 +345,15 @@ export const ListDatabaseAAjakAllView: React.FC<ListDatabaseAAjakAllViewProps> =
     <div className="w-full font-['Plus_Jakarta_Sans',sans-serif] animate-in fade-in duration-200">
       {/* Outer Card Container matching image.png */}
       <div className="bg-white rounded-3xl p-5 sm:p-8 shadow-xs border border-slate-100">
+        <div className="mb-5">
+          <PmPipelineAAjakControlPanel
+            mode="aajak"
+            volunteers={items}
+            onUpdateVolunteers={(next) => setItems(next)}
+            onShowToast={onShowToast}
+          />
+        </div>
+
         {/* Top Control Bar: Action Buttons on the right matching image.png */}
         <div className="flex items-center justify-end gap-2.5 mb-6">
           {/* Eye visibility toggle */}
@@ -513,23 +530,32 @@ export const ListDatabaseAAjakAllView: React.FC<ListDatabaseAAjakAllViewProps> =
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
           {/* Left Stat Cards */}
           <div className="flex flex-wrap items-center gap-3">
-            {statCards.map((st) => (
-              <div
-                key={st.id}
-                className="bg-white border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-2xs flex items-center justify-between gap-4 min-w-[190px]"
-              >
-                <div>
-                  <p className="text-[11px] text-slate-500 font-medium leading-none mb-1">{st.label}</p>
-                  <p className="text-xs sm:text-sm font-bold text-slate-800">
-                    {st.count}{' '}
-                    <span className="text-[#008d91] font-semibold">({st.active})</span>
-                  </p>
+            {statCards.map((st) => {
+              const matched = items.filter(
+                (v) => (v.kategori || '').trim().toLowerCase() === st.label.trim().toLowerCase()
+              );
+              const liveTotal = matched.length;
+              const liveActive = matched.filter((v) => v.isAktif !== false).length;
+              const countLabel = st.count && st.count.trim() ? st.count : `${liveTotal} orang`;
+              const activeLabel = st.active && st.active.trim() ? st.active : `${liveActive} Aktif`;
+              return (
+                <div
+                  key={st.id}
+                  className="bg-white border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-2xs flex items-center justify-between gap-4 min-w-[190px]"
+                >
+                  <div>
+                    <p className="text-[11px] text-slate-500 font-medium leading-none mb-1">{st.label}</p>
+                    <p className="text-xs sm:text-sm font-bold text-slate-800 font-mono tabular-nums">
+                      {countLabel}{' '}
+                      <span className="text-[#008d91] font-semibold">({activeLabel})</span>
+                    </p>
+                  </div>
+                  <div className="w-8 h-8 rounded-xl bg-[#008d91] flex items-center justify-center text-white shrink-0 shadow-2xs">
+                    <User className="w-4 h-4 fill-white" />
+                  </div>
                 </div>
-                <div className="w-8 h-8 rounded-xl bg-[#008d91] flex items-center justify-center text-white shrink-0 shadow-2xs">
-                  <User className="w-4 h-4 fill-white" />
-                </div>
-              </div>
-            ))}
+              );
+            })}
 
             {/* Plus button inside rounded card */}
             <button

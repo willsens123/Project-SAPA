@@ -25,6 +25,8 @@ import { ProjectItem, KaryawanItem, TodoTaskItem, TodoSubTaskItem } from '../typ
 import { SapaTimelineTask } from '../timelineProyekSapaData';
 import { PapanTrelloCard, getPapanTrelloCardsFromStorage } from '../papanTrelloData';
 import { getTodosForProject } from '../todoListData';
+import { subscribeKanbanTimelineReportEvents } from '../utils/kanbanTimelineReportGovernanceHelper';
+import { KanbanTimelineReportControlPanel } from './KanbanTimelineReportControlPanel';
 
 interface KegiatanVsTimelineViewProps {
   currentYear: number;
@@ -155,14 +157,13 @@ export const KegiatanVsTimelineView: React.FC<KegiatanVsTimelineViewProps> = ({
     return getPapanTrelloCardsFromStorage();
   });
 
-  // Periodically refresh Papan Trello cards to ensure real-time "Ongoing" detection
+  // Event-driven refresh of Papan Trello cards (replaces 1.5s polling)
   useEffect(() => {
     const refreshCards = () => {
       setTrelloCards(getPapanTrelloCardsFromStorage());
     };
     refreshCards();
-    const interval = setInterval(refreshCards, 1500);
-    return () => clearInterval(interval);
+    return subscribeKanbanTimelineReportEvents(refreshCards);
   }, []);
 
   const divisiDropdownRef = useRef<HTMLDivElement>(null);
@@ -603,6 +604,19 @@ export const KegiatanVsTimelineView: React.FC<KegiatanVsTimelineViewProps> = ({
 
   return (
     <div className="w-full flex flex-col gap-5 font-['Plus_Jakarta_Sans',sans-serif]">
+      <KanbanTimelineReportControlPanel
+        mode="timeline"
+        cards={trelloCards}
+        timelineTasks={timelineTasks}
+        projectTodos={projectTodos}
+        projects={projects}
+        karyawanList={karyawanList}
+        onUpdateCards={(nextCards) => setTrelloCards(nextCards)}
+        onUpdateTimelineTasks={onUpdateTimelineTasks}
+        onNavigateToPapanTrello={onNavigateToPapanTrello}
+        onShowToast={onShowToast}
+      />
+
       {/* 1. Header Toolbar */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         {/* Left: View Title & Subtitle + Legend */}

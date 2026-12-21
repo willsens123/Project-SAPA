@@ -24,7 +24,14 @@ import {
 import { ProjectItem, AppView, TodoTaskItem, KaryawanItem } from '../types';
 import { getAllProjectTodos, saveTodosForProject } from '../todoListData';
 import { loadKaryawan } from '../karyawanData';
-import { loadTimelineTasks, SapaTimelineTask } from '../timelineProyekSapaData';
+import { loadTimelineTasks, saveTimelineTasks, SapaTimelineTask } from '../timelineProyekSapaData';
+import {
+  deriveIsoDeadlineFromTimelineTask,
+  formatDisplayDeadlineFromTimelineTask,
+  parseAnyDateToIso,
+  subscribeKanbanTimelineReportEvents,
+} from '../utils/kanbanTimelineReportGovernanceHelper';
+import { KanbanTimelineReportControlPanel } from './KanbanTimelineReportControlPanel';
 
 export interface ReportTodoListViewProps {
   projects?: ProjectItem[];
@@ -89,16 +96,17 @@ export const ReportTodoListView: React.FC<ReportTodoListViewProps> = ({
 
   useEffect(() => {
     reloadData();
-    const handleStorage = () => reloadData();
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    return subscribeKanbanTimelineReportEvents(reloadData);
   }, []);
 
   // Helper mapping project names & colors
   const projectMap = useMemo(() => {
     const map = new Map<string, { name: string; color: string }>();
     projects.forEach((p) => {
-      map.set(p.id, { name: p.name, color: p.color || '#008d91' });
+      map.set(p.id, {
+        name: p.namaKegiatan || p.id,
+        color: p.warnaKartu || '#008d91',
+      });
     });
     return map;
   }, [projects]);
@@ -108,8 +116,9 @@ export const ReportTodoListView: React.FC<ReportTodoListViewProps> = ({
     const map = new Map<string, KaryawanItem>();
     karyawanList.forEach((k) => {
       map.set(k.id, k);
-      map.set(k.namaLengkap.toLowerCase(), k);
-      map.set(k.namaPanggilan.toLowerCase(), k);
+      if (k.kodeKaryawan) map.set(k.kodeKaryawan.toLowerCase(), k);
+      if (k.namaLengkap) map.set(k.namaLengkap.toLowerCase(), k);
+      if (k.namaPanggilan) map.set(k.namaPanggilan.toLowerCase(), k);
     });
     return map;
   }, [karyawanList]);
@@ -150,20 +159,23 @@ export const ReportTodoListView: React.FC<ReportTodoListViewProps> = ({
     };
   };
 
-  // Helper check overdue
+  // Helper check overdue (handles ISO, Indonesian dates, and DD/MM)
   const checkOverdue = (deadlineStr?: string, completed?: boolean): boolean => {
     if (completed || !deadlineStr || deadlineStr === '-') return false;
-    try {
-      const parts = deadlineStr.split('-');
-      if (parts.length === 3) {
-        const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-        d.setHours(23, 59, 59, 999);
-        return d.getTime() < Date.now();
-      }
-    } catch {
-      // ignore
-    }
-    return false;
+    const iso = parseAnyDateToIso(deadlineStr);
+    if (!iso) return false;
+    const parts = iso.split('-');
+    if (parts.length !== 3) return false;
+    const d = new Date(
+      parseInt(parts[0], 10),
+      parseInt(parts[1], 10) - 1,
+      parseInt(parts[2], 10),
+      23,
+      59,
+      59,
+      999
+    );
+    return d.getTime() < Date.now();
   };
 
   // Flatten todos into searchable report rows
@@ -235,31 +247,35 @@ export const ReportTodoListView: React.FC<ReportTodoListViewProps> = ({
       });
     });
 
-    // 2. Dari timelineTasks (Milestone / Task Timeline Proyek SAPA)
+    // 2. Dari timelineTasks (Milestone / Task Timeline Proyek SAPA - skema asli)
     timelineTasks.forEach((tt) => {
-      const projInfo = projectMap.get(tt.proyekSapaId) || {
-        name: tt.proyekSapaNama || 'Proyek SAPA',
+      const projInfo = projectMap.get(tt.projectId) || {
+        name: tt.projectName || 'Proyek SAPA',
         color: '#008d91',
       };
-      const pic = resolvePicName(tt.picKaryawanId || tt.picNama || '');
-      const isTtOverdue = checkOverdue(tt.tanggalSelesai || tt.tanggalMulai, tt.status === 'completed');
+      const pic = resolvePicName(tt.idKaryawanAssignJob || tt.picName || '');
+      const displayDeadline = formatDisplayDeadlineFromTimelineTask(tt);
+      const isoDeadline =
+        parseAnyDateToIso(tt.deadlineDate) || deriveIsoDeadlineFromTimelineTask(tt);
+      const isDone = Boolean(tt.completed);
+      const isTtOverdue = checkOverdue(isoDeadline || undefined, isDone);
 
       rows.push({
         id: `timeline-${tt.id}`,
-        projectId: tt.proyekSapaId,
+        projectId: tt.projectId,
         projectName: projInfo.name,
         projectColor: projInfo.color,
         taskId: tt.id,
-        taskTitle: tt.namaTask || 'Timeline Task',
-        picId: tt.picKaryawanId || '',
+        taskTitle: tt.taskTitle || 'Timeline Task',
+        picId: tt.idKaryawanAssignJob || '',
         picName: pic.name,
         divisi: tt.divisi || 'UMM',
-        deadline: tt.tanggalSelesai || tt.tanggalMulai || '-',
-        completed: tt.status === 'completed',
-        status: tt.status === 'completed' ? 'completed' : tt.status === 'ongoing' ? 'ongoing' : 'not_started',
+        deadline: displayDeadline,
+        completed: isDone,
+        status: isDone ? 'completed' : tt.isScheduled ? 'ongoing' : 'not_started',
         isOverdue: isTtOverdue,
         isRutin: false,
-        deskripsi: tt.deskripsi,
+        deskripsi: tt.catatan,
       });
     });
 
@@ -328,23 +344,19 @@ export const ReportTodoListView: React.FC<ReportTodoListViewProps> = ({
   // Toggle complete directly in report
   const handleToggleRowComplete = (row: FlatTodoItem) => {
     if (row.id.startsWith('timeline-')) {
-      // Toggle timeline task
+      // Toggle timeline task using real SapaTimelineTask schema (completed boolean)
       const updated = timelineTasks.map((t) => {
         if (`timeline-${t.id}` === row.id) {
           return {
             ...t,
-            status: t.status === 'completed' ? ('ongoing' as const) : ('completed' as const),
+            completed: !t.completed,
           };
         }
         return t;
       });
       setTimelineTasks(updated);
-      try {
-        localStorage.setItem('sapa_timeline_tasks_v1', JSON.stringify(updated));
-        if (onShowToast) onShowToast('Status To-Do Timeline berhasil diperbarui');
-      } catch (err) {
-        console.error(err);
-      }
+      saveTimelineTasks(updated);
+      if (onShowToast) onShowToast('Status To-Do Timeline berhasil diperbarui');
       return;
     }
 
@@ -425,7 +437,7 @@ export const ReportTodoListView: React.FC<ReportTodoListViewProps> = ({
                 {metrics.total} Tugas
               </span>
               {metrics.overdue > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 animate-pulse">
+                <span className="text-[11px] font-mono font-bold text-rose-700">
                   {metrics.overdue} Terlambat
                 </span>
               )}
@@ -482,6 +494,18 @@ export const ReportTodoListView: React.FC<ReportTodoListViewProps> = ({
 
       {!isCollapsed && (
         <div className="p-5 space-y-5 animate-in fade-in duration-150">
+          <KanbanTimelineReportControlPanel
+            mode="report"
+            timelineTasks={timelineTasks}
+            projectTodos={projectTodos}
+            projects={projects}
+            karyawanList={karyawanList}
+            onUpdateTimelineTasks={(next) => setTimelineTasks(next)}
+            onUpdateAllProjectTodos={(next) => setProjectTodos(next)}
+            onNavigateView={onNavigateView}
+            onShowToast={onShowToast}
+          />
+
           {/* KPI Stat Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {/* 1. Total Tugas */}

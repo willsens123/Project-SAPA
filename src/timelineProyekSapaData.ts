@@ -335,9 +335,18 @@ export function loadTimelineTasks(): SapaTimelineTask[] {
   return INITIAL_TIMELINE_TASKS;
 }
 
+export const TIMELINE_TASKS_UPDATED_EVENT = 'sapa:timeline-tasks-updated';
+
+export function emitTimelineTasksUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(TIMELINE_TASKS_UPDATED_EVENT));
+  }
+}
+
 export function saveTimelineTasks(tasks: SapaTimelineTask[]): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    emitTimelineTasksUpdated();
   } catch (e) {
     console.error('Failed to save timeline tasks to localStorage', e);
   }

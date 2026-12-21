@@ -20,6 +20,7 @@ import {
 } from '../papanTrelloData';
 import { ProjectItem, TodoTaskItem, KaryawanItem } from '../types';
 import { saveTodosForProject, getTodosForProject } from '../todoListData';
+import { KanbanTimelineReportControlPanel } from './KanbanTimelineReportControlPanel';
 
 const getFormattedTodayDate = (): string => {
   const now = new Date();
@@ -919,6 +920,16 @@ export const PapanTrelloView: React.FC<PapanTrelloViewProps> = ({
 
   return (
     <div className="space-y-6">
+      <KanbanTimelineReportControlPanel
+        mode="kanban"
+        cards={cards}
+        projectTodos={projectTodos}
+        projects={projectsList}
+        karyawanList={karyawanList}
+        onUpdateCards={(nextCards) => setCards(nextCards)}
+        onShowToast={onShowToast}
+      />
+
       {/* Top Bar with Two Teal Cards: Tanggal (Kiri) & Divisi (Kanan) */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
         {/* Left Teal Card: Tanggal / Tanggal Hari Ini + Calendar Button */}

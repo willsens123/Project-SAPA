@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Flower2,
   ChevronLeft,
@@ -40,9 +40,8 @@ import {
   saveTimelinePMJourneys,
   INITIAL_TIMELINE_PM_JOURNEYS,
 } from '../timelinePMData';
-import { INITIAL_IDENTITAS } from '../identitasData';
-import { INITIAL_ORGANISASI } from '../organisasiData';
-import { INITIAL_FUNNELING_GROUPS } from '../funnelingData';
+import { subscribePmPipelineAAjakEvents } from '../utils/pmPipelineAAjakGovernanceHelper';
+import { PmPipelineAAjakControlPanel } from './PmPipelineAAjakControlPanel';
 
 interface TimelinePMViewProps {
   onNavigateView?: (view: AppView) => void;
@@ -108,6 +107,13 @@ export const TimelinePMView: React.FC<TimelinePMViewProps> = ({
   >('groupFunneling');
   const [newTargetName, setNewTargetName] = useState('Group C');
   const [newAudienceCount, setNewAudienceCount] = useState(150);
+
+  // Keep journeys synchronized with cross-module events
+  useEffect(() => {
+    return subscribePmPipelineAAjakEvents(() => {
+      setJourneys(loadTimelinePMJourneys());
+    });
+  }, []);
 
   // Save journeys to localStorage
   const handleSaveJourneys = (updated: TimelinePMJourney[]) => {
@@ -257,6 +263,14 @@ export const TimelinePMView: React.FC<TimelinePMViewProps> = ({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200 pb-12">
+      <PmPipelineAAjakControlPanel
+        mode="timeline"
+        journeys={journeys}
+        onUpdateJourneys={handleSaveJourneys}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* 1. TOP HEADER SECTION */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1">
         {/* Left: Title + Mascot/App Logo + Teal Speech Bubble */}

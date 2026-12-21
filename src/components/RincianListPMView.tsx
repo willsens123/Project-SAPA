@@ -31,6 +31,7 @@ import { SalurOrder } from '../salurData';
 import { TransaksiAjarItem } from '../transaksiAjarData';
 import { DonasiOrder } from '../donasiData';
 import { rowHasContactItem } from '../utils/pmTransactionChecker';
+import { PmPipelineAAjakControlPanel } from './PmPipelineAAjakControlPanel';
 
 interface RincianListPMViewProps {
   items: ListPMItem[];
@@ -467,6 +468,25 @@ export const RincianListPMView: React.FC<RincianListPMViewProps> = ({
             </p>
           </div>
         </div>
+      </div>
+
+      <div className="mb-4">
+        <PmPipelineAAjakControlPanel
+          mode="rincian"
+          listPMItems={items}
+          identitasList={identitasList}
+          onBulkSaveItems={(updatedList) => {
+            if (onBulkSaveItems) {
+              onBulkSaveItems(updatedList);
+            } else {
+              const oldMap = new Map(items.map((x) => [x.id, x]));
+              updatedList.forEach((next) => {
+                if (oldMap.get(next.id) !== next) onSaveItem(next);
+              });
+            }
+          }}
+          onShowToast={onShowToast}
+        />
       </div>
 
       {/* Main White Card */}

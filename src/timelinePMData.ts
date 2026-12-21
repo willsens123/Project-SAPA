@@ -405,9 +405,18 @@ export function loadTimelinePMJourneys(): TimelinePMJourney[] {
   return INITIAL_TIMELINE_PM_JOURNEYS;
 }
 
+export const TIMELINE_PM_UPDATED_EVENT = 'yppln:timeline-pm-updated';
+
+export function emitTimelinePMUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(TIMELINE_PM_UPDATED_EVENT));
+  }
+}
+
 export function saveTimelinePMJourneys(journeys: TimelinePMJourney[]): void {
   try {
     localStorage.setItem(STORAGE_KEY_TIMELINE_PM, JSON.stringify(journeys));
+    emitTimelinePMUpdated();
   } catch (e) {
     console.warn(e);
   }

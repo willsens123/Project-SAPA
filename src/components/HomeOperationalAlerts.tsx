@@ -408,6 +408,27 @@ import {
   executeOneClickHealCrossModuleAnomalies,
   executeOneClickHealStorageAndSyncHealth,
 } from '../utils/auditBackupGovernanceHelper';
+import { PAPAN_TRELLO_UPDATED_EVENT } from '../papanTrelloData';
+import { TIMELINE_TASKS_UPDATED_EVENT } from '../timelineProyekSapaData';
+import {
+  KANBAN_TIMELINE_REPORT_UPDATED_EVENT,
+  buildKanbanTimelineReportGovernanceDigest,
+  executeOneClickHealAllKanbanTimelineReport,
+  executeOneClickHealKanbanCards,
+  executeOneClickHealReportAccuracy,
+  executeOneClickHealTimelineReconciliation,
+} from '../utils/kanbanTimelineReportGovernanceHelper';
+import { LIST_PM_UPDATED_EVENT } from '../listPMData';
+import { TIMELINE_PM_UPDATED_EVENT } from '../timelinePMData';
+import { VOLUNTEER_AAJAK_ALL_UPDATED_EVENT } from '../volunteerAAjakAllData';
+import {
+  PM_PIPELINE_AAJAK_UPDATED_EVENT,
+  buildPmPipelineAAjakGovernanceDigest,
+  executeOneClickHealAllPmPipelineAAjak,
+  executeOneClickHealPipelineRincian,
+  executeOneClickHealTimelinePM,
+  executeOneClickHealVolunteerAAjak,
+} from '../utils/pmPipelineAAjakGovernanceHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -775,6 +796,13 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(AUDIT_BACKUP_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener('yppln_backup_snapshot_recorded', handleStokUpdated);
     window.addEventListener('yppln_audit_anomalies_updated', handleStokUpdated);
+    window.addEventListener(PAPAN_TRELLO_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(TIMELINE_TASKS_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(KANBAN_TIMELINE_REPORT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(LIST_PM_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(TIMELINE_PM_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(VOLUNTEER_AAJAK_ALL_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(PM_PIPELINE_AAJAK_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -820,6 +848,13 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(AUDIT_BACKUP_GOVERNANCE_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener('yppln_backup_snapshot_recorded', handleStokUpdated);
       window.removeEventListener('yppln_audit_anomalies_updated', handleStokUpdated);
+      window.removeEventListener(PAPAN_TRELLO_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(TIMELINE_TASKS_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(KANBAN_TIMELINE_REPORT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(LIST_PM_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(TIMELINE_PM_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(VOLUNTEER_AAJAK_ALL_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(PM_PIPELINE_AAJAK_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -1824,6 +1859,26 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       allApplicationData?.metadata?.totalRecords,
       stokSyncTick,
     ]
+  );
+
+  const kanbanTimelineReportDigest = useMemo(
+    () =>
+      buildKanbanTimelineReportGovernanceDigest({
+        projectTodos: todoTasks,
+        projects,
+        karyawanList,
+      }),
+    [todoTasks, projects, karyawanList, stokSyncTick]
+  );
+
+  const pmPipelineAAjakDigest = useMemo(
+    () =>
+      buildPmPipelineAAjakGovernanceDigest({
+        listPMItems,
+        identitasList,
+        organisasiList,
+      }),
+    [listPMItems, identitasList, organisasiList, stokSyncTick]
   );
 
   return (
@@ -7458,6 +7513,367 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3.5 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Backup &amp; Pulihkan</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Terpadu Alur Kanban, Kegiatan vs Timeline & Laporan To-Do */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+              kanbanTimelineReportDigest.criticalCount > 0
+                ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400'
+                : kanbanTimelineReportDigest.totalIssueCount > 0
+                ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-900/60 text-amber-600 dark:text-amber-400'
+                : 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-900/60 text-[#05828e] dark:text-teal-400'
+            }`}
+          >
+            {kanbanTimelineReportDigest.totalIssueCount === 0 ? (
+              <ShieldCheck className="w-5 h-5" />
+            ) : (
+              <ListTodo className="w-5 h-5" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                Kendali Alur Kanban, Kegiatan vs Timeline &amp; Laporan To-Do
+              </h3>
+              <span
+                className={`text-xs font-mono tabular-nums font-bold ${
+                  kanbanTimelineReportDigest.healthScorePct >= 85
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : kanbanTimelineReportDigest.healthScorePct >= 65
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-rose-700 dark:text-rose-400'
+                }`}
+              >
+                Kesehatan {kanbanTimelineReportDigest.healthScorePct}%
+              </span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+              <span>
+                Kartu Kanban:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {kanbanTimelineReportDigest.pillar1IssueCount} isu
+                </strong>
+              </span>
+              <span>
+                Rekonsiliasi Timeline:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {kanbanTimelineReportDigest.pillar2IssueCount} deviasi
+                </strong>
+              </span>
+              <span>
+                Laporan To-Do:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {kanbanTimelineReportDigest.pillar3IssueCount} temuan
+                </strong>
+              </span>
+              <span>
+                Overdue Aktif:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {kanbanTimelineReportDigest.summaryMetrics.reportOverdueCount}
+                </strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {kanbanTimelineReportDigest.kanbanIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealKanbanCards({
+                  projectTodos: todoTasks,
+                  projects,
+                  karyawanList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Kanban dirapikan: ${r.orphansRemoved} yatim, ${r.duplicatesMerged} duplikat, ${r.driftsAligned} drift, ${r.picsFilled} PIC.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Kanban ({kanbanTimelineReportDigest.kanbanIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {kanbanTimelineReportDigest.timelineIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealTimelineReconciliation({
+                  karyawanList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Timeline direkonsiliasi: ${r.realTimelinesSynced} realisasi, ${r.statusesAligned} status, ${r.picDivisiAligned} PIC/divisi.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                Selaraskan Timeline ({kanbanTimelineReportDigest.timelineIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {kanbanTimelineReportDigest.reportIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealReportAccuracy({
+                  projectTodos: todoTasks,
+                  projects,
+                  karyawanList,
+                  onUpdateAllProjectTodos,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Laporan To-Do diperbarui: ${r.picsFilled} PIC & ${r.deadlinesDerived} tenggat Timeline dilengkapi.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                Lengkapi Laporan ({kanbanTimelineReportDigest.reportIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {kanbanTimelineReportDigest.autoFixableCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealAllKanbanTimelineReport({
+                  projectTodos: todoTasks,
+                  projects,
+                  karyawanList,
+                  onUpdateAllProjectTodos,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Sinkronisasi selesai: ${r.kanbanFixed} Kanban, ${r.timelineFixed} Timeline, ${r.reportFixed} Laporan dirapikan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Sinkron Semua</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('calendarTodoList')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Kanban &amp; Kegiatan</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('timelineProyekSapa')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Timeline &amp; Laporan</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* FULL-WIDTH STRIP: Kendali Terpadu Pipeline, Rincian & Timeline PM plus A-AJAK */}
+      <div className="xl:col-span-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+              pmPipelineAAjakDigest.criticalCount > 0
+                ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400'
+                : pmPipelineAAjakDigest.totalIssueCount > 0
+                ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-900/60 text-amber-600 dark:text-amber-400'
+                : 'bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-900/60 text-[#05828e] dark:text-teal-400'
+            }`}
+          >
+            {pmPipelineAAjakDigest.totalIssueCount === 0 ? (
+              <ShieldCheck className="w-5 h-5" />
+            ) : (
+              <Users className="w-5 h-5" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                Kendali Pipeline, Rincian &amp; Timeline PM plus Database A-AJAK
+              </h3>
+              <span
+                className={`text-xs font-mono tabular-nums font-bold ${
+                  pmPipelineAAjakDigest.healthScorePct >= 85
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : pmPipelineAAjakDigest.healthScorePct >= 65
+                    ? 'text-amber-700 dark:text-amber-400'
+                    : 'text-rose-700 dark:text-rose-400'
+                }`}
+              >
+                Kesehatan {pmPipelineAAjakDigest.healthScorePct}%
+              </span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+              <span>
+                Pipeline/Rincian:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {pmPipelineAAjakDigest.pillar1IssueCount} isu
+                </strong>
+              </span>
+              <span>
+                Timeline PM:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {pmPipelineAAjakDigest.pillar2IssueCount} deviasi
+                </strong>
+              </span>
+              <span>
+                Relawan A-AJAK:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {pmPipelineAAjakDigest.pillar3IssueCount} temuan
+                </strong>
+              </span>
+              <span>
+                Aktif Live:{' '}
+                <strong className="text-slate-900 dark:text-slate-100">
+                  {pmPipelineAAjakDigest.summaryMetrics.activeVolunteers}/{pmPipelineAAjakDigest.summaryMetrics.totalVolunteers}
+                </strong>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {pmPipelineAAjakDigest.pipelineRincianIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealPipelineRincian({
+                  listPMItems,
+                  identitasList,
+                  onBulkSaveItems: onBulkSaveListPMItems,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Pipeline & Rincian dirapikan: ${r.stagesFixed} tahap, ${r.rowsRebuilt} rebuild, ${r.duplicatesMerged} duplikat, ${r.phonesFilled} nomor HP.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Pipeline ({pmPipelineAAjakDigest.pipelineRincianIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {pmPipelineAAjakDigest.timelinePmIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealTimelinePM({
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Timeline PM diselaraskan: ${r.audiencesSynced} audiens & ${r.monthsNormalized} label bulan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                Selaraskan Timeline PM ({pmPipelineAAjakDigest.timelinePmIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {pmPipelineAAjakDigest.volunteerAAjakIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealVolunteerAAjak({
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Database A-AJAK dirapikan: ${r.kodesFixed} kode, ${r.kategorisFilled} kategori, ${r.stalesDeactivated} pasif, ${r.cvUrlsFixed} CV.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                Rapikan A-AJAK ({pmPipelineAAjakDigest.volunteerAAjakIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {pmPipelineAAjakDigest.autoFixableCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealAllPmPipelineAAjak({
+                  listPMItems,
+                  identitasList,
+                  onBulkSaveItems: onBulkSaveListPMItems,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Sinkronisasi selesai: ${r.pmFixed} Pipeline/Rincian, ${r.timelineFixed} Timeline PM, ${r.aajakFixed} A-AJAK.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Sinkron Semua</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('pipelinePM')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Pipeline PM</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('timelinePM')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Timeline PM</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('listDatabaseAAjakAll')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Database A-AJAK</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

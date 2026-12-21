@@ -17,6 +17,7 @@ import { IdentitasItem } from '../identitasData';
 import { SalurOrder } from '../salurData';
 import { TransaksiAjarItem } from '../transaksiAjarData';
 import { DonasiOrder } from '../donasiData';
+import { PmPipelineAAjakControlPanel } from './PmPipelineAAjakControlPanel';
 
 interface PipelineListPMViewProps {
   items: ListPMItem[];
@@ -71,6 +72,7 @@ const COLUMNS: PipelineColumn[] = [
 
 export const PipelineListPMView: React.FC<PipelineListPMViewProps> = ({
   items,
+  identitasList,
   onSaveItem,
   onShowToast,
   onAddNew,
@@ -121,6 +123,20 @@ export const PipelineListPMView: React.FC<PipelineListPMViewProps> = ({
 
   return (
     <div className="space-y-4">
+      <PmPipelineAAjakControlPanel
+        mode="pipeline"
+        listPMItems={items}
+        identitasList={identitasList}
+        onBulkSaveItems={(updatedList) => {
+          const oldMap = new Map(items.map((x) => [x.id, x]));
+          updatedList.forEach((next) => {
+            const prev = oldMap.get(next.id);
+            if (prev !== next) onSaveItem(next);
+          });
+        }}
+        onShowToast={onShowToast}
+      />
+
       {/* Top Header Card */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>

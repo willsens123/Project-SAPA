@@ -1464,9 +1464,18 @@ export function loadListPM(): ListPMItem[] {
   }
 }
 
+export const LIST_PM_UPDATED_EVENT = 'sapa:list-pm-updated';
+
+export function emitListPMUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(LIST_PM_UPDATED_EVENT));
+  }
+}
+
 export function saveListPM(items: ListPMItem[]): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    emitListPMUpdated();
   } catch (err) {
     console.warn('Error saving List PM to localStorage:', err);
   }

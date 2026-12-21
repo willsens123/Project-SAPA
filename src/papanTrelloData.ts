@@ -224,9 +224,18 @@ export function getPapanTrelloCardsFromStorage(): PapanTrelloCard[] {
   return INITIAL_PAPAN_TRELLO_CARDS;
 }
 
+export const PAPAN_TRELLO_UPDATED_EVENT = 'sapa:papan-trello-updated';
+
+export function emitPapanTrelloUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(PAPAN_TRELLO_UPDATED_EVENT));
+  }
+}
+
 export function savePapanTrelloCardsToStorage(cards: PapanTrelloCard[]): void {
   try {
     localStorage.setItem(PAPAN_TRELLO_STORAGE_KEY, JSON.stringify(cards));
+    emitPapanTrelloUpdated();
   } catch (e) {
     console.error('Failed to save papan trello cards to storage', e);
   }
