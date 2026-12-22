@@ -41,6 +41,7 @@ import {
   SalurOrderItem,
   SalurProduct,
   generateSalurOrderNumber,
+  getStoredSalurProducts,
 } from '../salurData';
 import { BookCover } from './BookCover';
 import { IdentitasItem, INITIAL_IDENTITAS } from '../identitasData';
@@ -55,6 +56,14 @@ import {
   applyStockMovement,
   StockInOutSalurRecord,
 } from '../stokSalurData';
+import { PosChatStockPromoControlPanel } from './PosChatStockPromoControlPanel';
+import {
+  getTodayIndonesianDateLabel,
+  readPosSessionHistory,
+  readPosSessionPresetV1,
+  subscribePosChatStockPromoEvents,
+  writeSyncedPosPresetSnapshots,
+} from '../utils/posChatStockPromoGovernanceHelper';
 
 export interface PosKasirSessionPreset {
   tanggal: string; // e.g. "14 Nov 2021"
@@ -95,7 +104,7 @@ const PRESET_STORAGE_KEY = 'yppln_pos_kasir_salur_session_preset_v1';
 const SESSION_HISTORY_STORAGE_KEY = 'yppln_pos_kasir_salur_session_history_v1';
 
 const DEFAULT_PRESET: PosKasirSessionPreset = {
-  tanggal: '14 Nov 2021',
+  tanggal: getTodayIndonesianDateLabel(),
   via: 'Stand',
   proyekSapa: 'Stand Vihara Buddhayana',
   promoId: 'none',
@@ -183,6 +192,18 @@ export const PosKasirSalurView: React.FC<PosKasirSalurViewProps> = ({
     }
     return [];
   });
+  const [liveSyncTick, setLiveSyncTick] = useState(0);
+
+  useEffect(() => {
+    return subscribePosChatStockPromoEvents(() => {
+      const latestPreset = readPosSessionPresetV1();
+      if (latestPreset) {
+        setSessionPreset(latestPreset);
+      }
+      setSessionOrders(readPosSessionHistory());
+      setLiveSyncTick((t) => t + 1);
+    });
+  }, []);
 
   // Available Master Data Lists
   const availableVias = useMemo(() => {
@@ -230,15 +251,17 @@ export const PosKasirSalurView: React.FC<PosKasirSalurViewProps> = ({
     return list;
   }, []);
 
-  // Combine products for catalog
+  // Combine live stored products for catalog (fallback to initial seeds if empty)
   const catalogProducts = useMemo(() => {
+    const stored = getStoredSalurProducts();
+    if (stored.length > 0) return stored;
     const map = new Map<string, SalurProduct>();
     INITIAL_BOOKS.forEach((b) => map.set(b.id, b));
     CROSS_SELLING_BOOKS.forEach((b) => {
       if (!map.has(b.id)) map.set(b.id, b);
     });
     return Array.from(map.values());
-  }, []);
+  }, [liveSyncTick]);
 
   // Look up stock of each item in the ACTIVE session container
   const containerStockMap = useMemo(() => {
@@ -457,7 +480,7 @@ export const PosKasirSalurView: React.FC<PosKasirSalurViewProps> = ({
     const chosenPromo = availablePromos.find((p) => p.id === draftPromoId);
 
     const updatedPreset: PosKasirSessionPreset = {
-      tanggal: draftTanggal.trim() || '14 Nov 2021',
+      tanggal: draftTanggal.trim() || getTodayIndonesianDateLabel(),
       via: draftVia.trim() || 'Stand',
       proyekSapa: draftProyek.trim() || 'Stand Vihara Buddhayana',
       promoId: draftPromoId,
@@ -469,14 +492,10 @@ export const PosKasirSalurView: React.FC<PosKasirSalurViewProps> = ({
     };
 
     setSessionPreset(updatedPreset);
-    try {
-      localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(updatedPreset));
-    } catch (e) {
-      console.error(e);
-    }
+    writeSyncedPosPresetSnapshots(updatedPreset);
 
     setIsPresetModalOpen(false);
-    onShowToast('Konfigurasi sesi kasir berhasil diperbarui!');
+    onShowToast('Konfigurasi sesi kasir berhasil diperbarui & disinkronkan!');
   };
 
   // Checkout & Submit Transaction
@@ -662,6 +681,21 @@ export const PosKasirSalurView: React.FC<PosKasirSalurViewProps> = ({
 
   return (
     <div className="space-y-4 pb-16 animate-in fade-in duration-200">
+      <PosChatStockPromoControlPanel
+        mode="pos_kasir"
+        salurItems={catalogProducts}
+        salurOrders={salurOrders}
+        viaList={availableVias}
+        promoList={availablePromos}
+        projects={projects}
+        onRefreshExternalData={() => {
+          const latestPreset = readPosSessionPresetV1();
+          if (latestPreset) setSessionPreset(latestPreset);
+          setSessionOrders(readPosSessionHistory());
+          setLiveSyncTick((t) => t + 1);
+        }}
+        onShowToast={onShowToast}
+      />
       {/* ================= 1. TOP HEADER & NAVIGATION ================= */}
       <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">

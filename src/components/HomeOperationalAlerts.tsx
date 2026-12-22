@@ -429,6 +429,31 @@ import {
   executeOneClickHealTimelinePM,
   executeOneClickHealVolunteerAAjak,
 } from '../utils/pmPipelineAAjakGovernanceHelper';
+import {
+  CHAT_AUTO_UPDATED_EVENT,
+  KONTEN_PROMOSI_UPDATED_EVENT,
+  POS_CHAT_STOCK_PROMO_UPDATED_EVENT,
+  buildPosChatStockPromoGovernanceDigest,
+  executeOneClickHealAllPosChatStockPromo,
+  executeOneClickHealChatAuto,
+  executeOneClickHealKontenPromosi,
+  executeOneClickHealPosKasir,
+} from '../utils/posChatStockPromoGovernanceHelper';
+import {
+  COA_UPDATED_EVENT,
+  FINANCE_JOURNAL_EXPENSE_MERIT_UPDATED_EVENT,
+  buildFinanceJournalExpenseMeritDigest,
+  executeOneClickHealAllFinanceMerit,
+  executeOneClickHealCoa,
+} from '../utils/financeJournalExpenseMeritGovernanceHelper';
+import { TEMPLATE_PM_UPDATED_EVENT } from '../templatePMData';
+import {
+  DETAIL_TEMPLATE_FUNNEL_UPDATED_EVENT,
+  buildDetailTemplateFunnelDigest,
+  executeOneClickHealAllDetailTemplateFunnel,
+  executeOneClickHealFunnelingGroups,
+  executeOneClickHealTemplatePM,
+} from '../utils/detailTemplateFunnelGovernanceHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -803,6 +828,13 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(TIMELINE_PM_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(VOLUNTEER_AAJAK_ALL_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(PM_PIPELINE_AAJAK_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(POS_CHAT_STOCK_PROMO_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(CHAT_AUTO_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(KONTEN_PROMOSI_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(FINANCE_JOURNAL_EXPENSE_MERIT_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(COA_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(DETAIL_TEMPLATE_FUNNEL_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(TEMPLATE_PM_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -855,6 +887,13 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(TIMELINE_PM_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(VOLUNTEER_AAJAK_ALL_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(PM_PIPELINE_AAJAK_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(POS_CHAT_STOCK_PROMO_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(CHAT_AUTO_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(KONTEN_PROMOSI_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(FINANCE_JOURNAL_EXPENSE_MERIT_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(COA_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(DETAIL_TEMPLATE_FUNNEL_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(TEMPLATE_PM_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -1879,6 +1918,59 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
         organisasiList,
       }),
     [listPMItems, identitasList, organisasiList, stokSyncTick]
+  );
+
+  const posChatStockPromoDigest = useMemo(
+    () =>
+      buildPosChatStockPromoGovernanceDigest({
+        salurItems,
+        salurOrders,
+        donasiOrders,
+        transaksiAjarList,
+        kontenPromosiList,
+        viaList: viaSalurList,
+      }),
+    [
+      salurItems,
+      salurOrders,
+      donasiOrders,
+      transaksiAjarList,
+      kontenPromosiList,
+      viaSalurList,
+      stokSyncTick,
+    ]
+  );
+
+  const financeMeritDigest = useMemo(
+    () =>
+      buildFinanceJournalExpenseMeritDigest({
+        coaList,
+        existingExpenses: pengeluaranList,
+        projects,
+        jenisProyekList,
+      }),
+    [coaList, pengeluaranList, projects, jenisProyekList, stokSyncTick]
+  );
+
+  const detailTemplateFunnelDigest = useMemo(
+    () =>
+      buildDetailTemplateFunnelDigest({
+        listPMItems,
+        salurOrders,
+        transaksiAjarList,
+        donasiOrders,
+        templatePMList: _templatePMList,
+        jenisGroupList,
+      }),
+    [
+      listPMItems,
+      salurOrders,
+      transaksiAjarList,
+      donasiOrders,
+      _templatePMList,
+      jenisGroupList,
+      stokSyncTick,
+    ]
   );
 
   return (
@@ -7874,6 +7966,461 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Database A-AJAK</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* STRIP AKSI CEPAT: POS Kasir, Chat Auto, Form Stock In/Out & Konten Promosi */}
+      <div className="xl:col-span-12 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+              posChatStockPromoDigest.criticalCount > 0
+                ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'
+                : posChatStockPromoDigest.totalIssueCount > 0
+                ? 'border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                : 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+            }`}
+          >
+            {posChatStockPromoDigest.totalIssueCount === 0 ? (
+              <ShieldCheck className="w-4 h-4" />
+            ) : (
+              <ShoppingCart className="w-4 h-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                Kendali POS Kasir, Chat Auto, Form Stok &amp; Promosi
+              </h3>
+              <span
+                className={`text-xs font-mono font-semibold tabular-nums ${
+                  posChatStockPromoDigest.criticalCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : posChatStockPromoDigest.totalIssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }`}
+              >
+                {posChatStockPromoDigest.totalIssueCount === 0
+                  ? 'AMAN'
+                  : `${posChatStockPromoDigest.totalIssueCount} temuan`}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+              POS: {posChatStockPromoDigest.pillar1IssueCount} · Chat Auto:{' '}
+              {posChatStockPromoDigest.pillar2IssueCount} · Form Stok:{' '}
+              {posChatStockPromoDigest.pillar3IssueCount} · Promosi:{' '}
+              {posChatStockPromoDigest.pillar4IssueCount}
+              {posChatStockPromoDigest.criticalCount > 0
+                ? ` · ${posChatStockPromoDigest.criticalCount} kritis`
+                : ''}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {posChatStockPromoDigest.posKasirIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealPosKasir({
+                  salurOrders,
+                  viaList: viaSalurList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `POS Kasir dirapikan: preset ${r.presetSynced ? 'sinkron' : 'tetap'}, ${r.historyPruned} riwayat dibersihkan, ${r.stockBackfilled} log stok dibuat.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>
+                Rapikan POS ({posChatStockPromoDigest.posKasirIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {posChatStockPromoDigest.chatAutoIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealChatAuto({
+                  viaList: viaSalurList,
+                  syncToListPm: false,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Chat Auto dirapikan: ${r.datesNormalized} tanggal, ${r.backlogsCleared} antrean, ${r.viaIdsPruned} ID via, ${r.logsCleaned} log.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <MessageSquareText className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Chat ({posChatStockPromoDigest.chatAutoIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {posChatStockPromoDigest.kontenPromosiIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealKontenPromosi({
+                  items: kontenPromosiList,
+                  salurOrders,
+                  donasiOrders,
+                  transaksiAjarList,
+                  onUpdateItems: onUpdateKontenPromosiList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Konten Promosi dirapikan: ${r.timesNormalized} jam tayang, ${r.txCountsSynced} hitungan transaksi.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Megaphone className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Promosi ({posChatStockPromoDigest.kontenPromosiIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {posChatStockPromoDigest.autoFixableCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealAllPosChatStockPromo({
+                  salurOrders,
+                  donasiOrders,
+                  transaksiAjarList,
+                  kontenPromosiList,
+                  viaList: viaSalurList,
+                  onUpdateKontenPromosiList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Sinkronisasi selesai: ${r.posFixed} POS, ${r.chatFixed} Chat Auto, ${r.promoFixed} Promosi.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Perbaiki Semua</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('posKasirTransaksiSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>POS Kasir</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('formStockInOutSalur')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Form Stok</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('kontenPromosi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Promosi</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* STRIP AKSI CEPAT: COA, Jurnal Konsolidasi, Form Pengeluaran & Pelimpahan Jasa */}
+      <div className="xl:col-span-12 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+              financeMeritDigest.criticalCount > 0
+                ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'
+                : financeMeritDigest.totalIssueCount > 0
+                ? 'border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                : 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+            }`}
+          >
+            {financeMeritDigest.totalIssueCount === 0 ? (
+              <ShieldCheck className="w-4 h-4" />
+            ) : (
+              <Scale className="w-4 h-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                Kendali COA, Jurnal Konsolidasi, Pengeluaran &amp; Pelimpahan Jasa
+              </h3>
+              <span
+                className={`text-xs font-mono font-semibold tabular-nums ${
+                  financeMeritDigest.criticalCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : financeMeritDigest.totalIssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }`}
+              >
+                {financeMeritDigest.totalIssueCount === 0
+                  ? 'AMAN'
+                  : `${financeMeritDigest.totalIssueCount} temuan`}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+              COA: {financeMeritDigest.pillar1IssueCount} · Saldo Awal{' '}
+              {financeMeritDigest.coaOpeningBalanceSummary.isBalanced
+                ? 'Seimbang'
+                : `Selisih Rp ${Math.abs(Math.round(financeMeritDigest.coaOpeningBalanceSummary.selisih)).toLocaleString('id-ID')}`}{' '}
+              · Pengeluaran: {financeMeritDigest.pillar3IssueCount} (No. berikutnya #{financeMeritDigest.suggestedNextExpenseNo})
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {financeMeritDigest.coaIssues.some((i) => i.canAutoFix) && onUpdateCoaList && coaList && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealCoa({
+                  coaList,
+                  onUpdateCoaList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `COA dirapikan: ${r.headerZeroed} saldo header dinolkan, ${r.dualSidedFixed} akun dua sisi dinormalkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Wrench className="w-3.5 h-3.5" />
+              <span>
+                Rapikan COA ({financeMeritDigest.coaIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {financeMeritDigest.autoFixableCount > 0 && onUpdateCoaList && coaList && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealAllFinanceMerit({
+                  coaList,
+                  onUpdateCoaList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Sinkronisasi selesai: ${r.coaFixed} COA dirapikan, ${r.ghostRegistered} akun didaftarkan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-white text-white dark:text-slate-900 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Sinkron Semua</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('coa')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>COA</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('laporanKeuangan')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Jurnal</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('formPengeluaran')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Pengeluaran</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('reportNamaPelimpahanJasaDonasi')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Pelimpahan Jasa</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* STRIP AKSI CEPAT: Detail PM, Template PM & Group Funneling */}
+      <div className="xl:col-span-12 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+              detailTemplateFunnelDigest.criticalCount > 0
+                ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'
+                : detailTemplateFunnelDigest.totalIssueCount > 0
+                ? 'border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                : 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+            }`}
+          >
+            {detailTemplateFunnelDigest.totalIssueCount === 0 ? (
+              <ShieldCheck className="w-4 h-4" />
+            ) : (
+              <MessageSquareText className="w-4 h-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                Kendali Detail PM, Template PM &amp; Group Funneling
+              </h3>
+              <span
+                className={`text-xs font-mono font-semibold tabular-nums ${
+                  detailTemplateFunnelDigest.criticalCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : detailTemplateFunnelDigest.totalIssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }`}
+              >
+                {detailTemplateFunnelDigest.totalIssueCount === 0
+                  ? 'AMAN'
+                  : `${detailTemplateFunnelDigest.totalIssueCount} temuan`}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+              Detail PM: {detailTemplateFunnelDigest.pillar1IssueCount} · Template PM:{' '}
+              {detailTemplateFunnelDigest.pillar2IssueCount} · Group Funneling:{' '}
+              {detailTemplateFunnelDigest.pillar3IssueCount} (Yatim:{' '}
+              {detailTemplateFunnelDigest.orphanGroupIds.length} · Kosong:{' '}
+              {detailTemplateFunnelDigest.emptyGroupIds.length})
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {detailTemplateFunnelDigest.templatePmIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealTemplatePM({
+                  templatePMList: _templatePMList,
+                  onUpdateTemplatePMList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Template PM dirapikan: ${r.initialsAligned} inisial selaras, ${r.trimmedCount} nama dirapikan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <MessageSquareText className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Template ({detailTemplateFunnelDigest.templatePmIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {detailTemplateFunnelDigest.funnelingGroupIssues.some((i) => i.canAutoFix) && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealFunnelingGroups({
+                  jenisGroupList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Group Funneling dirapikan: ${r.countsSynced} hitungan, ${r.orphanDeactivated} yatim dinonaktifkan, ${r.statusAligned} status selaras.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>
+                Rapikan Group ({detailTemplateFunnelDigest.funnelingGroupIssues.filter((i) => i.canAutoFix).length})
+              </span>
+            </button>
+          )}
+
+          {detailTemplateFunnelDigest.autoFixableCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const r = executeOneClickHealAllDetailTemplateFunnel({
+                  listPMItems,
+                  salurOrders,
+                  transaksiAjarList,
+                  donasiOrders,
+                  templatePMList: _templatePMList,
+                  jenisGroupList,
+                  onUpdateListPMItems: onUpdateListPMList,
+                  onUpdateTemplatePMList,
+                  actorName: currentAdminName || 'Admin Beranda',
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `Perbaikan selesai: ${r.detailFixed} Detail PM, ${r.templateFixed} Template PM, ${r.groupFixed} Group Funneling.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Perbaiki Semua</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('listPM')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>List PM</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('templatePM')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Template PM</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('listNamaGroupFunneling')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Group Funneling</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

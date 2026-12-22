@@ -26,6 +26,11 @@ import { DonasiOrder } from '../donasiData';
 import { TransaksiAjarItem } from '../transaksiAjarData';
 import { KebutuhanPengeluaranItem } from '../kebutuhanPengeluaranData';
 import { PosPengeluaranGroup } from '../posPengeluaranData';
+import { FinanceJournalExpenseMeritControlPanel } from './FinanceJournalExpenseMeritControlPanel';
+import {
+  COA_UPDATED_EVENT,
+  getActiveJournalCoaCodes,
+} from '../utils/financeJournalExpenseMeritGovernanceHelper';
 
 interface CoaViewProps {
   coaList: CoaAccount[];
@@ -77,10 +82,16 @@ export const CoaView: React.FC<CoaViewProps> = ({
     saldoAwalKredit: 0,
   });
 
-  // Calculate dynamic balances from mutasi journals to show connected real-time balances!
-  const computedCoaList = useMemo(() => {
+  // In-app delete confirmation (replaces native browser confirm())
+  const [pendingDeleteAccount, setPendingDeleteAccount] = useState<{
+    noAkun: string;
+    namaAkun: string;
+  } | null>(null);
+
+  // Build journal list once for both balances and active-usage delete guard
+  const journalEntries = useMemo(() => {
     const reversals = loadReversalJournals();
-    const journals = generateJournalsFromMutasi(
+    return generateJournalsFromMutasi(
       mutasiItems,
       pengeluaranList,
       reversals,
@@ -93,6 +104,27 @@ export const CoaView: React.FC<CoaViewProps> = ({
       jenisProyekList,
       transaksiAjarList
     );
+  }, [
+    coaList,
+    mutasiItems,
+    pengeluaranList,
+    salurOrders,
+    donasiOrders,
+    transaksiAjarList,
+    kebutuhanPengeluaranList,
+    posPengeluaranList,
+    projects,
+    jenisProyekList,
+  ]);
+
+  const activeJournalCodes = useMemo(
+    () => getActiveJournalCoaCodes(journalEntries),
+    [journalEntries]
+  );
+
+  // Calculate dynamic balances from mutasi journals to show connected real-time balances!
+  const computedCoaList = useMemo(() => {
+    const journals = journalEntries;
 
     const debetMap: Record<string, number> = {};
     const kreditMap: Record<string, number> = {};
@@ -130,7 +162,7 @@ export const CoaView: React.FC<CoaViewProps> = ({
         mutasiKredit: additionalKredit,
       };
     });
-  }, [coaList, mutasiItems, pengeluaranList, salurOrders, donasiOrders, transaksiAjarList, kebutuhanPengeluaranList, posPengeluaranList, projects, jenisProyekList]);
+  }, [coaList, journalEntries]);
 
   // Filtered COA
   const filteredAccounts = useMemo(() => {
@@ -223,6 +255,7 @@ export const CoaView: React.FC<CoaViewProps> = ({
       });
 
       onUpdateCoaList(updated);
+      window.dispatchEvent(new CustomEvent(COA_UPDATED_EVENT));
       setIsModalOpen(false);
       onShowToast(`Akun ${noAkunClean} - ${namaAkunClean} berhasil diperbarui`);
     } else {
@@ -243,21 +276,69 @@ export const CoaView: React.FC<CoaViewProps> = ({
 
       const updated = [...coaList, newAcc].sort((a, b) => a.noAkun.localeCompare(b.noAkun));
       onUpdateCoaList(updated);
+      window.dispatchEvent(new CustomEvent(COA_UPDATED_EVENT));
       setIsModalOpen(false);
       onShowToast(`Akun baru ${noAkunClean} - ${namaAkunClean} berhasil ditambahkan dan terkoneksi ke Laporan Keuangan`);
     }
   };
 
   const handleDeleteAccount = (noAkun: string, nama: string) => {
-    if (confirm(`Apakah Anda yakin ingin menghapus akun ${noAkun} - ${nama}?`)) {
-      const updated = coaList.filter((c) => c.noAkun !== noAkun);
-      onUpdateCoaList(updated);
-      onShowToast(`Akun ${noAkun} berhasil dihapus`);
+    if (activeJournalCodes.has(noAkun.trim())) {
+      onShowToast(
+        `Akun ${noAkun} (${nama}) sedang dipakai dalam jurnal aktif sehingga tidak dapat dihapus.`
+      );
+      return;
     }
+    setPendingDeleteAccount({ noAkun, namaAkun: nama });
+  };
+
+  const confirmDeleteAccount = () => {
+    if (!pendingDeleteAccount) return;
+    const updated = coaList.filter((c) => c.noAkun !== pendingDeleteAccount.noAkun);
+    onUpdateCoaList(updated);
+    window.dispatchEvent(new CustomEvent(COA_UPDATED_EVENT));
+    onShowToast(`Akun ${pendingDeleteAccount.noAkun} berhasil dihapus`);
+    setPendingDeleteAccount(null);
   };
 
   return (
     <div className="w-full">
+      <FinanceJournalExpenseMeritControlPanel
+        mode="coa_balance"
+        coaList={coaList}
+        computedCoaBalances={computedCoaList}
+        journalEntries={journalEntries}
+        existingExpenses={pengeluaranList}
+        projects={projects}
+        jenisProyekList={jenisProyekList}
+        onUpdateCoaList={onUpdateCoaList}
+        onShowToast={onShowToast}
+      />
+
+      {pendingDeleteAccount && (
+        <div className="mb-4 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p className="text-xs text-rose-900 dark:text-rose-200">
+            Hapus akun <strong className="font-mono">{pendingDeleteAccount.noAkun}</strong> — {pendingDeleteAccount.namaAkun}? Akun ini belum memiliki transaksi jurnal aktif.
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPendingDeleteAccount(null)}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              onClick={confirmDeleteAccount}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Ya, Hapus Akun
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Toolbar matching Identitas & Laporan Keuangan UI */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 mb-5">
         <div>

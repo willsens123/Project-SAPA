@@ -1672,11 +1672,13 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
               journalEntries={journalEntries}
               coaList={computedCoaList}
               isPrivacyMasked={isPrivacyMasked}
+              onUpdateCoaList={handleUpdateCoa}
               onOpenPdfModal={() => setIsExportPdfModalOpen(true)}
               onSelectJournalDetail={(entry) => setSelectedJournalForDetail(entry)}
               onNavigateToSource={(source) => {
                 if (source === 'mutasi' && onNavigateToMutasi) onNavigateToMutasi('BCA 888');
               }}
+              onShowToast={onShowToast}
             />
           ) : (
             <>
@@ -2272,11 +2274,13 @@ export const LaporanKeuanganView: React.FC<LaporanKeuanganViewProps> = ({
           journalEntries={journalEntries}
           coaList={computedCoaList}
           isPrivacyMasked={isPrivacyMasked}
+          onUpdateCoaList={handleUpdateCoa}
           onOpenPdfModal={() => setIsExportPdfModalOpen(true)}
           onSelectJournalDetail={(entry) => setSelectedJournalForDetail(entry)}
           onNavigateToSource={(source) => {
             if (source === 'mutasi' && onNavigateToMutasi) onNavigateToMutasi('BCA 888');
           }}
+          onShowToast={onShowToast}
         />
       )}
 

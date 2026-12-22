@@ -20,6 +20,8 @@ import { KebutuhanPengeluaranItem } from '../kebutuhanPengeluaranData';
 import { KumpulanRekeningItem } from '../kumpulanRekeningData';
 import { IdentitasItem } from '../identitasData';
 import { getPresetReceipt } from '../utils/receiptGenerator';
+import { FinanceJournalExpenseMeritControlPanel } from './FinanceJournalExpenseMeritControlPanel';
+import { getNextUniqueExpenseNumber } from '../utils/financeJournalExpenseMeritGovernanceHelper';
 
 interface FormPengeluaranViewProps {
   initialItem?: PengeluaranItem | null;
@@ -85,8 +87,18 @@ export const FormPengeluaranView: React.FC<FormPengeluaranViewProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Initializing state
+  const initializedKeyRef = useRef<string | null>(null);
+
+  // Initializing state ONLY when switching between new form / edited item (prevents mid-typing reset!)
   useEffect(() => {
+    const initKey = initialItem
+      ? `edit:${initialItem.id}`
+      : `new:${initialPerson?.id || 'none'}`;
+    if (initializedKeyRef.current === initKey) {
+      return;
+    }
+    initializedKeyRef.current = initKey;
+
     if (initialItem) {
       setTanggal(initialItem.tanggal || '');
       setProyekSapa(initialItem.proyekSapa || '');
@@ -103,18 +115,13 @@ export const FormPengeluaranView: React.FC<FormPengeluaranViewProps> = ({
       setJenis(initialItem.jenis || 'ALL');
       setIsManualDikeluarkan(false);
     } else {
-      // Find highest number in existing items
-      const numbers = existingItems
-        .map((it) => parseInt(it.no, 10))
-        .filter((n) => !isNaN(n));
-      const nextNo = numbers.length > 0 ? Math.max(...numbers) + 1 : 196;
+      const nextNo = getNextUniqueExpenseNumber(existingItems);
 
       const today = new Date();
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
       const formattedDate = `${today.getDate()} ${months[today.getMonth()]} ${today.getFullYear()}`;
 
       setTanggal(formattedDate);
-      // Sesuai permintaan pengguna: bagian project SAPA dan rincian project SAPA awalnya dikosongkan
       setProyekSapa('');
       setRincianProyekSapa('');
       setDivisi(initialPerson?.organisasi || divisiPresets[0] || 'UMM');
@@ -123,22 +130,21 @@ export const FormPengeluaranView: React.FC<FormPengeluaranViewProps> = ({
       setKeterangan('');
       setNominal('');
 
-      // Jika dibuka dari identitas orang, otomatis isikan orang tersebut pada "Dikeluarkan oleh"
       if (initialPerson) {
         setDikeluarkan(initialPerson.namaLengkap);
       } else {
-        const defaultDikeluarkan = kumpulanRekeningList[0]?.atasNama || 'Agustino';
+        const defaultDikeluarkan = kumpulanRekeningList[0]?.atasNama || '';
         setDikeluarkan(defaultDikeluarkan);
       }
 
       setIsManualDikeluarkan(false);
       setBuktiBonUrl('');
       setBuktiBonFileName('');
-      setNo(nextNo.toString());
+      setNo(nextNo);
       setJenis('ALL');
     }
     setErrorMsg('');
-  }, [initialItem, existingItems, initialPerson]);
+  }, [initialItem, initialPerson]);
 
   // Determine if the selected Proyek SAPA has a COA
   const selectedProjectObj = projects.find((p) => p.namaKegiatan === proyekSapa);
@@ -295,17 +301,33 @@ export const FormPengeluaranView: React.FC<FormPengeluaranViewProps> = ({
 
     const numericNominal = typeof nominal === 'number' ? nominal : parseFloat(nominal);
 
+    const resolvedNo = no.trim() || getNextUniqueExpenseNumber(existingItems);
+    const hasConflictNo = existingItems.some(
+      (it) =>
+        String(it.no || '').trim() === resolvedNo &&
+        (!initialItem || it.id !== initialItem.id)
+    );
+    if (hasConflictNo) {
+      setErrorMsg(
+        `Nomor bukti #${resolvedNo} sudah dipakai. Gunakan tombol Perbaiki 1-Klik di atas untuk memakai nomor unik.`
+      );
+      return;
+    }
+
     // Auto generate receipt if none uploaded
+    const fallbackPerson =
+      dikeluarkan.trim() || kumpulanRekeningList[0]?.atasNama || 'Staf YPPLN';
     const finalReceiptUrl =
       buktiBonUrl ||
       getPresetReceipt(
-        no || '196',
+        resolvedNo,
         keterangan,
         numericNominal,
         tanggal,
-        dikeluarkan || 'Agustino'
+        fallbackPerson
       );
-    const finalReceiptFileName = buktiBonFileName || `struk-pengeluaran-${no || '196'}.png`;
+    const finalReceiptFileName =
+      buktiBonFileName || `struk-sintetis-${resolvedNo}.png`;
 
     const saved: PengeluaranItem = {
       id: initialItem ? initialItem.id : `pengeluaran-${Date.now()}`,
@@ -318,9 +340,9 @@ export const FormPengeluaranView: React.FC<FormPengeluaranViewProps> = ({
       keterangan: keterangan.trim(),
       nominal: numericNominal,
       jenis: jenis || 'ALL',
-      no: no || '196',
+      no: resolvedNo,
       noBadgeColor: 'teal',
-      dikeluarkan: dikeluarkan.trim() || 'Agustino',
+      dikeluarkan: fallbackPerson,
       buktiBonUrl: finalReceiptUrl,
       buktiBonFileName: finalReceiptFileName,
       buktiBonUploadedAt: new Date().toISOString(),
@@ -333,6 +355,21 @@ export const FormPengeluaranView: React.FC<FormPengeluaranViewProps> = ({
     };
 
     onSave(saved);
+  };
+
+  const handleApplyExpenseDraftFix = (fixActionKey: string) => {
+    if (fixActionKey.startsWith('set_expense_no:')) {
+      setNo(fixActionKey.slice('set_expense_no:'.length));
+      setErrorMsg('');
+      return;
+    }
+    if (fixActionKey.startsWith('set_expense_divisi:')) {
+      setDivisi(fixActionKey.slice('set_expense_divisi:'.length));
+      return;
+    }
+    if (fixActionKey.startsWith('set_expense_pos:')) {
+      setPosKeluar(fixActionKey.slice('set_expense_pos:'.length));
+    }
   };
 
   // Close dropdowns on outside click
@@ -362,6 +399,29 @@ export const FormPengeluaranView: React.FC<FormPengeluaranViewProps> = ({
 
   return (
     <div className="w-full max-w-5xl mx-auto py-2 px-3 sm:px-6">
+      <FinanceJournalExpenseMeritControlPanel
+        mode="expense_form"
+        existingExpenses={existingItems}
+        projects={projects}
+        jenisProyekList={jenisProyekList}
+        expenseDraft={{
+          isEditing: Boolean(initialItem),
+          editingId: initialItem?.id,
+          no,
+          tanggal,
+          divisi,
+          proyekSapa,
+          posKeluar,
+          kebutuhan,
+          keterangan,
+          nominal: nominal === '' ? 0 : Number(nominal) || 0,
+          hasRealUploadedReceipt:
+            Boolean(buktiBonUrl) &&
+            !String(buktiBonFileName || '').startsWith('struk-sintetis-'),
+        }}
+        onApplyExpenseDraftFix={handleApplyExpenseDraftFix}
+        onShowToast={onShowToast}
+      />
       {/* Mini Action Toolbar matching image.png top-right */}
       <div className="flex items-center justify-end gap-3 mb-6">
         <button

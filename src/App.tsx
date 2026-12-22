@@ -8834,11 +8834,14 @@ export default function App() {
               />
               <KontenPromosiView
                 items={kontenPromosiList}
+                salurItems={salurItems}
                 salurOrders={salurOrders}
                 donasiOrders={donasiOrders}
                 transaksiAjarList={transaksiAjarList}
                 onSaveItem={handleSaveKontenPromosiItem}
+                onUpdateItems={setKontenPromosiList}
                 onDeleteItem={handleDeleteKontenPromosiItem}
+                onNavigateView={handleNavigateView}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>
@@ -9060,6 +9063,8 @@ export default function App() {
                   setEditingTemplatePMItem(item);
                   setCurrentView('formTemplatePM');
                 }}
+                onUpdateTemplatePMList={setTemplatePMList}
+                onNavigateView={handleNavigateView}
               />
             </div>
           )}
@@ -9530,6 +9535,7 @@ export default function App() {
                   setCurrentView('formListGroupFunneling');
                 }}
                 onNavigateToListGroupFunneling={() => setCurrentView('listGroupFunneling')}
+                onNavigateView={handleNavigateView}
                 onShowToast={(msg) => showToast(msg)}
               />
             </div>

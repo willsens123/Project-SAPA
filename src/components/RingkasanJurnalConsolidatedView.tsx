@@ -27,14 +27,21 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { JournalEntry, CoaAccount } from '../accountingData';
+import { FinanceJournalExpenseMeritControlPanel } from './FinanceJournalExpenseMeritControlPanel';
+import {
+  escapeCsvCell,
+  inferCoaGroupAndPosFromCode,
+} from '../utils/financeJournalExpenseMeritGovernanceHelper';
 
 interface RingkasanJurnalConsolidatedViewProps {
   journalEntries: JournalEntry[];
   coaList: CoaAccount[];
   isPrivacyMasked?: boolean;
+  onUpdateCoaList?: (updated: CoaAccount[]) => void;
   onOpenPdfModal?: () => void;
   onSelectJournalDetail?: (entry: JournalEntry) => void;
   onNavigateToSource?: (source: string) => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export interface ConsolidatedAccountItem {
@@ -65,9 +72,11 @@ export const RingkasanJurnalConsolidatedView: React.FC<RingkasanJurnalConsolidat
   journalEntries,
   coaList,
   isPrivacyMasked = false,
+  onUpdateCoaList,
   onOpenPdfModal,
   onSelectJournalDetail,
   onNavigateToSource,
+  onShowToast,
 }) => {
   // Local state
   const [activeSubTab, setActiveSubTab] = useState<'sumber' | 'matriksCoa' | 'tabelEntries'>('sumber');
@@ -214,11 +223,12 @@ export const RingkasanJurnalConsolidatedView: React.FC<RingkasanJurnalConsolidat
 
         if (line.kodeAkunDb && debet > 0) {
           if (!accMap[line.kodeAkunDb]) {
+            const inferred = inferCoaGroupAndPosFromCode(line.kodeAkunDb);
             accMap[line.kodeAkunDb] = {
               noAkun: line.kodeAkunDb,
               namaAkun: line.namaAkun || line.keterangan || `Akun ${line.kodeAkunDb}`,
-              kelompok: 'AKTIVA',
-              pos: 'D',
+              kelompok: inferred.kelompok,
+              pos: inferred.pos,
               mutasiDb: 0,
               mutasiKr: 0,
               salurDb: 0,
@@ -251,11 +261,12 @@ export const RingkasanJurnalConsolidatedView: React.FC<RingkasanJurnalConsolidat
 
         if (line.kodeAkunKr && kredit > 0) {
           if (!accMap[line.kodeAkunKr]) {
+            const inferred = inferCoaGroupAndPosFromCode(line.kodeAkunKr);
             accMap[line.kodeAkunKr] = {
               noAkun: line.kodeAkunKr,
               namaAkun: line.namaAkun || line.keterangan || `Akun ${line.kodeAkunKr}`,
-              kelompok: 'PENDAPATAN',
-              pos: 'K',
+              kelompok: inferred.kelompok,
+              pos: inferred.pos,
               mutasiDb: 0,
               mutasiKr: 0,
               salurDb: 0,
@@ -386,10 +397,10 @@ export const RingkasanJurnalConsolidatedView: React.FC<RingkasanJurnalConsolidat
     ];
 
     const rows = filteredConsolidatedAccounts.map((a) => [
-      `"${a.noAkun}"`,
-      `"${a.namaAkun.replace(/"/g, '""')}"`,
-      `"${a.kelompok}"`,
-      `"${a.pos}"`,
+      escapeCsvCell(a.noAkun),
+      escapeCsvCell(a.namaAkun),
+      escapeCsvCell(a.kelompok),
+      escapeCsvCell(a.pos),
       a.mutasiDb,
       a.mutasiKr,
       a.salurDb,
@@ -421,6 +432,13 @@ export const RingkasanJurnalConsolidatedView: React.FC<RingkasanJurnalConsolidat
 
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
+      <FinanceJournalExpenseMeritControlPanel
+        mode="journal_consolidation"
+        coaList={coaList}
+        journalEntries={journalEntries}
+        onUpdateCoaList={onUpdateCoaList}
+        onShowToast={onShowToast}
+      />
       {/* Top Banner & Balance Verification Card */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-2xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">

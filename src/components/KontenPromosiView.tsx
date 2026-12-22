@@ -20,8 +20,14 @@ import {
   Info,
   Check,
 } from 'lucide-react';
-import { KontenPromosiItem, TargetPromotedItem } from '../types';
-import { SalurOrder, INITIAL_BOOKS, CROSS_SELLING_BOOKS } from '../salurData';
+import { AppView, KontenPromosiItem, TargetPromotedItem } from '../types';
+import {
+  SalurOrder,
+  SalurProduct,
+  INITIAL_BOOKS,
+  CROSS_SELLING_BOOKS,
+  getStoredSalurProducts,
+} from '../salurData';
 import { BookCover } from './BookCover';
 import { PosterThumbnail } from './PosterThumbnail';
 import { DonasiOrder } from '../donasiData';
@@ -32,6 +38,14 @@ import {
   MatchingTransactionResult,
   parseIndonesianDate,
 } from '../kontenPromosiData';
+import { PosChatStockPromoControlPanel } from './PosChatStockPromoControlPanel';
+import {
+  KONTEN_PROMOSI_UPDATED_EVENT,
+  computeLiveCatalogSummaryCounts,
+  getTodayIndonesianDateLabel,
+  getTodayIndonesianShortDate,
+  subscribePosChatStockPromoEvents,
+} from '../utils/posChatStockPromoGovernanceHelper';
 
 const MONTH_NAMES_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
@@ -52,23 +66,36 @@ function getItemMonthYear(item: KontenPromosiItem): { month: number; year: numbe
 
 interface KontenPromosiViewProps {
   items: KontenPromosiItem[];
+  salurItems?: SalurProduct[];
   salurOrders?: SalurOrder[];
   donasiOrders?: DonasiOrder[];
   transaksiAjarList?: TransaksiAjarItem[];
   onSaveItem: (item: KontenPromosiItem) => void;
+  onUpdateItems?: (items: KontenPromosiItem[]) => void;
   onDeleteItem: (id: string) => void;
+  onNavigateView?: (view: AppView) => void;
   onShowToast: (msg: string) => void;
 }
 
 export const KontenPromosiView: React.FC<KontenPromosiViewProps> = ({
   items,
+  salurItems,
   salurOrders = [],
   donasiOrders = [],
   transaksiAjarList = [],
   onSaveItem,
+  onUpdateItems,
   onDeleteItem,
+  onNavigateView,
   onShowToast,
 }) => {
+  const [liveSyncTick, setLiveSyncTick] = useState(0);
+
+  useEffect(() => {
+    return subscribePosChatStockPromoEvents(() => {
+      setLiveSyncTick((t) => t + 1);
+    });
+  }, []);
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -170,10 +197,13 @@ export const KontenPromosiView: React.FC<KontenPromosiViewProps> = ({
   const [formJarkomJam, setFormJarkomJam] = useState('11:00');
   const [formJarkomReach, setFormJarkomReach] = useState('100');
 
-  // List of all master books for item selection
+  // List of all master books for item selection (live catalog first)
   const allMasterBooks = useMemo(() => {
+    if (salurItems && salurItems.length > 0) return salurItems;
+    const stored = getStoredSalurProducts();
+    if (stored.length > 0) return stored;
     return [...INITIAL_BOOKS, ...CROSS_SELLING_BOOKS];
-  }, []);
+  }, [salurItems, liveSyncTick]);
 
   // Filter items
   const filteredItems = useMemo(() => {
@@ -203,29 +233,31 @@ export const KontenPromosiView: React.FC<KontenPromosiViewProps> = ({
 
   // Handle open add modal
   const handleOpenAdd = () => {
+    const todayFull = getTodayIndonesianDateLabel();
+    const todayShort = getTodayIndonesianShortDate();
     setEditingItem(null);
     setFormJudul('');
     setFormFormat('Carousel');
-    setFormTanggalDisebar('11 Nov 2021');
+    setFormTanggalDisebar(todayFull);
     setFormDurasiHari(5);
-    setSelectedItemIds(['book-3', 'book-2']);
-    setFormIgTanggal('11 Nov 21');
+    setSelectedItemIds([]);
+    setFormIgTanggal(todayShort);
     setFormIgJam('11:00');
-    setFormIgLike('700');
-    setFormIgComment('700');
-    setFormIgShare('700');
-    setFormIgSaved('700');
-    setFormIgReach('700');
-    setFormTiktokTanggal('11 Nov 21');
+    setFormIgLike('0');
+    setFormIgComment('0');
+    setFormIgShare('0');
+    setFormIgSaved('0');
+    setFormIgReach('0');
+    setFormTiktokTanggal(todayShort);
     setFormTiktokJam('11:00');
-    setFormTiktokLike('700');
-    setFormTiktokComment('700');
-    setFormTiktokShare('700');
-    setFormTiktokSaved('700');
-    setFormTiktokReach('100');
-    setFormJarkomTanggal('11 Nov 21');
+    setFormTiktokLike('0');
+    setFormTiktokComment('0');
+    setFormTiktokShare('0');
+    setFormTiktokSaved('0');
+    setFormTiktokReach('0');
+    setFormJarkomTanggal(todayShort);
     setFormJarkomJam('11:00');
-    setFormJarkomReach('100');
+    setFormJarkomReach('0');
     setIsAddModalOpen(true);
   };
 
@@ -246,6 +278,11 @@ export const KontenPromosiView: React.FC<KontenPromosiViewProps> = ({
         imageUrl: b.imageUrl,
       }));
 
+    if (selectedTargetItems.length === 0) {
+      onShowToast('Pilih minimal 1 item katalog target promosi');
+      return;
+    }
+
     const itemSummaryStr =
       selectedTargetItems.length > 0
         ? `${selectedTargetItems[0].title}${
@@ -255,9 +292,9 @@ export const KontenPromosiView: React.FC<KontenPromosiViewProps> = ({
           }`
         : 'Item terpilih';
 
-    const newItem: KontenPromosiItem = {
+    const draftItem: KontenPromosiItem = {
       id: editingItem ? editingItem.id : `konten-${Date.now()}`,
-      judul: formJudul,
+      judul: formJudul.trim(),
       format: formFormat,
       itemSummary: itemSummaryStr,
       targetItems: selectedTargetItems,
@@ -287,35 +324,66 @@ export const KontenPromosiView: React.FC<KontenPromosiViewProps> = ({
         jam: formJarkomJam,
         reach: parseInt(formJarkomReach, 10) || 0,
       },
-      transaksiCount: 100,
+      transaksiCount: editingItem?.transaksiCount ?? 0,
+    };
+
+    const computedMatches = checkTransaksiRealTime(
+      draftItem,
+      salurOrders,
+      donasiOrders,
+      transaksiAjarList
+    );
+    const newItem: KontenPromosiItem = {
+      ...draftItem,
+      transaksiCount:
+        salurOrders.length > 0
+          ? computedMatches.totalCount
+          : editingItem?.transaksiCount ?? 0,
     };
 
     onSaveItem(newItem);
+    window.dispatchEvent(new CustomEvent(KONTEN_PROMOSI_UPDATED_EVENT));
     setIsAddModalOpen(false);
     onShowToast(`Konten promosi "${newItem.judul}" berhasil disimpan`);
   };
 
-  // Top cards data matching image
+  // Top summary cards computed live from active catalog
+  const liveCatalogCounts = useMemo(
+    () => computeLiveCatalogSummaryCounts(allMasterBooks),
+    [allMasterBooks]
+  );
   const summaryCards = [
     {
       id: 'card-1',
       title: 'Judul Buku Berbayar',
-      value: '200 buah',
+      value: `${liveCatalogCounts.bukuBerbayar} judul`,
     },
     {
       id: 'card-2',
       title: 'Judul Buku Tidak Berbayar',
-      value: '200 Judul',
+      value: `${liveCatalogCounts.bukuGratis} judul`,
     },
     {
       id: 'card-3',
       title: 'Judul Kaos',
-      value: '200 Judul',
+      value: `${liveCatalogCounts.kaos} judul`,
     },
   ];
 
   return (
     <div className="space-y-4 pb-12">
+      <PosChatStockPromoControlPanel
+        mode="konten_promosi"
+        salurItems={allMasterBooks}
+        salurOrders={salurOrders}
+        donasiOrders={donasiOrders}
+        transaksiAjarList={transaksiAjarList}
+        kontenPromosiList={items}
+        onUpdateKontenPromosiList={onUpdateItems}
+        onNavigateView={onNavigateView}
+        onRefreshExternalData={() => setLiveSyncTick((t) => t + 1)}
+        onShowToast={onShowToast}
+      />
       {/* Main Container Card matching screenshot rounded-[32px] */}
       <div className="bg-white rounded-[32px] border border-slate-100 shadow-sm p-4 sm:p-6 overflow-hidden">
         {/* Top Control Bar: Carousel Cards (Left) & Actions (Right) */}
@@ -341,7 +409,7 @@ export const KontenPromosiView: React.FC<KontenPromosiViewProps> = ({
                   <div className="text-[11px] text-slate-400 font-medium leading-tight">
                     {card.title}
                   </div>
-                  <div className="text-sm font-bold text-slate-800 mt-0.5">
+                  <div className="text-sm font-bold text-slate-800 mt-0.5 font-mono tabular-nums">
                     {card.value}
                   </div>
                 </div>

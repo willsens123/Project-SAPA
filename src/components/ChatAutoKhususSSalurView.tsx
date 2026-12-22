@@ -46,10 +46,17 @@ import { INITIAL_VIA_TRANSAKSI_SALUR, ViaTransaksiSalurItem } from '../viaSalurD
 import { loadResiItems, ResiItem } from '../resiData';
 import { SalurOrder } from '../salurData';
 import { AddEditChatAutoRuleModal } from './AddEditChatAutoRuleModal';
+import { PosChatStockPromoControlPanel } from './PosChatStockPromoControlPanel';
+import {
+  CHAT_AUTO_UPDATED_EVENT,
+  getTodayIndonesianDateLabel,
+  subscribePosChatStockPromoEvents,
+} from '../utils/posChatStockPromoGovernanceHelper';
 
 interface ChatAutoKhususSSalurViewProps {
   onShowToast: (msg: string) => void;
   salurOrders?: SalurOrder[];
+  viaList?: ViaTransaksiSalurItem[];
   onNavigateToResi?: () => void;
   onNavigateToTemplatePM?: () => void;
   onNavigateToTransaksiSalur?: () => void;
@@ -59,6 +66,7 @@ interface ChatAutoKhususSSalurViewProps {
 export const ChatAutoKhususSSalurView: React.FC<ChatAutoKhususSSalurViewProps> = ({
   onShowToast,
   salurOrders = [],
+  viaList: viaListProp,
   onNavigateToResi,
   onNavigateToTemplatePM,
   onNavigateToTransaksiSalur,
@@ -68,21 +76,19 @@ export const ChatAutoKhususSSalurView: React.FC<ChatAutoKhususSSalurViewProps> =
   const [rules, setRules] = useState<ChatAutoRule[]>(() => loadChatAutoRules());
   const [logs, setLogs] = useState<ChatAutoLogItem[]>(() => loadChatAutoLogs());
   const [templates, setTemplates] = useState<TemplatePMItem[]>(() => loadTemplatePM());
-  const [viaList] = useState<ViaTransaksiSalurItem[]>(INITIAL_VIA_TRANSAKSI_SALUR);
-  const [resiList] = useState<ResiItem[]>(() => loadResiItems());
+  const viaList: ViaTransaksiSalurItem[] =
+    viaListProp && viaListProp.length > 0 ? viaListProp : INITIAL_VIA_TRANSAKSI_SALUR;
+  const [resiList, setResiList] = useState<ResiItem[]>(() => loadResiItems());
 
-  // Automatically sync to List PM on component mount & listen for governance updates
+  // Listen for cross-module updates without unconditional write-on-mount
   React.useEffect(() => {
-    syncChatAutoRulesToListPM(rules, resiList);
     const refresh = () => {
       setRules(loadChatAutoRules());
       setLogs(loadChatAutoLogs());
       setTemplates(loadTemplatePM());
+      setResiList(loadResiItems());
     };
-    window.addEventListener('yppln_promo_pm_chat_governance_updated', refresh);
-    return () => {
-      window.removeEventListener('yppln_promo_pm_chat_governance_updated', refresh);
-    };
+    return subscribePosChatStockPromoEvents(refresh);
   }, []);
 
   // Active Tab
@@ -99,7 +105,7 @@ export const ChatAutoKhususSSalurView: React.FC<ChatAutoKhususSSalurViewProps> =
   // Simulator State
   const [selectedResiId, setSelectedResiId] = useState<string>(resiList[0]?.id || 'resi-2');
   const [simulatedRecipientName, setSimulatedRecipientName] = useState<string>('');
-  const [simulatedPhone, setSimulatedPhone] = useState<string>('+62 812-9901-2245');
+  const [simulatedPhone, setSimulatedPhone] = useState<string>('');
 
   // Selected Resi for Simulator
   const currentResi = resiList.find((r) => r.id === selectedResiId) || resiList[0];
@@ -126,12 +132,14 @@ export const ChatAutoKhususSSalurView: React.FC<ChatAutoKhususSSalurViewProps> =
 
   // Toggle Rule Status
   const handleToggleRule = (ruleId: string) => {
+    const todayStr = getTodayIndonesianDateLabel();
     const updated = rules.map((r) =>
-      r.id === ruleId ? { ...r, aktif: !r.aktif, updatedAt: '10 Nov 2021' } : r
+      r.id === ruleId ? { ...r, aktif: !r.aktif, updatedAt: todayStr } : r
     );
     setRules(updated);
     saveChatAutoRules(updated);
     syncChatAutoRulesToListPM(updated, resiList);
+    window.dispatchEvent(new CustomEvent(CHAT_AUTO_UPDATED_EVENT));
     const rule = rules.find((r) => r.id === ruleId);
     if (rule) {
       onShowToast(
@@ -147,22 +155,28 @@ export const ChatAutoKhususSSalurView: React.FC<ChatAutoKhususSSalurViewProps> =
     setRules(updated);
     saveChatAutoRules(updated);
     syncChatAutoRulesToListPM(updated, resiList);
+    window.dispatchEvent(new CustomEvent(CHAT_AUTO_UPDATED_EVENT));
     onShowToast(`Aturan "${rule?.namaAturan}" berhasil dihapus dari Chat Auto & List PM`);
   };
 
   // Save Rule from Modal
   const handleSaveRule = (savedRule: ChatAutoRule) => {
+    const stampedRule: ChatAutoRule = {
+      ...savedRule,
+      updatedAt: getTodayIndonesianDateLabel(),
+    };
     let updated: ChatAutoRule[];
-    if (rules.some((r) => r.id === savedRule.id)) {
-      updated = rules.map((r) => (r.id === savedRule.id ? savedRule : r));
-      onShowToast(`Aturan "${savedRule.namaAturan}" berhasil diperbarui & disinkronkan ke List PM`);
+    if (rules.some((r) => r.id === stampedRule.id)) {
+      updated = rules.map((r) => (r.id === stampedRule.id ? stampedRule : r));
+      onShowToast(`Aturan "${stampedRule.namaAturan}" berhasil diperbarui & disinkronkan ke List PM`);
     } else {
-      updated = [savedRule, ...rules];
-      onShowToast(`Aturan baru "${savedRule.namaAturan}" berhasil dibuat & otomatis masuk ke List PM`);
+      updated = [stampedRule, ...rules];
+      onShowToast(`Aturan baru "${stampedRule.namaAturan}" berhasil dibuat & otomatis masuk ke List PM`);
     }
     setRules(updated);
     saveChatAutoRules(updated);
     syncChatAutoRulesToListPM(updated, resiList);
+    window.dispatchEvent(new CustomEvent(CHAT_AUTO_UPDATED_EVENT));
   };
 
   // Test Run Rule from Simulator
@@ -222,6 +236,22 @@ export const ChatAutoKhususSSalurView: React.FC<ChatAutoKhususSSalurViewProps> =
 
   return (
     <div className="w-full font-['Plus_Jakarta_Sans',sans-serif] animate-in fade-in duration-200 space-y-6">
+      <PosChatStockPromoControlPanel
+        mode="chat_auto"
+        salurOrders={salurOrders}
+        viaList={viaList}
+        chatAutoRules={rules}
+        chatAutoLogs={logs}
+        resiList={resiList}
+        templates={templates}
+        onRefreshExternalData={() => {
+          setRules(loadChatAutoRules());
+          setLogs(loadChatAutoLogs());
+          setTemplates(loadTemplatePM());
+          setResiList(loadResiItems());
+        }}
+        onShowToast={onShowToast}
+      />
       {/* Top Banner / Header Container */}
       <div className="bg-white rounded-3xl border border-slate-100 p-6 sm:p-8 shadow-2xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">

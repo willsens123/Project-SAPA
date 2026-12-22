@@ -20,7 +20,7 @@ import {
   ChevronLeft,
   BookOpen,
 } from 'lucide-react';
-import { ListPMItem, ListPMDetailRow } from '../types';
+import { AppView, ListPMItem, ListPMDetailRow } from '../types';
 import { IdentitasItem } from '../identitasData';
 import { SalurOrder, INITIAL_SALUR_ORDERS } from '../salurData';
 import { TransaksiAjarItem, INITIAL_TRANSAKSI_AJAR_LIST } from '../transaksiAjarData';
@@ -30,6 +30,12 @@ import {
   rowHasContactItem,
 } from '../utils/pmTransactionChecker';
 import { ensureAllRecipientsInDetailRows } from '../listPMData';
+import { DetailTemplateFunnelControlPanel } from './DetailTemplateFunnelControlPanel';
+import {
+  computeUnifiedPmProgress,
+  formatNowIndonesianTimestamp,
+  formatTodayIndonesianShort,
+} from '../utils/detailTemplateFunnelGovernanceHelper';
 
 interface DetailListPMViewProps {
   item: ListPMItem;
@@ -42,10 +48,23 @@ interface DetailListPMViewProps {
   onShowToast?: (message: string) => void;
   isModal?: boolean;
   onNavigateToFormPM?: (project: ListPMItem) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
-// Book Cover Thumbnail Component matching image.png
-function BookCoverThumbnail({ title, subtitle }: { title: string; subtitle?: string }) {
+// Book Cover Thumbnail Component deriving code/year from live item metadata
+function BookCoverThumbnail({
+  title,
+  subtitle,
+  code,
+}: {
+  title: string;
+  subtitle?: string;
+  code?: string;
+}) {
+  const yearMatch = (subtitle || '').match(/\b(20\d{2})\b/);
+  const displayYear = yearMatch ? yearMatch[1] : String(new Date().getFullYear());
+  const displayCode = (code || 'PM').slice(0, 4).toUpperCase();
+
   return (
     <div className="w-[52px] h-[52px] rounded-xl overflow-hidden shadow-xs border border-teal-200/60 bg-gradient-to-b from-[#38bdf8] via-[#0284c7] to-[#0f766e] relative p-1 shrink-0 flex flex-col justify-between select-none">
       {/* Pagoda and Golden Rays illustration */}
@@ -72,19 +91,23 @@ function BookCoverThumbnail({ title, subtitle }: { title: string; subtitle?: str
       {/* Top Header Badge */}
       <div className="relative z-10 flex items-center justify-between">
         <div className="w-1.5 h-1.5 rounded-full bg-amber-300 shadow-xs" />
-        <span className="text-[6px] tracking-wider text-teal-100 font-semibold uppercase drop-shadow-xs">BJM</span>
+        <span className="text-[6px] tracking-wider text-teal-100 font-semibold uppercase drop-shadow-xs">
+          {displayCode}
+        </span>
       </div>
 
       {/* Book Title */}
       <div className="relative z-10 text-center px-0.5 my-auto">
         <p className="text-[6.5px] font-extrabold text-white leading-[7.5px] line-clamp-2 uppercase tracking-tight drop-shadow-xs">
-          {title || 'Jalan Menuju Kemahatahuan'}
+          {title || 'Item PM'}
         </p>
       </div>
 
       {/* Year */}
       <div className="relative z-10 text-right">
-        <span className="text-[5.5px] text-amber-200/90 font-mono font-bold">2021</span>
+        <span className="text-[5.5px] text-amber-200/90 font-mono font-bold">
+          {displayYear}
+        </span>
       </div>
     </div>
   );
@@ -101,6 +124,7 @@ export function DetailListPMView({
   onShowToast,
   isModal,
   onNavigateToFormPM,
+  onNavigateView,
 }: DetailListPMViewProps) {
   // State
   const [hidePhone, setHidePhone] = useState(false);
@@ -119,12 +143,12 @@ export function DetailListPMView({
   const [editingRow, setEditingRow] = useState<ListPMDetailRow | null>(null);
   const [rowFormData, setRowFormData] = useState({
     identitasId: '',
-    deadline: '16 Nov 2021',
-    templateName: 'Template A',
-    templateContent: '',
-    itemTitle: 'Jalan Menuju Kemahatahuan',
-    itemSubtitle: 'Buku Berbayar, BJM - 2021',
-    itemStock: 'Stok: 100',
+    deadline: formatTodayIndonesianShort(),
+    templateName: item.proyekSapa || '',
+    templateContent: item.templatePesan || '',
+    itemTitle: '',
+    itemSubtitle: '',
+    itemStock: '',
     status: 'pending' as 'done_teal' | 'menolak' | 'done_gray' | 'pending',
   });
 
@@ -174,11 +198,9 @@ export function DetailListPMView({
   // Rows data: ensure all recipients/targets that need to be contacted are included
   const rows = useMemo(() => ensureAllRecipientsInDetailRows(item), [item]);
 
-  // Recalculate and update parent ListPMItem
+  // Recalculate and update parent ListPMItem using unified formula (done_teal || done_gray)
   const saveUpdatedRows = (newRows: ListPMDetailRow[], toastMsg?: string) => {
-    // Recalculate progress: percentage of rows with status 'done_teal'
-    const doneCount = newRows.filter((r) => r.status === 'done_teal').length;
-    const progress = newRows.length > 0 ? Math.round((doneCount / newRows.length) * 100) : 0;
+    const progress = computeUnifiedPmProgress(newRows);
 
     const updatedItem: ListPMItem = {
       ...item,
@@ -202,61 +224,9 @@ export function DetailListPMView({
     }
   };
 
-  // Evaluate matching transactions on mount / when transaction list updates
-  useEffect(() => {
-    let hasChanges = false;
-    const evaluatedRows = rows.map((r) => {
-      // Menolak is manual terminal status
-      if (r.status === 'menolak') return r;
-      // Pending and never sent stays pending
-      if (r.status === 'pending' && !r.sentAt) return r;
-
-      if (rowHasContactItem(r)) {
-        const match = findMatchingTransaction(
-          r,
-          effectiveSalurOrders,
-          effectiveTransaksiAjar,
-          effectiveDonasiOrders
-        );
-        if (match) {
-          if (r.status !== 'done_teal' || !r.matchedTransaction) {
-            hasChanges = true;
-            return {
-              ...r,
-              status: 'done_teal' as const,
-              matchedTransaction: match,
-            };
-          }
-        } else {
-          // If no matching transaction found:
-          // If manually marked tosca by user, respect manual override
-          if (r.isManualStatus && r.status === 'done_teal') {
-            return r;
-          }
-          if (r.status === 'done_teal') {
-            hasChanges = true;
-            return {
-              ...r,
-              status: 'done_gray' as const,
-              matchedTransaction: undefined,
-            };
-          }
-        }
-      }
-      return r;
-    });
-
-    if (hasChanges) {
-      saveUpdatedRows(evaluatedRows);
-    }
-  }, [rows, effectiveSalurOrders, effectiveTransaksiAjar, effectiveDonasiOrders]);
-
-  // Synchronize detailRows if item had missing recipient rows
-  useEffect(() => {
-    if (!item.detailRows || item.detailRows.length < rows.length) {
-      saveUpdatedRows(rows);
-    }
-  }, [item.id, item.detailRows?.length, rows.length]);
+  // Write-on-mount auto-save intentionally removed to protect Firestore quota.
+  // Pending transaction matches, missing rows, duplicates, and progress drift are
+  // surfaced read-only inside DetailTemplateFunnelControlPanel for explicit 1-click sync.
 
   // Filter rows
   const filteredRows = useMemo(() => {
@@ -362,7 +332,10 @@ export function DetailListPMView({
             ...r,
             status: newStatus,
             isManualStatus: true,
-            sentAt: newStatus === 'pending' ? undefined : (r.sentAt || '15 Nov 2021'),
+            sentAt:
+              newStatus === 'pending'
+                ? undefined
+                : r.sentAt || formatNowIndonesianTimestamp(),
             matchedTransaction: newStatus === 'done_teal' ? r.matchedTransaction : undefined,
           }
         : r
@@ -407,47 +380,29 @@ export function DetailListPMView({
 
   // Open Add / Edit Row Modal
   const openRowModal = (rowToEdit?: ListPMDetailRow) => {
+    const todayLabel = formatTodayIndonesianShort();
     if (rowToEdit) {
       setEditingRow(rowToEdit);
       setRowFormData({
         identitasId: rowToEdit.identitasId || '',
-        deadline: rowToEdit.deadline || '16 Nov 2021',
-        templateName: rowToEdit.templateName || 'Template A',
+        deadline: rowToEdit.deadline || todayLabel,
+        templateName: rowToEdit.templateName || item.proyekSapa || '',
         templateContent: rowToEdit.templateContent || '',
-        itemTitle: rowToEdit.itemTitle || 'Jalan Menuju Kemahatahuan',
-        itemSubtitle: rowToEdit.itemSubtitle || 'Buku Berbayar, BJM - 2021',
-        itemStock: rowToEdit.itemStock || 'Stok: 100',
+        itemTitle: rowToEdit.itemTitle || '',
+        itemSubtitle: rowToEdit.itemSubtitle || '',
+        itemStock: rowToEdit.itemStock || '',
         status: rowToEdit.status || 'pending',
       });
     } else {
       setEditingRow(null);
       setRowFormData({
         identitasId: identitasList[0]?.id || '',
-        deadline: item.deadline !== '-' ? item.deadline : '16 Nov 2021',
-        templateName: 'Template A',
+        deadline: item.deadline && item.deadline !== '-' ? item.deadline : todayLabel,
+        templateName: item.proyekSapa || 'Template PM',
         templateContent: item.templatePesan || '',
-        itemTitle:
-          item.iconType === 'rocket'
-            ? 'Seminar Meditasi & Mindfulness'
-            : item.iconType === 'creditCard'
-            ? 'Dharma Patron Rutin Bulanan'
-            : item.iconType === 'shoppingCart'
-            ? 'Paket Sembako & Buku Dharma'
-            : 'Jalan Menuju Kemahatahuan',
-        itemSubtitle:
-          item.iconType === 'rocket'
-            ? 'Event Terbuka, EVE - 2021'
-            : item.iconType === 'creditCard'
-            ? 'Program Donasi, FUN - 2021'
-            : item.iconType === 'shoppingCart'
-            ? 'Bakti Sosial, MAD - 2021'
-            : 'Buku Berbayar, BJM - 2021',
-        itemStock:
-          item.iconType === 'rocket'
-            ? 'Kuota: 50'
-            : item.iconType === 'creditCard'
-            ? 'Target: Rp 500.000'
-            : 'Stok: 100',
+        itemTitle: '',
+        itemSubtitle: item.proyekKode ? `Proyek ${item.proyekKode}` : '',
+        itemStock: '',
         status: 'pending',
       });
     }
@@ -458,12 +413,17 @@ export function DetailListPMView({
   // Submit Row Modal
   const handleSubmitRow = (e: React.FormEvent) => {
     e.preventDefault();
-    const selectedId = identitasList.find((id) => id.id === rowFormData.identitasId) || identitasList[0];
+    const selectedId = identitasList.find((id) => id.id === rowFormData.identitasId);
+    if (!selectedId) {
+      onShowToast?.('Pilih Identitas ID penerima yang valid terlebih dahulu');
+      return;
+    }
 
-    const nama = selectedId?.namaLengkap || 'Agustino Ong';
-    const codeId = selectedId?.codeId || '00031';
-    const nomorHp = selectedId?.nomorHandPhone || '081234567898';
+    const nama = selectedId.namaLengkap;
+    const codeId = selectedId.codeId || '';
+    const nomorHp = selectedId.nomorHandPhone || '';
     const avatarInitial = (nama[0] || 'A').toUpperCase();
+    const sentStamp = formatNowIndonesianTimestamp();
 
     if (editingRow) {
       const newRows = rows.map((r) =>
@@ -483,7 +443,7 @@ export function DetailListPMView({
               itemStock: rowFormData.itemStock,
               status: rowFormData.status,
               isManualStatus: true,
-              sentAt: rowFormData.status === 'pending' ? undefined : (r.sentAt || '15 Nov 2021'),
+              sentAt: rowFormData.status === 'pending' ? undefined : r.sentAt || sentStamp,
             }
           : r
       );
@@ -505,7 +465,7 @@ export function DetailListPMView({
         itemStock: rowFormData.itemStock,
         status: rowFormData.status,
         isManualStatus: rowFormData.status !== 'pending',
-        sentAt: rowFormData.status === 'pending' ? undefined : '15 Nov 2021',
+        sentAt: rowFormData.status === 'pending' ? undefined : sentStamp,
       };
       saveUpdatedRows([...rows, newRow], `Baris baru "${nama}" berhasil ditambahkan`);
     }
@@ -563,8 +523,20 @@ export function DetailListPMView({
         )}
       </div>
 
+      {/* Integrated Governance Control Panel */}
+      <DetailTemplateFunnelControlPanel
+        mode="detail_pm"
+        activePmItem={item}
+        salurOrders={effectiveSalurOrders}
+        transaksiAjarList={effectiveTransaksiAjar}
+        donasiOrders={effectiveDonasiOrders}
+        onUpdateActivePmItem={onUpdateItem}
+        onNavigateView={onNavigateView}
+        onShowToast={onShowToast}
+      />
+
       {/* Main White Card matching image.png */}
-      <div className="bg-white rounded-3xl p-5 sm:p-7 shadow-xs border border-slate-100 min-h-[580px]">
+      <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-xs border border-slate-100 dark:border-slate-800 min-h-[580px]">
         {/* Top Header Section inside card: Badge on Left & Tools on Right */}
         <div className="flex items-center justify-between flex-wrap gap-4 mb-6">
           {/* Top-Left Project Info Badge matching image.png */}
@@ -833,7 +805,11 @@ export function DetailListPMView({
                     <td className="py-5 px-3 align-middle">
                       {rowHasContactItem(row) ? (
                         <div className="flex items-center gap-3">
-                          <BookCoverThumbnail title={row.itemTitle} subtitle={row.itemSubtitle} />
+                          <BookCoverThumbnail
+                            title={row.itemTitle}
+                            subtitle={row.itemSubtitle}
+                            code={row.proyekKode || item.proyekKode}
+                          />
                           <div className="flex flex-col min-w-0">
                             <span className="font-bold text-slate-900 text-sm truncate">
                               {row.itemTitle}

@@ -15,11 +15,13 @@ import {
   Play,
   Image as ImageIcon,
 } from 'lucide-react';
-import { TemplatePMItem, ListPMItem } from '../types';
+import { AppView, TemplatePMItem, ListPMItem } from '../types';
 import { SalurOrder } from '../salurData';
 import { calculateTemplatePMRate } from '../templatePMData';
 import { TemplatePMStatCard } from './TemplatePMStatCard';
 import { UbahLogoTemplatePMModal } from './UbahLogoTemplatePMModal';
+import { DetailTemplateFunnelControlPanel } from './DetailTemplateFunnelControlPanel';
+import { safeCopyTextToClipboard } from '../utils/detailTemplateFunnelGovernanceHelper';
 
 interface TemplatePMViewProps {
   items: TemplatePMItem[];
@@ -31,6 +33,8 @@ interface TemplatePMViewProps {
   onShowToast?: (message: string) => void;
   onAddNew?: () => void;
   onEditItem?: (item: TemplatePMItem) => void;
+  onUpdateTemplatePMList?: (updated: TemplatePMItem[]) => void;
+  onNavigateView?: (view: AppView) => void;
 }
 
 export const TemplatePMView: React.FC<TemplatePMViewProps> = ({
@@ -43,6 +47,8 @@ export const TemplatePMView: React.FC<TemplatePMViewProps> = ({
   onShowToast = (_msg: string) => {},
   onAddNew,
   onEditItem,
+  onUpdateTemplatePMList,
+  onNavigateView,
 }) => {
   // Toolbar toggles
   const [hideSensitive, setHideSensitive] = useState(false);
@@ -59,9 +65,9 @@ export const TemplatePMView: React.FC<TemplatePMViewProps> = ({
     return items.filter((item) => item.aktif).length;
   }, [items]);
 
-  // Expanded rows state: initially row 'tpm-3' is expanded matching the screenshot
+  // Expanded rows state: neutral empty default (no hardcoded seed ID)
   const [expandedRowIds, setExpandedRowIds] = useState<Set<string>>(
-    () => new Set(['tpm-3'])
+    () => new Set()
   );
 
   // Popover menu per row
@@ -180,29 +186,47 @@ export const TemplatePMView: React.FC<TemplatePMViewProps> = ({
     setFormModalOpen(true);
   };
 
-  // Submit form
+  // Submit form with duplicate-name & empty-body guards
   const handleSubmitForm = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.namaTemplate.trim()) {
+    const cleanName = formData.namaTemplate.trim();
+    const cleanKegiatan = formData.kegiatan.trim();
+    const cleanBody = formData.isiPesan.trim();
+
+    if (!cleanName) {
       onShowToast('Nama Template PM wajib diisi');
       return;
     }
-    if (!formData.kegiatan.trim()) {
+    if (!cleanKegiatan) {
       onShowToast('Nama Kegiatan / Proyek SAPA wajib diisi');
+      return;
+    }
+    if (!cleanBody) {
+      onShowToast('Isi pesan Template PM tidak boleh kosong');
+      return;
+    }
+
+    const isDuplicateName = items.some(
+      (it) =>
+        it.namaTemplate.trim().toLowerCase() === cleanName.toLowerCase() &&
+        (!editingItem || it.id !== editingItem.id)
+    );
+    if (isDuplicateName) {
+      onShowToast(`Nama template "${cleanName}" sudah ada. Gunakan nama yang unik.`);
       return;
     }
 
     const initial = formData.avatarInitial.trim()
       ? formData.avatarInitial.trim()[0].toUpperCase()
-      : formData.namaTemplate.trim()[0].toUpperCase();
+      : cleanName[0].toUpperCase();
 
     if (editingItem) {
       const updated: TemplatePMItem = {
         ...editingItem,
-        namaTemplate: formData.namaTemplate,
+        namaTemplate: cleanName,
         subTitle: formData.subTitle || 'Template',
-        kegiatan: formData.kegiatan,
-        itemTerkait: formData.itemTerkait,
+        kegiatan: cleanKegiatan,
+        itemTerkait: formData.itemTerkait.trim(),
         avatarInitial: initial,
         avatarBg: formData.avatarBg,
         aktif: formData.aktif,
@@ -214,10 +238,10 @@ export const TemplatePMView: React.FC<TemplatePMViewProps> = ({
     } else {
       const newItem: TemplatePMItem = {
         id: `tpm-${Date.now()}`,
-        namaTemplate: formData.namaTemplate,
+        namaTemplate: cleanName,
         subTitle: formData.subTitle || 'Template',
-        kegiatan: formData.kegiatan,
-        itemTerkait: formData.itemTerkait,
+        kegiatan: cleanKegiatan,
+        itemTerkait: formData.itemTerkait.trim(),
         avatarInitial: initial,
         avatarBg: formData.avatarBg,
         aktif: formData.aktif,
@@ -232,10 +256,14 @@ export const TemplatePMView: React.FC<TemplatePMViewProps> = ({
     setFormModalOpen(false);
   };
 
-  // Copy message text to clipboard
-  const handleCopyText = (text: string) => {
-    navigator.clipboard.writeText(text);
-    onShowToast('Isi pesan berhasil disalin ke clipboard');
+  // Copy message text to clipboard safely (handles iframe restrictions)
+  const handleCopyText = async (text: string) => {
+    const ok = await safeCopyTextToClipboard(text);
+    onShowToast(
+      ok
+        ? 'Isi pesan berhasil disalin ke clipboard'
+        : 'Clipboard dibatasi browser — silakan salin teks secara manual'
+    );
     setActiveMenuId(null);
   };
 
@@ -263,8 +291,17 @@ export const TemplatePMView: React.FC<TemplatePMViewProps> = ({
   };
 
   return (
-    <div className="w-full bg-white rounded-3xl p-5 sm:p-8 shadow-xs border border-slate-100 min-h-[580px] flex flex-col justify-between transition-all font-['Plus_Jakarta_Sans',sans-serif]">
+    <div className="w-full bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-8 shadow-xs border border-slate-100 dark:border-slate-800 min-h-[580px] flex flex-col justify-between transition-all font-['Plus_Jakarta_Sans',sans-serif]">
       <div>
+        <DetailTemplateFunnelControlPanel
+          mode="template_pm"
+          listPMItems={listPMItems}
+          salurOrders={salurOrders}
+          templatePMList={items}
+          onUpdateTemplatePMList={onUpdateTemplatePMList}
+          onNavigateView={onNavigateView}
+          onShowToast={onShowToast}
+        />
         {/* Top bar: Left Stat Card ("Pos Pemasukan 2 buah") and Right Action Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           {/* Left Stat Card: Template PM (shows real active count and custom logo) */}

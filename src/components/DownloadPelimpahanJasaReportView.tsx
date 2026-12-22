@@ -25,6 +25,8 @@ import {
 } from '../reportPelimpahanJasaData';
 import { DonasiOrder } from '../donasiData';
 import { AvatarMascot } from './AvatarMascot';
+import { FinanceJournalExpenseMeritControlPanel } from './FinanceJournalExpenseMeritControlPanel';
+import { escapeCsvCell } from '../utils/financeJournalExpenseMeritGovernanceHelper';
 
 interface DownloadPelimpahanJasaReportViewProps {
   item: PelimpahanJasaItemSummary;
@@ -69,59 +71,30 @@ export const DownloadPelimpahanJasaReportView: React.FC<
       d.names.forEach((n) => set.add(n));
     });
 
-    // If still empty (e.g. new item), fallback
-    if (set.size === 0) {
-      return [
-        'Suhu Bhadra Ruci',
-        'Semua Makhluk',
-        'Cindy Budiman',
-        'Cindy Pao Budiman',
-        'Silvia Fukada',
-      ];
-    }
-
     return Array.from(set);
   }, [item]);
 
   // Compute Highlight statuses (Duplicate = Red, Similar = Yellow, Unique = Normal)
   const highlightStatuses = useMemo(() => {
-    // Gather all occurrences of names to determine duplicates vs similar
     const allOccurrences: string[] = [];
     item.donaturs.forEach((d) => {
       d.names.forEach((n) => allOccurrences.push(n));
     });
 
-    // If item.donaturs is empty, use allNamesList with realistic duplicates for demonstration
     if (allOccurrences.length === 0) {
-      return {
-        'Suhu Bhadra Ruci': 'DUPLICATE' as NameHighlightStatus,
-        'Semua Makhluk': 'DUPLICATE' as NameHighlightStatus,
-        'Cindy Budiman': 'SIMILAR' as NameHighlightStatus,
-        'Cindy Pao Budiman': 'SIMILAR' as NameHighlightStatus,
-        'Silvia Fukada': 'NORMAL' as NameHighlightStatus,
-      };
+      return {} as Record<string, NameHighlightStatus>;
     }
 
     return getNameHighlightStatuses(allOccurrences);
-  }, [item, allNamesList]);
+  }, [item]);
 
-  // Download dates map for this item
-  // e.g. { 'Suhu Bhadra Ruci': '12 Nov 2021', 'Cindy Pao Budiman': null }
+  // Download dates map for this item (no hardcoded fake dates)
   const downloadDatesMap = useMemo(() => {
     const dates: Record<string, string | null> = { ...(item.nameDownloadDates || {}) };
 
-    // Default dates if not explicitly set (matching screenshot)
     allNamesList.forEach((name) => {
       if (dates[name] === undefined) {
-        if (name === 'Suhu Bhadra Ruci' || name === 'Semua Makhluk') {
-          dates[name] = '12 Nov 2021';
-        } else if (name === 'Cindy Budiman' || name === 'Silvia Fukada') {
-          dates[name] = '14 Nov 2021';
-        } else if (name === 'Cindy Pao Budiman') {
-          dates[name] = null; // NEW!
-        } else {
-          dates[name] = null; // Any new name defaults to null (NEW)
-        }
+        dates[name] = null; // Any unrecorded name defaults to null (NEW)
       }
     });
 
@@ -246,10 +219,10 @@ export const DownloadPelimpahanJasaReportView: React.FC<
       }
       csvRows.push([
         (idx + 1).toString(),
-        `"${name}"`,
-        `"${item.name}"`,
+        escapeCsvCell(name),
+        escapeCsvCell(item.name),
         existingDate ? 'Sudah Di-download' : 'Baru Di-download',
-        finalDate,
+        escapeCsvCell(finalDate),
       ]);
     });
 
@@ -285,7 +258,7 @@ export const DownloadPelimpahanJasaReportView: React.FC<
 
     const csvContent = [
       ['No', 'Nama Pelimpahan Jasa', 'Item Donasi', 'Tanggal Download'],
-      ['1', `"${name}"`, `"${item.name}"`, todayDate],
+      ['1', escapeCsvCell(name), escapeCsvCell(item.name), escapeCsvCell(todayDate)],
     ]
       .map((e) => e.join(','))
       .join('\n');
@@ -374,6 +347,12 @@ export const DownloadPelimpahanJasaReportView: React.FC<
 
   return (
     <div className="w-full flex flex-col gap-5 select-none">
+      <FinanceJournalExpenseMeritControlPanel
+        mode="pelimpahan_jasa"
+        pelimpahanItem={item}
+        onUpdatePelimpahanItem={onUpdateItem}
+        onShowToast={onShowToast}
+      />
       {/* ========================================================================= */}
       {/* 1. TOP HEADER (Identical to uploaded image) */}
       {/* ========================================================================= */}

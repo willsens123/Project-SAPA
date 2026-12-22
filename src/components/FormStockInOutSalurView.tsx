@@ -26,6 +26,13 @@ import {
   PercetakanSalurItem,
 } from '../percetakanSalurData';
 import { formatDatePickerValue } from '../utils/datePickerHelper';
+import { PosChatStockPromoControlPanel } from './PosChatStockPromoControlPanel';
+import {
+  getAvailableStockInContainer,
+  getTodayIndonesianDateLabel,
+  resolveCanonicalGudangForContainer,
+  subscribePosChatStockPromoEvents,
+} from '../utils/posChatStockPromoGovernanceHelper';
 
 interface ContainerTransferRow {
   id: string;
@@ -66,11 +73,20 @@ export const FormStockInOutSalurView: React.FC<FormStockInOutSalurViewProps> = (
   initialTab = 'buku_baru_cetak',
   onNavigateToNamaPercetakan,
 }) => {
-  // Master data
-  const masterItems = useMemo(() => getStoredStokSalurItems(), []);
-  const masterGudangs = useMemo(() => getStoredGudangSalurData(), []);
-  const masterLocations = useMemo(() => getStoredLokasiStokSalur(), []);
-  const masterJenisPerubahan = useMemo(() => getStoredJenisPerubahanSalur(), []);
+  const [liveSyncTick, setLiveSyncTick] = useState(0);
+
+  useEffect(() => {
+    return subscribePosChatStockPromoEvents(() => {
+      setLiveSyncTick((t) => t + 1);
+      setMasterPercetakan(getStoredPercetakanSalur());
+    });
+  }, []);
+
+  // Master data (live event-driven refresh)
+  const masterItems = useMemo(() => getStoredStokSalurItems(), [liveSyncTick]);
+  const masterGudangs = useMemo(() => getStoredGudangSalurData(), [liveSyncTick]);
+  const masterLocations = useMemo(() => getStoredLokasiStokSalur(), [liveSyncTick]);
+  const masterJenisPerubahan = useMemo(() => getStoredJenisPerubahanSalur(), [liveSyncTick]);
   const [masterPercetakan, setMasterPercetakan] = useState<PercetakanSalurItem[]>(
     () => getStoredPercetakanSalur()
   );
@@ -80,8 +96,8 @@ export const FormStockInOutSalurView: React.FC<FormStockInOutSalurViewProps> = (
     initialTab
   );
 
-  // Form states matching image.png
-  const [tanggal, setTanggal] = useState('15 Nov 2021');
+  // Form states
+  const [tanggal, setTanggal] = useState(() => getTodayIndonesianDateLabel());
   const [namaItem, setNamaItem] = useState(
     initialNamaItem || masterItems[0]?.namaItem || "Go Lotsawa's The Blue Annals"
   );
@@ -390,6 +406,12 @@ export const FormStockInOutSalurView: React.FC<FormStockInOutSalurViewProps> = (
           }
         }
 
+        const canonicalLokasi =
+          resolveCanonicalGudangForContainer(row.tujuanContainer.trim(), masterGudangs) ||
+          row.tujuanLokasi.trim() ||
+          masterGudangs[0]?.namaLokasi ||
+          'Rumah Tsa-Tsa';
+
         addStockInOutSalur(
           {
             tanggal: tanggal.trim(),
@@ -398,7 +420,7 @@ export const FormStockInOutSalurView: React.FC<FormStockInOutSalurViewProps> = (
             sumberLokasi: 'Percetakan',
             jumlah: qty,
             tujuanContainer: row.tujuanContainer.trim(),
-            tujuanLokasi: row.tujuanLokasi.trim() || 'Rumah Tsa-Tsa',
+            tujuanLokasi: canonicalLokasi,
             jenisPerubahan: 'Cetak Baru', // Automatically "Cetak Baru" as requested
           },
           true // Apply physical stock addition
@@ -416,7 +438,45 @@ export const FormStockInOutSalurView: React.FC<FormStockInOutSalurViewProps> = (
       return;
     }
 
-    // Branch 2: Pindah Container
+    // Branch 2: Pindah Container — pre-save validation guards
+    for (let i = 0; i < transferRows.length; i++) {
+      const row = transferRows[i];
+      const qty = Number(row.jumlah) || 0;
+      if (qty <= 0) continue;
+
+      const srcC = row.sumberContainer.trim();
+      const srcL = row.sumberLokasi.trim();
+      const dstC = row.tujuanContainer.trim();
+      const dstL = row.tujuanLokasi.trim();
+
+      if (
+        srcC &&
+        dstC &&
+        srcC !== '-' &&
+        srcC.toLowerCase() === dstC.toLowerCase() &&
+        srcL.toLowerCase() === dstL.toLowerCase()
+      ) {
+        onShowToast(
+          `Baris #${i + 1}: Container sumber dan tujuan tidak boleh identik (${srcC}).`
+        );
+        return;
+      }
+
+      const avail = getAvailableStockInContainer(
+        namaItem.trim(),
+        srcC,
+        srcL,
+        masterItems,
+        masterGudangs
+      );
+      if (avail !== null && qty > avail) {
+        onShowToast(
+          `Baris #${i + 1}: Jumlah transfer (${qty}) melebihi stok tersedia (${avail}) di ${srcC}. Gunakan perbaikan 1-klik di atas.`
+        );
+        return;
+      }
+    }
+
     let savedCount = 0;
     for (const row of transferRows) {
       const qty = Number(row.jumlah) || 0;
@@ -449,11 +509,63 @@ export const FormStockInOutSalurView: React.FC<FormStockInOutSalurViewProps> = (
     onBack();
   };
 
+  const handleApplyStockDraftFix = (fixActionKey: string) => {
+    if (fixActionKey === 'set_stock_form_today') {
+      setTanggal(getTodayIndonesianDateLabel());
+      return;
+    }
+    if (fixActionKey.startsWith('clamp_row:')) {
+      const parts = fixActionKey.split(':');
+      const rowId = parts[1];
+      const avail = parts[2];
+      setTransferRows((prev) =>
+        prev.map((r) => (r.id === rowId ? { ...r, jumlah: String(avail) } : r))
+      );
+      return;
+    }
+    if (fixActionKey.startsWith('sync_cetak_qty:')) {
+      const rowId = fixActionKey.split(':')[1];
+      setCetakRows((prev) =>
+        prev.map((r) =>
+          r.id === rowId ? { ...r, jumlahTujuan: r.jumlahPercetakan } : r
+        )
+      );
+      return;
+    }
+    if (fixActionKey.startsWith('resolve_cetak_lok:')) {
+      const [, rowId, ...lokParts] = fixActionKey.split(':');
+      const canonicalLok = lokParts.join(':');
+      setCetakRows((prev) =>
+        prev.map((r) =>
+          r.id === rowId ? { ...r, tujuanLokasi: canonicalLok } : r
+        )
+      );
+    }
+  };
+
   return (
     <div
       ref={dropdownRef}
       className="w-full flex flex-col gap-6 text-slate-800 animate-in fade-in duration-200"
     >
+      <PosChatStockPromoControlPanel
+        mode="stock_form"
+        gudangList={masterGudangs}
+        stokItems={masterItems}
+        stockFormDraft={{
+          activeTab,
+          tanggal,
+          namaItem,
+          transferRows,
+          cetakRows,
+        }}
+        onApplyStockDraftFix={handleApplyStockDraftFix}
+        onRefreshExternalData={() => {
+          setLiveSyncTick((t) => t + 1);
+          setMasterPercetakan(getStoredPercetakanSalur());
+        }}
+        onShowToast={onShowToast}
+      />
       {/* Top Bar with Tab Buttons on the Left and Actions on the Right matching image.png */}
       <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Tab Pills matching image.png */}

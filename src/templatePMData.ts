@@ -167,9 +167,14 @@ export function loadTemplatePM(): TemplatePMItem[] {
   }
 }
 
+export const TEMPLATE_PM_UPDATED_EVENT = 'sapa_template_pm_updated';
+
 export function saveTemplatePM(items: TemplatePMItem[]): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(TEMPLATE_PM_UPDATED_EVENT));
+    }
   } catch (err) {
     console.warn('Error saving Template PM to localStorage:', err);
   }
