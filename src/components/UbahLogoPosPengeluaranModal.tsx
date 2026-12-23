@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Upload, Check, Image as ImageIcon } from 'lucide-react';
+import { X, Upload, Check, Image as ImageIcon, AlertCircle } from 'lucide-react';
 import {
   PosPengeluaranGroup,
   PosPengeluaranCardLogoConfig,
@@ -41,6 +41,7 @@ export const UbahLogoPosPengeluaranModal: React.FC<UbahLogoPosPengeluaranModalPr
   const [selectedIcon, setSelectedIcon] = useState<string>('receipt');
   const [customImageUrl, setCustomImageUrl] = useState<string>('');
   const [bgColor, setBgColor] = useState<string>('#2D3748');
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -54,6 +55,7 @@ export const UbahLogoPosPengeluaranModal: React.FC<UbahLogoPosPengeluaranModalPr
       setSelectedIcon(currentConfig?.iconType || 'receipt');
       setCustomImageUrl(currentConfig?.logoUrl || '');
       setBgColor(currentConfig?.bgColor || '#2D3748');
+      setUploadError(null);
     }
   }, [isOpen, currentConfig, groups]);
 
@@ -64,10 +66,12 @@ export const UbahLogoPosPengeluaranModal: React.FC<UbahLogoPosPengeluaranModalPr
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      alert('Mohon pilih file gambar (PNG, JPG, SVG, dll).');
+      setUploadError('Mohon pilih file gambar (PNG, JPG, SVG, atau WebP).');
+      e.target.value = '';
       return;
     }
 
+    setUploadError(null);
     const reader = new FileReader();
     reader.onload = (event) => {
       const result = event.target?.result as string;
@@ -325,6 +329,15 @@ export const UbahLogoPosPengeluaranModal: React.FC<UbahLogoPosPengeluaranModalPr
                   <span className="text-xs font-semibold">Pilih File Gambar</span>
                   <span className="text-[10px] text-slate-400 mt-0.5">PNG, JPG, SVG max 2MB</span>
                 </button>
+                {uploadError && (
+                  <div
+                    role="alert"
+                    className="mt-2 flex items-start gap-2 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-300"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{uploadError}</span>
+                  </div>
+                )}
               </div>
 
               <div>

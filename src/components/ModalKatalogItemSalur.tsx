@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   X,
   Download,
@@ -185,10 +186,15 @@ export const ModalKatalogItemSalur: React.FC<ModalKatalogItemSalurProps> = ({
     textLines.push(`Marketplace: Tokopedia & Shopee (Lamrimnesia)`);
     textLines.push(`_Semoga kebajikan penyebaran Dharma ini membawa kebahagiaan bagi semua makhluk._ 🙏`);
 
-    navigator.clipboard.writeText(textLines.join('\n'));
-    setCopiedText(true);
-    setTimeout(() => setCopiedText(false), 2500);
-    onShowToast('Teks katalog siap siar (WhatsApp) berhasil disalin!');
+    copyTextSafely(textLines.join('\n')).then((ok) => {
+      if (ok) {
+        setCopiedText(true);
+        setTimeout(() => setCopiedText(false), 2500);
+        onShowToast('Teks katalog siap siar (WhatsApp) berhasil disalin!');
+      } else {
+        onShowToast('Gagal menyalin otomatis. Salin teks secara manual.');
+      }
+    });
   };
 
   return (

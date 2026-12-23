@@ -734,7 +734,7 @@ export const StokItemSalurView: React.FC<StokItemSalurViewProps> = ({
 
     if (modalMode === 'gudang') {
       if (!formNamaGudang.trim()) {
-        alert('Nama Lokasi Gudang wajib diisi');
+        onShowToast('Nama Lokasi Gudang wajib diisi');
         return;
       }
       const newGudang: GudangLocationData = {
@@ -786,7 +786,7 @@ export const StokItemSalurView: React.FC<StokItemSalurViewProps> = ({
       } else {
         // Tab Item
         if (!selectedItemForContainer) {
-          alert('Pilih item terlebih dahulu');
+          onShowToast('Pilih item terlebih dahulu');
           return;
         }
         const updated = items.map((it) => {
@@ -820,7 +820,7 @@ export const StokItemSalurView: React.FC<StokItemSalurViewProps> = ({
 
     if (modalMode === 'item') {
       if (!formNamaItem.trim()) {
-        alert('Nama Item wajib diisi');
+        onShowToast('Nama Item wajib diisi');
         return;
       }
 

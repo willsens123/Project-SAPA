@@ -122,7 +122,7 @@ export const NamaPercetakanStockSalurView: React.FC<NamaPercetakanStockSalurView
 
     const cleanNama = formNama.trim();
     if (!cleanNama) {
-      alert('Nama Percetakan wajib diisi');
+      onShowToast('Nama Percetakan wajib diisi');
       return;
     }
 

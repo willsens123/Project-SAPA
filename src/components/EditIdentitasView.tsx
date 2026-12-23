@@ -52,6 +52,13 @@ import { IdentitasCrossModuleSummarySection } from './IdentitasCrossModuleSummar
 import { ModalKirimWhatsappOtomatis } from './ModalKirimWhatsappOtomatis';
 import { ModalRiwayatKontakCustomer } from './ModalRiwayatKontakCustomer';
 import { downloadAuditCsv, formatCsvDateTag } from '../utils/auditCsvExport';
+import { safeCopyTextToClipboard } from '../utils/detailTemplateFunnelGovernanceHelper';
+import {
+  evaluateEditIdentitasDraft,
+  normalizeFieldComparisonValue,
+  parseIdentitasLogTimestampMs,
+} from '../utils/authIdentitasFaqGovernanceHelper';
+import { AuthIdentitasFaqControlPanel } from './AuthIdentitasFaqControlPanel';
 
 interface EditFieldRow {
   id: string;
@@ -177,10 +184,27 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
   const [selectedIdentity, setSelectedIdentity] = useState<IdentitasItem>(item);
   const [isWaModalOpen, setIsWaModalOpen] = useState(false);
   const [isContactHistoryOpen, setIsContactHistoryOpen] = useState(false);
+  const [showUnsavedLeaveModal, setShowUnsavedLeaveModal] = useState(false);
+  const lastLoadedIdentityIdRef = React.useRef<string>(item.id);
 
-  // Sync if item prop updates externally
+  // Sync if item prop updates externally and reset draft when switching identity
   React.useEffect(() => {
     setSelectedIdentity(item);
+    if (lastLoadedIdentityIdRef.current !== item.id) {
+      lastLoadedIdentityIdRef.current = item.id;
+      setFieldRows([
+        {
+          id: `row-${Date.now()}`,
+          fieldKey: 'nomorHandPhone',
+          fieldLabel: 'Nomor HandPhone',
+          newValue: item.nomorHandPhone || '',
+        },
+      ]);
+      setAlasan('');
+      setOpenDropdownRowId(null);
+      setFieldSearchQuery('');
+      setShowUnsavedLeaveModal(false);
+    }
   }, [item]);
 
   const liveSelectedIdentity = useMemo(() => {
@@ -255,6 +279,73 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
   // Chronological order: 'desc' (Newest first) vs 'asc' (Oldest first)
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
 
+  // Quick active-draft validation (zero overlap with global master audit)
+  const draftEvaluation = useMemo(
+    () =>
+      evaluateEditIdentitasDraft({
+        selectedIdentity: liveSelectedIdentity,
+        allIdentitasList,
+        fieldRows,
+        alasan,
+        changeLogs,
+      }),
+    [liveSelectedIdentity, allIdentitasList, fieldRows, alasan, changeLogs]
+  );
+
+  const hasUnsavedChanges =
+    draftEvaluation.dirtyRowCount > 0 || alasan.trim().length > 0;
+
+  const handleRequestBack = () => {
+    if (hasUnsavedChanges) {
+      setShowUnsavedLeaveModal(true);
+      return;
+    }
+    onBack();
+  };
+
+  const handleNormalizePhoneDrafts = () => {
+    const map = draftEvaluation.normalizedPhones;
+    const count = Object.keys(map).length;
+    if (count === 0) return;
+    setFieldRows((prev) =>
+      prev.map((row) => (map[row.id] ? { ...row, newValue: map[row.id] } : row))
+    );
+    onShowToast(`${count} nomor HP pada draf berhasil dirapikan ke format +62.`);
+  };
+
+  const handleDedupeDraftRows = () => {
+    const seen = new Set<string>();
+    const kept: EditFieldRow[] = [];
+    let removedCount = 0;
+    fieldRows.forEach((row) => {
+      if (seen.has(row.fieldKey)) {
+        removedCount += 1;
+        return;
+      }
+      seen.add(row.fieldKey);
+      kept.push(row);
+    });
+    if (removedCount > 0) {
+      setFieldRows(kept);
+      onShowToast(`${removedCount} baris kolom ganda dihapus dari draf.`);
+    }
+  };
+
+  const handleResetDraft = () => {
+    setFieldRows([
+      {
+        id: `row-${Date.now()}`,
+        fieldKey: 'nomorHandPhone',
+        fieldLabel: 'Nomor HandPhone',
+        newValue: liveSelectedIdentity.nomorHandPhone || '',
+      },
+    ]);
+    setAlasan('');
+    setOpenDropdownRowId(null);
+    setFieldSearchQuery('');
+    onShowToast('Draf perubahan dikembalikan ke nilai awal.');
+  };
+
   // Table & Timeline filter options
   const [historyFilter, setHistoryFilter] = useState<'current' | 'all'>('current');
   const [tableSearchQuery, setTableSearchQuery] = useState('');
@@ -313,6 +404,13 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
 
   // Handle Save changes
   const handleSave = () => {
+    if (draftEvaluation.blockingIssues.length > 0) {
+      onShowToast(
+        `Perbaiki terlebih dahulu: ${draftEvaluation.blockingIssues[0].title}`
+      );
+      return;
+    }
+
     if (!alasan.trim()) {
       onShowToast('Mohon isi Alasan Hapus/Ubah sebelum menyimpan');
       return;
@@ -331,15 +429,20 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
     });
 
     const actorName =
-      currentUser?.namaLengkap || currentUser?.namaPanggilan || 'Admin Identitas';
+      currentUser?.namaLengkap ||
+      currentUser?.namaPanggilan ||
+      currentActorName ||
+      'Admin Identitas';
 
     fieldRows.forEach((row) => {
-      const oldVal = String((selectedIdentity as unknown as Record<string, unknown>)[row.fieldKey] || '-');
-      const newVal = row.newValue.trim();
+      const oldNorm = normalizeFieldComparisonValue(
+        (selectedIdentity as unknown as Record<string, unknown>)[row.fieldKey]
+      );
+      const newNorm = normalizeFieldComparisonValue(row.newValue);
 
-      if (oldVal !== newVal) {
+      if (oldNorm !== newNorm) {
         // Update item property
-        (updatedItem as unknown as Record<string, unknown>)[row.fieldKey] = newVal;
+        (updatedItem as unknown as Record<string, unknown>)[row.fieldKey] = newNorm;
 
         // Create audit log
         newLogs.push({
@@ -350,8 +453,8 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
           timestamp: timestampFormatted,
           isoTimestamp: now.toISOString(),
           field: row.fieldLabel,
-          oldValue: oldVal,
-          newValue: newVal || '(Dikosongkan)',
+          oldValue: oldNorm || '-',
+          newValue: newNorm || '(Dikosongkan)',
           alasan: alasan.trim(),
           author: actorName,
           actionType: 'Ubah',
@@ -367,6 +470,7 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
     onSave(updatedItem, newLogs);
     setSelectedIdentity(updatedItem);
     setAlasan('');
+    setShowUnsavedLeaveModal(false);
     onShowToast(`${newLogs.length} perubahan data berhasil disimpan dan dicatat ke riwayat audit`);
   };
 
@@ -438,10 +542,10 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
       );
     });
 
-    // Chronological sorting
+    // Chronological sorting prioritizing ISO timestamps
     return filtered.sort((a, b) => {
-      const timeA = parseLogTimestamp(a.timestamp);
-      const timeB = parseLogTimestamp(b.timestamp);
+      const timeA = parseIdentitasLogTimestampMs(a.isoTimestamp, a.timestamp);
+      const timeB = parseIdentitasLogTimestampMs(b.isoTimestamp, b.timestamp);
       if (timeA !== 0 && timeB !== 0) {
         return sortOrder === 'desc' ? timeB - timeA : timeA - timeB;
       }
@@ -489,7 +593,12 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
       }
     });
 
-    const lastChange = userLogs[0]?.timestamp || '-';
+    const sortedUserLogs = [...userLogs].sort((a, b) => {
+      const tA = parseIdentitasLogTimestampMs(a.isoTimestamp, a.timestamp);
+      const tB = parseIdentitasLogTimestampMs(b.isoTimestamp, b.timestamp);
+      return tB - tA;
+    });
+    const lastChange = sortedUserLogs[0]?.timestamp || '-';
 
     return {
       totalChanges: userLogs.length,
@@ -498,11 +607,15 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
     };
   }, [changeLogs, selectedIdentity.id]);
 
-  // Copy log detail to clipboard
-  const handleCopyLog = (log: IdentitasChangeLog) => {
+  // Copy log detail to clipboard safely inside iframe environments
+  const handleCopyLog = async (log: IdentitasChangeLog) => {
     const text = `[AUDIT LOG] ${log.timestamp} | ${log.codeId} ${log.namaLengkap} | Field: ${log.field} | Lama: "${log.oldValue}" -> Baru: "${log.newValue}" | Alasan: ${log.alasan}`;
-    navigator.clipboard.writeText(text);
-    onShowToast('Detail log berhasil disalin ke clipboard');
+    const ok = await safeCopyTextToClipboard(text);
+    onShowToast(
+      ok
+        ? 'Detail log berhasil disalin ke clipboard'
+        : 'Gagal menyalin otomatis. Silakan salin teks secara manual.'
+    );
   };
 
   // Export audit logs of current view as CSV (with UTF-8 BOM & full metadata for offline Excel reporting)
@@ -558,7 +671,7 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={onBack}
+            onClick={handleRequestBack}
             className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
             title="Kembali ke Tabel Identitas"
           >
@@ -752,6 +865,15 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
         onNavigateToListPM={onNavigateToListPM}
       />
 
+      {/* Active-Draft Validation & 1-Click Fix Panel */}
+      <AuthIdentitasFaqControlPanel
+        mode="editIdentitas"
+        evaluation={draftEvaluation}
+        onNormalizePhones={handleNormalizePhoneDrafts}
+        onDedupeRows={handleDedupeDraftRows}
+        onResetDraft={handleResetDraft}
+      />
+
       {/* Main Edit Form Container */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xs p-6 sm:p-8">
         <div className="space-y-6 max-w-4xl">
@@ -889,7 +1011,7 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
           <div className="flex items-center justify-end gap-3 pt-4">
             <button
               type="button"
-              onClick={onBack}
+              onClick={handleRequestBack}
               className="px-6 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             >
               Cancel
@@ -1458,6 +1580,46 @@ export const EditIdentitasView: React.FC<EditIdentitasViewProps> = ({
         }}
         onShowToast={onShowToast}
       />
+
+      {/* In-App Unsaved Changes Confirmation Modal */}
+      {showUnsavedLeaveModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-2xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Ada perubahan yang belum disimpan
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                  Terdapat {draftEvaluation.dirtyRowCount} kolom draf yang berubah atau alasan yang belum tersimpan. Keluar sekarang akan membuang draf tersebut.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setShowUnsavedLeaveModal(false)}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+              >
+                Tetap Mengedit
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowUnsavedLeaveModal(false);
+                  onBack();
+                }}
+                className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Buang &amp; Keluar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

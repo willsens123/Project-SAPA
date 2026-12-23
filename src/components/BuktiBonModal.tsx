@@ -78,7 +78,8 @@ export const BuktiBonModal: React.FC<BuktiBonModalProps> = ({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      alert('Silakan pilih file gambar (JPG, PNG, WebP).');
+      onShowToast?.('Silakan pilih file gambar (JPG, PNG, WebP).');
+      e.target.value = '';
       return;
     }
 

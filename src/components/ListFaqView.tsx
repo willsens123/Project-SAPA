@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   Search,
   SlidersHorizontal,
@@ -149,10 +150,14 @@ export const ListFaqView: React.FC<ListFaqViewProps> = ({
     return Array.from(set);
   }, [tentangList, items]);
 
-  const handleCopyFaq = (item: FaqItem) => {
+  const handleCopyFaq = async (item: FaqItem) => {
     const text = `Pertanyaan: ${item.pertanyaan}\nJawaban: ${item.jawaban}`;
-    navigator.clipboard.writeText(text);
-    onShowToast(`FAQ "${item.pertanyaan}" berhasil disalin`);
+    const ok = await copyTextSafely(text);
+    onShowToast(
+      ok
+        ? `FAQ "${item.pertanyaan}" berhasil disalin`
+        : 'Gagal menyalin otomatis. Salin teks secara manual.'
+    );
     setOpenMenuId(null);
   };
 

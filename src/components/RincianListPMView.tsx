@@ -1,4 +1,6 @@
 import React, { useState, useMemo } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
+import { InAppConfirmModal } from './InAppConfirmModal';
 import {
   Package,
   Rocket,
@@ -256,10 +258,18 @@ export const RincianListPMView: React.FC<RincianListPMViewProps> = ({
     }
   };
 
-  // Delete a row
-  const handleDeleteRow = (parentItem: ListPMItem, rowId: string, nama: string) => {
-    if (!confirm(`Hapus baris penerima "${nama}" dari Rincian List PM?`)) return;
+  const [deleteRowTarget, setDeleteRowTarget] = useState<{
+    parentItem: ListPMItem;
+    rowId: string;
+    nama: string;
+  } | null>(null);
 
+  // Request deletion via in-app confirm modal
+  const handleDeleteRow = (parentItem: ListPMItem, rowId: string, nama: string) => {
+    setDeleteRowTarget({ parentItem, rowId, nama });
+  };
+
+  const executeDeleteRow = (parentItem: ListPMItem, rowId: string, nama: string) => {
     const updatedDetailRows = (parentItem.detailRows || []).filter((r) => r.id !== rowId);
     const sentCount = updatedDetailRows.filter(
       (r) => r.status === 'done_teal' || r.status === 'done_gray'
@@ -987,13 +997,17 @@ export const RincianListPMView: React.FC<RincianListPMViewProps> = ({
             <div className="flex items-center justify-between pt-2">
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   const content =
                     templateModalRow.row.templateContent ||
                     templateModalRow.parentItem.templatePesan ||
                     '';
-                  navigator.clipboard.writeText(content);
-                  if (onShowToast) onShowToast('Template pesan berhasil disalin!');
+                  const ok = await copyTextSafely(content);
+                  onShowToast?.(
+                    ok
+                      ? 'Template pesan berhasil disalin!'
+                      : 'Gagal menyalin otomatis. Salin teks secara manual.'
+                  );
                 }}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 flex items-center gap-1.5 cursor-pointer transition-colors"
               >
@@ -1197,6 +1211,29 @@ export const RincianListPMView: React.FC<RincianListPMViewProps> = ({
           </div>
         </div>
       )}
+
+      <InAppConfirmModal
+        isOpen={Boolean(deleteRowTarget)}
+        title="Hapus baris penerima?"
+        description={
+          deleteRowTarget
+            ? `Baris penerima "${deleteRowTarget.nama}" akan dihapus dari Rincian List PM.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Baris"
+        tone="danger"
+        onCancel={() => setDeleteRowTarget(null)}
+        onConfirm={() => {
+          if (deleteRowTarget) {
+            executeDeleteRow(
+              deleteRowTarget.parentItem,
+              deleteRowTarget.rowId,
+              deleteRowTarget.nama
+            );
+          }
+          setDeleteRowTarget(null);
+        }}
+      />
     </div>
   );
 };

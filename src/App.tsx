@@ -3429,26 +3429,30 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [justLoggedIn]);
 
-  const handleLogout = async () => {
+  const handleLogout = () => {
     const sessId = activeSessionIdRef.current;
     const nextLogs = markSessionLoggedOut(loginActivityLogsRef.current, sessId);
+    loginActivityLogsRef.current = nextLogs;
     setLoginActivityLogs(nextLogs);
     saveLocalLoginActivityLogs(nextLogs);
-    try {
-      await saveCollectionToCloud('login_activity_logs', nextLogs, 0);
-    } catch {
-      // Proceed with logout even if cloud flush encounters network issue
-    }
+
+    // Clear auth session synchronously first so logout is always instant even if cloud is slow/offline
+    skipAutoRestoreRef.current = true;
     clearLegacyAuthLocalStorage();
     clearRememberedMemberRef();
-    skipAutoRestoreRef.current = true;
     activeSessionIdRef.current = resetDeviceSessionId();
+    setIsChangePasswordOpen(false);
     setIsRestoringSession(false);
     setAuthenticatedUser(null);
     setJustLoggedIn(false);
     setAuthInitialMode('login');
     setLogoutNotice('Anda berhasil logout. Silakan login terlebih dahulu sebelum mengakses sistem.');
     setCurrentView('home');
+
+    // Best-effort background sync of logout timestamp
+    saveCollectionToCloud('login_activity_logs', nextLogs, 0).catch(() => {
+      // Ignore network/cloud flush errors; local session is already cleared
+    });
   };
 
   const handleRevokeSession = (record: LoginActivityRecord) => {
@@ -6840,6 +6844,7 @@ export default function App() {
         initialMode={authInitialMode}
         logoutNotice={logoutNotice}
         theme={theme}
+        divisiOptions={divisiNames}
         onToggleTheme={toggleTheme}
         onRegisterSuccess={(createdAccount, updatedList) => {
           setKaryawanList(updatedList);
@@ -8587,8 +8592,10 @@ export default function App() {
             <div className="mt-2 sm:mt-4">
               <TentangListFaqView
                 items={tentangFaqList}
+                faqList={faqList}
                 onBack={() => setCurrentView('listFaq')}
                 onSaveItem={handleSaveTentangFaqItem}
+                onBulkSaveItems={handleBulkSaveTentangFaqList}
                 onDeleteItem={handleDeleteTentangFaqItem}
                 onShowToast={(msg) => showToast(msg)}
               />

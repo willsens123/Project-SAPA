@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Plus, Trash2, Check, AlertCircle, Upload } from 'lucide-react';
 import { PosPengeluaranGroup, PosPengeluaranAllocation } from '../posPengeluaranData';
 import { PosKeuanganItem } from '../posKeuanganData';
+import { InAppConfirmModal } from './InAppConfirmModal';
 
 interface AddEditPosPengeluaranModalProps {
   isOpen: boolean;
@@ -35,6 +36,8 @@ export const AddEditPosPengeluaranModal: React.FC<AddEditPosPengeluaranModalProp
   const [iconBg, setIconBg] = useState('#2D3748');
   const [logoUrl, setLogoUrl] = useState('');
   const [allocations, setAllocations] = useState<PosPengeluaranAllocation[]>([]);
+  const [formError, setFormError] = useState('');
+  const [pendingSaveGroup, setPendingSaveGroup] = useState<PosPengeluaranGroup | null>(null);
 
   useEffect(() => {
     if (editingGroup) {
@@ -147,20 +150,24 @@ export const AddEditPosPengeluaranModal: React.FC<AddEditPosPengeluaranModalProp
     e.target.value = '';
   };
 
+  const commitSave = (group: PosPengeluaranGroup) => {
+    onSave(group);
+    setPendingSaveGroup(null);
+    setFormError('');
+    onClose();
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!namaPosPengeluaran.trim()) return;
-
-    if (allocations.length === 0) {
-      alert('Tambahkan minimal 1 alokasi ke Pos Keuangan.');
+    setFormError('');
+    if (!namaPosPengeluaran.trim()) {
+      setFormError('Nama Pos Pengeluaran wajib diisi.');
       return;
     }
 
-    if (totalPercentage !== 100) {
-      const confirmSave = window.confirm(
-        `Total persentase saat ini adalah ${totalPercentage}%. Disarankan 100%. Tetap simpan?`
-      );
-      if (!confirmSave) return;
+    if (allocations.length === 0) {
+      setFormError('Tambahkan minimal 1 alokasi ke Pos Keuangan.');
+      return;
     }
 
     const group: PosPengeluaranGroup = {
@@ -173,8 +180,12 @@ export const AddEditPosPengeluaranModal: React.FC<AddEditPosPengeluaranModalProp
       allocations: allocations,
     };
 
-    onSave(group);
-    onClose();
+    if (totalPercentage !== 100) {
+      setPendingSaveGroup(group);
+      return;
+    }
+
+    commitSave(group);
   };
 
   return (
@@ -201,6 +212,12 @@ export const AddEditPosPengeluaranModal: React.FC<AddEditPosPengeluaranModalProp
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-6 text-sm overflow-y-auto flex-1">
+          {formError && (
+            <div className="p-3 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
           {/* Main Info */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
             <div className="sm:col-span-2 space-y-3">
@@ -408,6 +425,20 @@ export const AddEditPosPengeluaranModal: React.FC<AddEditPosPengeluaranModalProp
           </div>
         </form>
       </div>
+
+      <InAppConfirmModal
+        isOpen={Boolean(pendingSaveGroup)}
+        title="Total alokasi belum 100%"
+        description={`Total persentase alokasi saat ini adalah ${totalPercentage}%. Disarankan tepat 100%. Tetap simpan Pos Pengeluaran ini?`}
+        confirmLabel="Tetap Simpan"
+        tone="warning"
+        onCancel={() => setPendingSaveGroup(null)}
+        onConfirm={() => {
+          if (pendingSaveGroup) {
+            commitSave(pendingSaveGroup);
+          }
+        }}
+      />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useRef, useState, useMemo, useEffect } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   X,
   Download,
@@ -188,12 +189,16 @@ export const ModalSertifikatAjar: React.FC<ModalSertifikatAjarProps> = ({
   };
 
   // Copy details
-  const handleCopy = () => {
+  const handleCopy = async () => {
     const text = `E-SERTIFIKAT KELULUSAN A-AJAR\nNo: ${certNumber}\nPeserta: ${activeRecipient}\nProgram: ${item.eventName || item.itemName}\nPredikat: ${predicate}\nTanggal: ${item.date}`;
-    navigator.clipboard.writeText(text);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
-    onShowToast('Rincian sertifikat disalin');
+    const ok = await copyTextSafely(text);
+    if (ok) {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+      onShowToast('Rincian sertifikat disalin');
+    } else {
+      onShowToast('Gagal menyalin otomatis. Salin teks secara manual.');
+    }
   };
 
   return (

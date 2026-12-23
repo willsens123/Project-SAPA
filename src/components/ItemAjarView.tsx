@@ -492,7 +492,7 @@ export const ItemAjarView: React.FC<ItemAjarViewProps> = ({
   const handleSaveModal = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim()) {
-      alert('Nama item wajib diisi');
+      onShowToast('Nama item wajib diisi');
       return;
     }
 
@@ -690,7 +690,7 @@ export const ItemAjarView: React.FC<ItemAjarViewProps> = ({
   const handleSavePaketModal = (e: React.FormEvent) => {
     e.preventDefault();
     if (!paketFormEventId || !paketFormName.trim()) {
-      alert('Nama Paket dan Event wajib dipilih');
+      onShowToast('Nama Paket dan Event wajib dipilih');
       return;
     }
 

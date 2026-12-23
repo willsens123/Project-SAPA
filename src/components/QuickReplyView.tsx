@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   Search,
   SlidersHorizontal,
@@ -81,13 +82,17 @@ export const QuickReplyView: React.FC<QuickReplyViewProps> = ({
     });
   }, [items, selectedTentang, searchQuery]);
 
-  const handleCopyText = (item: QuickReplyItem) => {
-    navigator.clipboard.writeText(item.isiTeks);
-    setCopiedId(item.id);
-    onShowToast(`Teks "${item.quickReply}" disalin ke clipboard`);
-    setTimeout(() => {
-      setCopiedId(null);
-    }, 2000);
+  const handleCopyText = async (item: QuickReplyItem) => {
+    const ok = await copyTextSafely(item.isiTeks);
+    if (ok) {
+      setCopiedId(item.id);
+      onShowToast(`Teks "${item.quickReply}" disalin ke clipboard`);
+      setTimeout(() => {
+        setCopiedId(null);
+      }, 2000);
+    } else {
+      onShowToast('Gagal menyalin otomatis. Salin teks secara manual.');
+    }
     setOpenMenuId(null);
   };
 

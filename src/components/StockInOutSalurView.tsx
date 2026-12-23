@@ -154,7 +154,7 @@ export const StockInOutSalurView: React.FC<StockInOutSalurViewProps> = ({
     e.preventDefault();
 
     if (!formNamaItem.trim()) {
-      alert('Nama item wajib diisi');
+      onShowToast('Nama item wajib diisi');
       return;
     }
 

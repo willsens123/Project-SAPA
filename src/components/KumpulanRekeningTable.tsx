@@ -5,6 +5,8 @@ import { KumpulanRekeningItem } from '../kumpulanRekeningData';
 import { IdentitasItem } from '../identitasData';
 import { AppView, OrganisasiItem } from '../types';
 import { MutasiRekeningKoneksiControlPanel } from './MutasiRekeningKoneksiControlPanel';
+import { copyTextSafely } from '../utils/safeBrowserActions';
+import { InAppConfirmModal } from './InAppConfirmModal';
 
 interface KumpulanRekeningTableProps {
   items: KumpulanRekeningItem[];
@@ -35,6 +37,7 @@ export const KumpulanRekeningTable: React.FC<KumpulanRekeningTableProps> = ({
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isPrivacyMasked, setIsPrivacyMasked] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<KumpulanRekeningItem | null>(null);
 
   const filteredItems = items.filter((it) => {
     if (!searchQuery.trim()) return true;
@@ -49,13 +52,15 @@ export const KumpulanRekeningTable: React.FC<KumpulanRekeningTableProps> = ({
     );
   });
 
-  const handleCopyRekening = (noRek: string, id: string) => {
-    navigator.clipboard.writeText(noRek);
-    setCopiedId(id);
-    if (onShowToast) {
-      onShowToast(`Nomor Rekening ${noRek} disalin ke clipboard`);
+  const handleCopyRekening = async (noRek: string, id: string) => {
+    const ok = await copyTextSafely(noRek);
+    if (ok) {
+      setCopiedId(id);
+      onShowToast?.(`Nomor Rekening ${noRek} disalin ke clipboard`);
+      setTimeout(() => setCopiedId(null), 2000);
+    } else {
+      onShowToast?.('Gagal menyalin otomatis. Salin nomor rekening secara manual.');
     }
-    setTimeout(() => setCopiedId(null), 2000);
   };
 
   const getBankBadgeStyle = (bankName: string) => {
@@ -251,11 +256,7 @@ export const KumpulanRekeningTable: React.FC<KumpulanRekeningTableProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (window.confirm(`Hapus rekening "${item.bank} - ${item.nomorRekening} (${item.atasNama})"?`)) {
-                              onDeleteItem(item.id);
-                            }
-                          }}
+                          onClick={() => setDeleteTarget(item)}
                           title="Hapus Rekening"
                           className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                         >
@@ -270,6 +271,25 @@ export const KumpulanRekeningTable: React.FC<KumpulanRekeningTableProps> = ({
           </table>
         </div>
       </div>
+
+      <InAppConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title="Hapus rekening ini?"
+        description={
+          deleteTarget
+            ? `Rekening "${deleteTarget.bank} - ${deleteTarget.nomorRekening} (${deleteTarget.atasNama})" akan dihapus dari daftar.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Rekening"
+        tone="danger"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) {
+            onDeleteItem(deleteTarget.id);
+          }
+          setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 };

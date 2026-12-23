@@ -387,7 +387,7 @@ export const ItemDonasiView: React.FC<ItemDonasiViewProps> = ({
   const handleSaveModal = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formName.trim()) {
-      alert('Nama acara wajib diisi');
+      onShowToast('Nama acara wajib diisi');
       return;
     }
 

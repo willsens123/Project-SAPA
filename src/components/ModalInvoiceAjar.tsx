@@ -1,4 +1,5 @@
 import React, { useRef, useState, useMemo } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   X,
   Download,
@@ -161,12 +162,16 @@ export const ModalInvoiceAjar: React.FC<ModalInvoiceAjarProps> = ({
   };
 
   // 2. Copy Link / Info Handler
-  const handleCopy = () => {
+  const handleCopy = async () => {
     const summaryText = `*INVOICE TRANSAKSI A-AJAR*\nNo. Invoice: #${invoiceNumber}\nOrder: ${item?.orderNumber}\nAcara: ${eventTitle}\nPeserta: ${recipientName}\nTotal Dana: ${item?.totalDana}\nStatus: Lunas\n\nTerima kasih atas partisipasi Anda!`;
-    navigator.clipboard.writeText(summaryText);
-    setCopiedState(true);
-    onShowToast('Rincian invoice berhasil disalin ke clipboard!');
-    setTimeout(() => setCopiedState(false), 2500);
+    const ok = await copyTextSafely(summaryText);
+    if (ok) {
+      setCopiedState(true);
+      onShowToast('Rincian invoice berhasil disalin ke clipboard!');
+      setTimeout(() => setCopiedState(false), 2500);
+    } else {
+      onShowToast('Gagal menyalin otomatis. Salin teks secara manual.');
+    }
   };
 
   // 3. Send Handlers

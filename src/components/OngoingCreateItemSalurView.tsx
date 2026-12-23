@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { InAppConfirmModal } from './InAppConfirmModal';
 import {
   Kanban,
   ListFilter,
@@ -173,6 +174,7 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
   // Modals
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedCardForDetail, setSelectedCardForDetail] = useState<OngoingItemSalurCard | null>(null);
+  const [deleteCardTarget, setDeleteCardTarget] = useState<{ id: string; name: string } | null>(null);
   const [detailActiveTab, setDetailActiveTab] = useState<'info' | 'ajak' | 'checklist' | 'kendala' | 'todos'>('ajak');
 
   // Card Three-Dots Action Menu
@@ -516,15 +518,17 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
     applyStageTransition(cardId, targetStage);
   };
 
-  // Delete Card
+  // Delete Card via in-app confirm modal
   const handleDeleteCard = (cardId: string, cardName: string) => {
-    if (window.confirm(`Yakin ingin menghapus ongoing item "${cardName}"?`)) {
-      const updated = cards.filter((c) => c.id !== cardId);
-      updateAndSaveCards(updated);
-      onShowToast(`Ongoing item "${cardName}" berhasil dihapus`);
-      if (selectedCardForDetail?.id === cardId) {
-        setSelectedCardForDetail(null);
-      }
+    setDeleteCardTarget({ id: cardId, name: cardName });
+  };
+
+  const executeDeleteCard = (cardId: string, cardName: string) => {
+    const updated = cards.filter((c) => c.id !== cardId);
+    updateAndSaveCards(updated);
+    onShowToast(`Ongoing item "${cardName}" berhasil dihapus`);
+    if (selectedCardForDetail?.id === cardId) {
+      setSelectedCardForDetail(null);
     }
   };
 
@@ -4423,6 +4427,25 @@ export const OngoingCreateItemSalurView: React.FC<OngoingCreateItemSalurViewProp
           </div>
         </div>
       )}
+
+      <InAppConfirmModal
+        isOpen={Boolean(deleteCardTarget)}
+        title="Hapus ongoing item?"
+        description={
+          deleteCardTarget
+            ? `Item "${deleteCardTarget.name}" akan dihapus dari alur Ongoing Item S-SALUR.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Item"
+        tone="danger"
+        onCancel={() => setDeleteCardTarget(null)}
+        onConfirm={() => {
+          if (deleteCardTarget) {
+            executeDeleteCard(deleteCardTarget.id, deleteCardTarget.name);
+          }
+          setDeleteCardTarget(null);
+        }}
+      />
     </div>
   );
 };

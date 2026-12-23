@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   Eye,
   EyeOff,
@@ -445,9 +446,13 @@ export const KaryawanView: React.FC<KaryawanViewProps> = ({
   };
 
   // Copy helper
-  const handleCopy = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    onShowToast(`${label} berhasil disalin ke clipboard`);
+  const handleCopy = async (text: string, label: string) => {
+    const ok = await copyTextSafely(text);
+    onShowToast(
+      ok
+        ? `${label} berhasil disalin ke clipboard`
+        : 'Gagal menyalin otomatis. Salin teks secara manual.'
+    );
     setActiveMenuId(null);
   };
 

@@ -1,4 +1,5 @@
 import React, { useRef, useState, useMemo, useEffect } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   X,
   Download,
@@ -196,12 +197,16 @@ export const ModalKwitansiDonasi: React.FC<ModalKwitansiDonasiProps> = ({
   };
 
   // Handle Copy text
-  const handleCopyText = () => {
+  const handleCopyText = async () => {
     const text = `TANDA TERIMA DONASI RESMI\nNo: ${kwitansiNumber}\nDonatur: ${order.namaDonatur.name}\nNominal: ${order.totalDana}\nTerbilang: ${terbilangText}\nStatus: Lunas (Paid)\nTanggal: ${order.date}`;
-    navigator.clipboard.writeText(text);
-    setCopiedText(true);
-    setTimeout(() => setCopiedText(false), 2000);
-    onShowToast('Rincian kwitansi disalin ke clipboard');
+    const ok = await copyTextSafely(text);
+    if (ok) {
+      setCopiedText(true);
+      setTimeout(() => setCopiedText(false), 2000);
+      onShowToast('Rincian kwitansi disalin ke clipboard');
+    } else {
+      onShowToast('Gagal menyalin otomatis. Salin teks secara manual.');
+    }
   };
 
   return (

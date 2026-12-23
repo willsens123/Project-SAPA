@@ -454,6 +454,12 @@ import {
   executeOneClickHealFunnelingGroups,
   executeOneClickHealTemplatePM,
 } from '../utils/detailTemplateFunnelGovernanceHelper';
+import { TENTANG_FAQ_UPDATED_EVENT } from '../faqData';
+import {
+  AUTH_IDENTITAS_FAQ_UPDATED_EVENT,
+  evaluateTentangFaqHygiene,
+  executeOneClickNormalizeTentangFaq,
+} from '../utils/authIdentitasFaqGovernanceHelper';
 
 interface HomeOperationalAlertsProps {
   projects: ProjectItem[];
@@ -835,6 +841,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
     window.addEventListener(COA_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(DETAIL_TEMPLATE_FUNNEL_UPDATED_EVENT, handleStokUpdated);
     window.addEventListener(TEMPLATE_PM_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(TENTANG_FAQ_UPDATED_EVENT, handleStokUpdated);
+    window.addEventListener(AUTH_IDENTITAS_FAQ_UPDATED_EVENT, handleStokUpdated);
     return () => {
       window.removeEventListener('stok_salur_updated', handleStokUpdated);
       window.removeEventListener('stock_in_out_updated', handleStokUpdated);
@@ -894,6 +902,8 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       window.removeEventListener(COA_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(DETAIL_TEMPLATE_FUNNEL_UPDATED_EVENT, handleStokUpdated);
       window.removeEventListener(TEMPLATE_PM_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(TENTANG_FAQ_UPDATED_EVENT, handleStokUpdated);
+      window.removeEventListener(AUTH_IDENTITAS_FAQ_UPDATED_EVENT, handleStokUpdated);
     };
   }, []);
 
@@ -1971,6 +1981,11 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
       jenisGroupList,
       stokSyncTick,
     ]
+  );
+
+  const tentangFaqHygieneDigest = useMemo(
+    () => evaluateTentangFaqHygiene(tentangFaqList, faqList),
+    [tentangFaqList, faqList, stokSyncTick]
   );
 
   return (
@@ -8421,6 +8436,93 @@ export const HomeOperationalAlerts: React.FC<HomeOperationalAlertsProps> = ({
             className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>Group Funneling</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* STRIP AKSI CEPAT: Kategori Tentang FAQ */}
+      <div className="xl:col-span-12 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex items-start gap-3 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+              tentangFaqHygieneDigest.criticalCount > 0
+                ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400'
+                : tentangFaqHygieneDigest.totalIssueCount > 0
+                ? 'border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400'
+                : 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+            }`}
+          >
+            {tentangFaqHygieneDigest.totalIssueCount === 0 ? (
+              <ShieldCheck className="w-4 h-4" />
+            ) : (
+              <MessageSquareText className="w-4 h-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                Kendali Kategori Tentang FAQ
+              </h3>
+              <span
+                className={`text-xs font-mono font-semibold tabular-nums ${
+                  tentangFaqHygieneDigest.criticalCount > 0
+                    ? 'text-rose-600 dark:text-rose-400'
+                    : tentangFaqHygieneDigest.totalIssueCount > 0
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-emerald-600 dark:text-emerald-400'
+                }`}
+              >
+                {tentangFaqHygieneDigest.totalIssueCount === 0
+                  ? 'AMAN'
+                  : `${tentangFaqHygieneDigest.totalIssueCount} temuan`}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+              Duplikat: {tentangFaqHygieneDigest.duplicateIds.length} · Format:{' '}
+              {tentangFaqHygieneDigest.casingDriftIds.length} · Keterangan &apos;-&apos;:{' '}
+              {tentangFaqHygieneDigest.emptyKeteranganIds.length} · Belum dipakai:{' '}
+              {tentangFaqHygieneDigest.unusedIds.length}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {tentangFaqHygieneDigest.autoFixableCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const res = executeOneClickNormalizeTentangFaq({
+                  items: tentangFaqList,
+                  onBulkSaveItems: _onBulkSaveTentangFaqList,
+                });
+                setStokSyncTick((t) => t + 1);
+                onShowToast?.(
+                  `${res.normalizedCount} kategori Tentang FAQ berhasil dirapikan.`
+                );
+              }}
+              className="px-3 py-1.5 rounded-lg bg-[#05828e] hover:bg-[#046c76] text-white text-xs font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Rapikan Format ({tentangFaqHygieneDigest.autoFixableCount})</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('tentangListFaq')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>Tentang FAQ</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateView('listFaq')}
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#05828e] text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>List FAQ</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>

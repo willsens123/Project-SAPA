@@ -12,7 +12,8 @@ export interface ErpCloudDoc<T = any> {
 }
 
 // In-memory debounce timers to prevent excessive write calls during rapid typing
-const debounceTimers: Record<string, any> = {};
+const debounceTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+const debounceResolvers: Record<string, (() => void) | undefined> = {};
 
 /**
  * Saves a dataset to Firestore with debouncing and localStorage caching
@@ -32,9 +33,16 @@ export async function saveCollectionToCloud<T>(
   return new Promise((resolve, reject) => {
     if (debounceTimers[key]) {
       clearTimeout(debounceTimers[key]);
+      const prevResolve = debounceResolvers[key];
+      debounceResolvers[key] = undefined;
+      prevResolve?.();
     }
 
+    debounceResolvers[key] = resolve;
     debounceTimers[key] = setTimeout(async () => {
+      delete debounceTimers[key];
+      const currentResolve = debounceResolvers[key];
+      debounceResolvers[key] = undefined;
       const path = `erp_state/${key}`;
       try {
         const docRef = doc(db, 'erp_state', key);
@@ -45,7 +53,7 @@ export async function saveCollectionToCloud<T>(
         };
 
         await setDoc(docRef, payload);
-        resolve();
+        currentResolve?.();
       } catch (error) {
         try {
           handleFirestoreError(error, OperationType.WRITE, path);

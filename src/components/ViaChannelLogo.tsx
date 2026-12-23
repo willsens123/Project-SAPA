@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   MessageCircle,
   Bot,
@@ -216,44 +217,17 @@ export const PromoCodeViaBadge: React.FC<PromoCodeViaBadgeProps> = ({
   const [isCopied, setIsCopied] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
-  const handleClick = (e: React.MouseEvent) => {
+  const handleClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!kodePromo) return;
-    try {
-      if (navigator?.clipboard?.writeText) {
-        navigator.clipboard.writeText(kodePromo).catch(() => {
-          const textArea = document.createElement('textarea');
-          textArea.value = kodePromo;
-          document.body.appendChild(textArea);
-          textArea.select();
-          document.execCommand('copy');
-          document.body.removeChild(textArea);
-        });
-      } else {
-        const textArea = document.createElement('textarea');
-        textArea.value = kodePromo;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      }
-    } catch (_) {
-      try {
-        const textArea = document.createElement('textarea');
-        textArea.value = kodePromo;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      } catch (err) {
-        console.error('Failed to copy', err);
-      }
+    const ok = await copyTextSafely(kodePromo);
+    if (ok) {
+      setIsCopied(true);
+      onCopy?.(kodePromo, viaName);
+      setTimeout(() => {
+        setIsCopied(false);
+      }, 1800);
     }
-    setIsCopied(true);
-    onCopy?.(kodePromo, viaName);
-    setTimeout(() => {
-      setIsCopied(false);
-    }, 1800);
   };
 
   return (

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   Eye,
   EyeOff,
@@ -148,9 +149,13 @@ export const ListAccountView: React.FC<ListAccountViewProps> = ({
     });
   }, [items, searchQuery, selectedDivisi, selectedStatus]);
 
-  const handleCopyText = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
-    onShowToast(`${label} berhasil disalin ke clipboard`);
+  const handleCopyText = async (text: string, label: string) => {
+    const ok = await copyTextSafely(text);
+    onShowToast(
+      ok
+        ? `${label} berhasil disalin ke clipboard`
+        : 'Gagal menyalin otomatis. Salin teks secara manual.'
+    );
     setActiveMenuId(null);
   };
 

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   History,
   Search,
@@ -805,10 +806,10 @@ export const CentralAuditLogView: React.FC<CentralAuditLogViewProps> = ({
   }, [logs]);
 
   // Copy single log detail
-  const handleCopyLog = (log: CentralAuditLogEntry) => {
+  const handleCopyLog = async (log: CentralAuditLogEntry) => {
     const text = `[AUDIT] ${log.timestamp} | ${log.module} | #${log.recordId} ${log.recordTitle} | Field: ${log.field} | "${log.oldValue}" -> "${log.newValue}" | Alasan: ${log.alasan || '-'} | Oleh: ${log.author || 'Sistem'}`;
-    navigator.clipboard.writeText(text);
-    onShowToast('Detail log berhasil disalin');
+    const ok = await copyTextSafely(text);
+    onShowToast(ok ? 'Detail log berhasil disalin' : 'Gagal menyalin otomatis. Salin teks secara manual.');
   };
 
   const activeFilterSummaryLabel = useMemo(() => {

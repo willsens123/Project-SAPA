@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   X,
   Eye,
@@ -226,11 +227,15 @@ export const CentralAuditDiffModal: React.FC<CentralAuditDiffModalProps> = ({
     textClass: 'text-[#05828e] dark:text-[#2dd4bf]',
   };
 
-  const handleCopy = (label: string, text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1600);
-    onShowToast?.(`${label} berhasil disalin`);
+  const handleCopy = async (label: string, text: string, key: string) => {
+    const ok = await copyTextSafely(text);
+    if (ok) {
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1600);
+      onShowToast?.(`${label} berhasil disalin`);
+    } else {
+      onShowToast?.('Gagal menyalin otomatis. Salin teks secara manual.');
+    }
   };
 
   const mergeRecord = log.metadata?.mergeSessionRecord;

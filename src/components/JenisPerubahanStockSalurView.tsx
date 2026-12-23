@@ -105,7 +105,7 @@ export const JenisPerubahanStockSalurView: React.FC<JenisPerubahanStockSalurView
 
     const cleanName = formJenisPerubahan.trim();
     if (!cleanName) {
-      alert('Nama Jenis Perubahan wajib diisi');
+      onShowToast('Nama Jenis Perubahan wajib diisi');
       return;
     }
 

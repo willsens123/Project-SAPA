@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   UserPlus,
   LogIn,
@@ -14,6 +14,7 @@ import {
   Check,
   Sun,
   Moon,
+  Clock,
 } from 'lucide-react';
 import { KaryawanItem, LoginAuthMethod } from '../types';
 import {
@@ -23,6 +24,13 @@ import {
 } from '../firebase/authAccountService';
 import { verifyPassword } from '../utils/passwordHash';
 import { AppTheme } from '../utils/themeManager';
+import {
+  NEUTRAL_LOGIN_ERROR_MESSAGE,
+  computeLoginCooldownSeconds,
+  evaluatePasswordStrength,
+  resolveLoginDivisiOptions,
+  validateRegistrationAccountName,
+} from '../utils/authIdentitasFaqGovernanceHelper';
 
 interface AuthPortalViewProps {
   accounts: KaryawanItem[];
@@ -30,6 +38,7 @@ interface AuthPortalViewProps {
   initialMode?: 'register' | 'login';
   logoutNotice?: string | null;
   theme?: AppTheme;
+  divisiOptions?: string[];
   onToggleTheme?: () => void;
   onRegisterSuccess: (createdAccount: KaryawanItem, updatedList: KaryawanItem[]) => void;
   onLoginSuccess: (
@@ -39,32 +48,21 @@ interface AuthPortalViewProps {
   ) => void;
 }
 
-const DIVISI_OPTIONS = [
-  'UMM',
-  'MAD',
-  'KEU',
-  'FUN',
-  'PNB',
-  'PRO',
-  'MED',
-  'OPS',
-  'EVE',
-  'CPR',
-  'MRK',
-  'CAM',
-  'IT',
-];
-
 export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
   accounts,
   isLoadingAccounts,
   initialMode = 'login',
   logoutNotice = null,
   theme = 'light',
+  divisiOptions,
   onToggleTheme,
   onRegisterSuccess,
   onLoginSuccess,
 }) => {
+  const resolvedDivisiOptions = useMemo(
+    () => resolveLoginDivisiOptions(divisiOptions),
+    [divisiOptions]
+  );
   const [mode, setMode] = useState<'register' | 'login'>(initialMode);
   const [logoImgFailed, setLogoImgFailed] = useState(false);
   const [isEnteringWorkspace, setIsEnteringWorkspace] = useState(false);
@@ -103,6 +101,62 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginSuccessBanner, setLoginSuccessBanner] = useState<string | null>(null);
 
+  // Security & UX helpers (session-only, never writes credentials to storage)
+  const [capsLockOn, setCapsLockOn] = useState(false);
+  const [failedLoginAttempts, setFailedLoginAttempts] = useState(0);
+  const [cooldownUntilMs, setCooldownUntilMs] = useState(0);
+  const [cooldownSecondsLeft, setCooldownSecondsLeft] = useState(0);
+
+  useEffect(() => {
+    if (!resolvedDivisiOptions.includes(regDivisi)) {
+      setRegDivisi(resolvedDivisiOptions[0]);
+    }
+  }, [resolvedDivisiOptions, regDivisi]);
+
+  useEffect(() => {
+    if (cooldownUntilMs <= Date.now()) {
+      setCooldownSecondsLeft(0);
+      return;
+    }
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((cooldownUntilMs - Date.now()) / 1000));
+      setCooldownSecondsLeft(remaining);
+    };
+    tick();
+    const timer = window.setInterval(tick, 500);
+    return () => window.clearInterval(timer);
+  }, [cooldownUntilMs]);
+
+  const handlePasswordKeyEvent = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (typeof e.getModifierState === 'function') {
+      setCapsLockOn(e.getModifierState('CapsLock'));
+    }
+  };
+
+  const handleSwitchMode = (nextMode: 'register' | 'login') => {
+    if (nextMode === mode) return;
+    setMode(nextMode);
+    setRegisterError(null);
+    setLoginError(null);
+    setCapsLockOn(false);
+    setRegPassword('');
+    setRegConfirmPassword('');
+    setLoginPassword('');
+    if (nextMode === 'register') {
+      setLoginSuccessBanner(null);
+    }
+  };
+
+  const accountNameCheck = useMemo(
+    () => validateRegistrationAccountName(regNamaAkun, accounts),
+    [regNamaAkun, accounts]
+  );
+
+  const passwordStrength = useMemo(
+    () => evaluatePasswordStrength(regPassword),
+    [regPassword]
+  );
+
   const completeEnterWorkspace = (
     user: KaryawanItem,
     remember: boolean,
@@ -131,12 +185,20 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
       setRegisterError('Nama lengkap anggota wajib diisi.');
       return;
     }
-    if (!regNamaAkun.trim() || regNamaAkun.trim().length < 3) {
-      setRegisterError('Nama akun / email login minimal 3 karakter.');
+    if (!regNamaAkun.trim() || accountNameCheck.status === 'invalid') {
+      setRegisterError(
+        accountNameCheck.message || 'Nama akun / email login minimal 3 karakter.'
+      );
       return;
     }
-    if (!regPassword || regPassword.length < 4) {
-      setRegisterError('Password minimal 4 karakter.');
+    if (accountNameCheck.status === 'duplicate') {
+      setRegisterError(accountNameCheck.message);
+      return;
+    }
+    if (!regPassword || regPassword.length < 6) {
+      setRegisterError(
+        'Password minimal 6 karakter (disarankan 8+ karakter dengan huruf dan angka).'
+      );
       return;
     }
     if (regPassword !== regConfirmPassword) {
@@ -184,6 +246,13 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
     e.preventDefault();
     setLoginError(null);
 
+    if (cooldownSecondsLeft > 0) {
+      setLoginError(
+        `Terlalu banyak percobaan gagal. Silakan tunggu ${cooldownSecondsLeft} detik sebelum mencoba kembali.`
+      );
+      return;
+    }
+
     const identifier = loginAccount.trim().toLowerCase();
     if (!identifier) {
       setLoginError('Masukkan nama akun, email, atau kode anggota terlebih dahulu.');
@@ -193,6 +262,20 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
       setLoginError('Masukkan password akun Anda.');
       return;
     }
+
+    const recordFailedAttempt = () => {
+      const nextCount = failedLoginAttempts + 1;
+      setFailedLoginAttempts(nextCount);
+      const cooldownSec = computeLoginCooldownSeconds(nextCount);
+      if (cooldownSec > 0) {
+        setCooldownUntilMs(Date.now() + cooldownSec * 1000);
+        setLoginError(
+          `${NEUTRAL_LOGIN_ERROR_MESSAGE} Percobaan ditunda sementara (${cooldownSec} detik).`
+        );
+      } else {
+        setLoginError(NEUTRAL_LOGIN_ERROR_MESSAGE);
+      }
+    };
 
     setIsLoggingIn(true);
     try {
@@ -208,25 +291,20 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
           (acc.kodeKaryawan || '').trim().toLowerCase() === identifier
       );
 
-      if (!matched) {
-        setLoginError(
-          `Akun "${loginAccount.trim()}" tidak ditemukan. Silakan periksa nama akun atau daftar di tab Register.`
-        );
-        return;
-      }
-
-      if (matched.aktif === false) {
-        setLoginError(
-          `Akun "${matched.namaLengkap}" berstatus Tidak Aktif. Hubungi Super Admin.`
-        );
+      if (!matched || matched.aktif === false) {
+        recordFailedAttempt();
         return;
       }
 
       const pwCheck = await verifyPassword(loginPassword, matched.password);
       if (!pwCheck.valid) {
-        setLoginError('Password tidak sesuai. Silakan periksa kembali password akun Anda.');
+        recordFailedAttempt();
         return;
       }
+
+      setFailedLoginAttempts(0);
+      setCooldownUntilMs(0);
+      setCapsLockOn(false);
 
       let activeUser = matched;
       if (pwCheck.needsRehash) {
@@ -429,10 +507,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
               type="button"
               role="tab"
               aria-selected={mode === 'register'}
-              onClick={() => {
-                setMode('register');
-                setRegisterError(null);
-              }}
+              onClick={() => handleSwitchMode('register')}
               className={`relative z-10 min-h-[40px] px-3 rounded-lg text-xs sm:text-sm flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                 mode === 'register'
                   ? 'text-slate-900 dark:text-white font-bold'
@@ -447,10 +522,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
               type="button"
               role="tab"
               aria-selected={mode === 'login'}
-              onClick={() => {
-                setMode('login');
-                setLoginError(null);
-              }}
+              onClick={() => handleSwitchMode('login')}
               className={`relative z-10 min-h-[40px] px-3 rounded-lg text-xs sm:text-sm flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                 mode === 'login'
                   ? 'text-slate-900 dark:text-white font-bold'
@@ -555,6 +627,17 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                       className="w-full h-11 pl-10 pr-3.5 text-sm bg-slate-50/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100"
                     />
                   </div>
+                  {accountNameCheck.status !== 'empty' && (
+                    <p
+                      className={`mt-1 text-[11px] font-medium ${
+                        accountNameCheck.status === 'ok'
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {accountNameCheck.message}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -572,7 +655,7 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                       onChange={(e) => setRegDivisi(e.target.value)}
                       className="w-full h-11 pl-9 pr-3 text-sm font-semibold bg-slate-50/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 cursor-pointer"
                     >
-                      {DIVISI_OPTIONS.map((div) => (
+                      {resolvedDivisiOptions.map((div) => (
                         <option key={div} value={div}>
                           {div}
                         </option>
@@ -583,12 +666,27 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
               </div>
 
               <div>
-                <label
-                  htmlFor="reg-password"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
-                >
-                  Password <span className="text-rose-600 dark:text-rose-400">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    htmlFor="reg-password"
+                    className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  >
+                    Password <span className="text-rose-600 dark:text-rose-400">*</span>
+                  </label>
+                  {regPassword.length > 0 && (
+                    <span
+                      className={`text-[11px] font-semibold font-mono ${
+                        passwordStrength.score >= 3
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : passwordStrength.score === 2
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {passwordStrength.label}
+                    </span>
+                  )}
+                </div>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
@@ -596,18 +694,49 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                     type={showRegPassword ? 'text' : 'password'}
                     value={regPassword}
                     onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Minimal 4 karakter"
+                    onKeyUp={handlePasswordKeyEvent}
+                    onKeyDown={handlePasswordKeyEvent}
+                    placeholder="Minimal 6 karakter (disarankan 8+)"
                     className="w-full h-11 pl-10 pr-11 text-sm bg-slate-50/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100"
                   />
                   <button
                     type="button"
                     onClick={() => setShowRegPassword((prev) => !prev)}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                     aria-label={showRegPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                   >
                     {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {regPassword.length > 0 && (
+                  <div className="mt-2 space-y-1">
+                    <div className="grid grid-cols-4 gap-1">
+                      {[1, 2, 3, 4].map((step) => (
+                        <div
+                          key={step}
+                          className={`h-1 rounded-full transition-colors ${
+                            passwordStrength.score >= step
+                              ? passwordStrength.score >= 3
+                                ? 'bg-emerald-500'
+                                : passwordStrength.score === 2
+                                ? 'bg-amber-500'
+                                : 'bg-rose-500'
+                              : 'bg-slate-200 dark:bg-slate-800'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {passwordStrength.recommendation}
+                    </p>
+                  </div>
+                )}
+                {capsLockOn && (
+                  <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>Tombol Caps Lock sedang aktif.</span>
+                  </p>
+                )}
               </div>
 
               <div>
@@ -638,13 +767,15 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                     type={showRegConfirmPassword ? 'text' : 'password'}
                     value={regConfirmPassword}
                     onChange={(e) => setRegConfirmPassword(e.target.value)}
+                    onKeyUp={handlePasswordKeyEvent}
+                    onKeyDown={handlePasswordKeyEvent}
                     placeholder="Ulangi password Anda"
                     className="w-full h-11 pl-10 pr-11 text-sm bg-slate-50/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100"
                   />
                   <button
                     type="button"
                     onClick={() => setShowRegConfirmPassword((prev) => !prev)}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                     aria-label={
                       showRegConfirmPassword
                         ? 'Sembunyikan konfirmasi password'
@@ -744,18 +875,26 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                     type={showLoginPassword ? 'text' : 'password'}
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
+                    onKeyUp={handlePasswordKeyEvent}
+                    onKeyDown={handlePasswordKeyEvent}
                     placeholder="Masukkan password akun"
                     className="w-full h-11 pl-10 pr-11 text-sm bg-slate-50/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100"
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
                     aria-label={showLoginPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                   >
                     {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                {capsLockOn && (
+                  <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>Tombol Caps Lock sedang aktif.</span>
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center justify-between pt-0.5">
@@ -789,16 +928,30 @@ export const AuthPortalView: React.FC<AuthPortalViewProps> = ({
                 </span>
               </div>
 
+              {cooldownSecondsLeft > 0 && (
+                <div
+                  role="status"
+                  className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/90 dark:border-amber-800/80 text-amber-900 dark:text-amber-200 text-xs flex items-center gap-2 font-mono tabular-nums"
+                >
+                  <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>
+                    Percobaan masuk ditunda sementara. Coba lagi dalam {cooldownSecondsLeft} dtk.
+                  </span>
+                </div>
+              )}
+
               <div className="pt-1">
                 <button
                   id="btn-submit-login"
                   type="submit"
-                  disabled={isEnteringWorkspace || isLoggingIn}
-                  className="group w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#05828e] hover:bg-[#046e78] disabled:opacity-70 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+                  disabled={isEnteringWorkspace || isLoggingIn || cooldownSecondsLeft > 0}
+                  className="group w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#05828e] hover:bg-[#046e78] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
                 >
                   <LogIn className="w-4 h-4 shrink-0" />
                   <span className="whitespace-nowrap">
-                    {isLoggingIn
+                    {cooldownSecondsLeft > 0
+                      ? `Tunggu ${cooldownSecondsLeft} dtk`
+                      : isLoggingIn
                       ? 'Memverifikasi Akun...'
                       : isEnteringWorkspace
                       ? 'Membuka Dashboard...'

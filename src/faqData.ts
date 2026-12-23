@@ -81,6 +81,13 @@ export const INITIAL_FAQ_LIST: FaqItem[] = [
 
 const FAQ_STORAGE_KEY = 'sapa_faq_data_v1';
 const TENTANG_FAQ_STORAGE_KEY = 'sapa_tentang_faq_data_v1';
+export const TENTANG_FAQ_UPDATED_EVENT = 'sapa_tentang_faq_updated';
+
+function emitTentangFaqUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(TENTANG_FAQ_UPDATED_EVENT));
+  }
+}
 
 export function loadFaqList(): FaqItem[] {
   try {
@@ -103,6 +110,7 @@ export function loadFaqList(): FaqItem[] {
 export function saveFaqList(items: FaqItem[]): void {
   try {
     localStorage.setItem(FAQ_STORAGE_KEY, JSON.stringify(items));
+    emitTentangFaqUpdated();
   } catch (e) {
     console.error('Failed to save FAQ list', e);
   }
@@ -129,6 +137,7 @@ export function loadTentangFaqList(): TentangFaqItem[] {
 export function saveTentangFaqList(items: TentangFaqItem[]): void {
   try {
     localStorage.setItem(TENTANG_FAQ_STORAGE_KEY, JSON.stringify(items));
+    emitTentangFaqUpdated();
   } catch (e) {
     console.error('Failed to save Tentang FAQ list', e);
   }

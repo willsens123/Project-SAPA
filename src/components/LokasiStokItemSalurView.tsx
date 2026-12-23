@@ -118,7 +118,7 @@ export const LokasiStokItemSalurView: React.FC<LokasiStokItemSalurViewProps> = (
     e.preventDefault();
 
     if (!formLokasi.trim()) {
-      alert('Nama Lokasi wajib diisi');
+      onShowToast('Nama Lokasi wajib diisi');
       return;
     }
 

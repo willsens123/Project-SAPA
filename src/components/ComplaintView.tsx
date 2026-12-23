@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { InAppConfirmModal } from './InAppConfirmModal';
 import {
   EyeOff,
   Eye,
@@ -76,6 +77,7 @@ export const ComplaintView: React.FC<ComplaintViewProps> = ({
 
   // Row action menu dropdown
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [deleteComplaintTarget, setDeleteComplaintTarget] = useState<ComplaintItem | null>(null);
 
   const filterRef = useRef<HTMLDivElement>(null);
 
@@ -590,10 +592,7 @@ export const ComplaintView: React.FC<ComplaintViewProps> = ({
                             type="button"
                             onClick={() => {
                               setActiveMenuId(null);
-                              if (window.confirm(`Yakin ingin menghapus komplain "${item.nama}"?`)) {
-                                onDeleteComplaint(item.id);
-                                onShowToast?.('Komplain berhasil dihapus');
-                              }
+                              setDeleteComplaintTarget(item);
                             }}
                             className="w-full px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2 font-medium cursor-pointer"
                           >
@@ -736,6 +735,26 @@ export const ComplaintView: React.FC<ComplaintViewProps> = ({
           </div>
         </div>
       )}
+
+      <InAppConfirmModal
+        isOpen={Boolean(deleteComplaintTarget)}
+        title="Hapus komplain ini?"
+        description={
+          deleteComplaintTarget
+            ? `Data komplain "${deleteComplaintTarget.nama}" akan dihapus permanen dari daftar.`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Komplain"
+        tone="danger"
+        onCancel={() => setDeleteComplaintTarget(null)}
+        onConfirm={() => {
+          if (deleteComplaintTarget) {
+            onDeleteComplaint(deleteComplaintTarget.id);
+            onShowToast?.('Komplain berhasil dihapus');
+          }
+          setDeleteComplaintTarget(null);
+        }}
+      />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { copyTextSafely } from '../utils/safeBrowserActions';
 import {
   ChevronLeft,
   ChevronRight,
@@ -797,9 +798,13 @@ export const DownloadPelimpahanJasaReportView: React.FC<
                           {/* Option: Copy Name */}
                           <button
                             type="button"
-                            onClick={() => {
-                              navigator.clipboard.writeText(name);
-                              onShowToast(`Nama "${name}" disalin ke clipboard!`);
+                            onClick={async () => {
+                              const ok = await copyTextSafely(name);
+                              onShowToast(
+                                ok
+                                  ? `Nama "${name}" disalin ke clipboard!`
+                                  : 'Gagal menyalin otomatis. Salin teks secara manual.'
+                              );
                               setActiveNameMenu(null);
                             }}
                             className="w-full px-3 py-2 text-slate-700 hover:bg-slate-50 flex items-center gap-2 cursor-pointer"
